@@ -8,15 +8,13 @@
 import { REST, followGaze, followStep, type FollowState } from './follow.ts';
 import { lookOf, stateDefinition, stateId, type AvatarStateDefinition } from './motion.ts';
 import { moodProgress, settleMood, type MoodState } from './mood.ts';
-import type { AvatarMood, AvatarMotion, AvatarMotionBlend, AvatarState } from './types.ts';
+import type { AvatarMood, AvatarMotionBlend, AvatarState } from './types.ts';
 
 export interface AnimatorInput {
   /** Wall clock, ms (e.g. performance.now()). Easing runs on it even when the animation clock stops. */
   now: number;
   state?: AvatarState | AvatarStateDefinition;
   mood?: AvatarMood;
-  /** @deprecated Use `state` and `mood`; they win when given. */
-  motion?: AvatarMotion;
   /** Look target, -1..1 per axis (x right, y down), e.g. from pointerGaze; null eases back to rest. */
   target: { x: number; y: number } | null;
   /** Keep the current look as it is (e.g. while the user drags the view). */

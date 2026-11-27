@@ -34,28 +34,6 @@ export function tint(c: Rgb, t: number): Rgb {
   return mix(c, [255, 255, 255], t);
 }
 
-/** WCAG relative luminance. */
-export function luminance([r, g, b]: Rgb): number {
-  const ch = (v: number) => {
-    const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
-}
-
-export function contrast(a: Rgb, b: Rgb): number {
-  const la = luminance(a), lb = luminance(b);
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-}
-
-export const DARK_INK: Rgb = [20, 22, 34];
-export const LIGHT_INK: Rgb = [250, 250, 255];
-
-/** Pick the eye ink with the best contrast against the body color. */
-export function autoEyeColor(body: Rgb): Rgb {
-  return contrast(body, DARK_INK) >= contrast(body, LIGHT_INK) ? DARK_INK : LIGHT_INK;
-}
-
 // OKLCH, for colors that look equally bright whatever their hue.
 
 const toLinear = (v: number) => {

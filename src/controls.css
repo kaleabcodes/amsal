@@ -229,32 +229,6 @@
       background: #333;
     }
 
-    .btn-label {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .popover-label {
-      padding: 6px 10px 4px;
-      color: var(--faint);
-      font-size: 12px;
-    }
-
-    .popover-note {
-      max-width: 210px;
-      padding: 6px 10px 4px;
-      color: var(--faint);
-      font-size: 12px;
-      line-height: 1.35;
-    }
-
-    .btn-quiet {
-      background: none;
-      color: var(--muted);
-    }
-
     .btn-sm {
       height: 32px;
       padding: 0 12px;
@@ -349,11 +323,6 @@
       left: 0;
     }
 
-    .popover-end {
-      left: auto;
-      right: 0;
-    }
-
     .menu-item {
       display: flex;
       flex-direction: column;
@@ -395,12 +364,6 @@
       height: 14px;
       margin-left: -2px;
       opacity: 0.7;
-    }
-
-    .btn-icon {
-      width: 32px;
-      padding: 0;
-      justify-content: center;
     }
 
     .actions-bar .note {
@@ -573,7 +536,6 @@
       background: var(--raised);
     }
 
-    .eyes-glyph,
     .face-glyph {
       width: 18px;
       height: 18px;

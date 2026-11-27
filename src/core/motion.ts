@@ -4,7 +4,7 @@
  * be reproduced exactly (tests, SSR, scrubbing).
  */
 import { BANG, DOTS, blendMarks, poseMarks, type PoseMark } from './marks.ts';
-import { AVATAR_MOODS, type AvatarMood, type AvatarMotion, type AvatarMotionBlend, type AvatarState } from './types.ts';
+import { AVATAR_MOODS, type AvatarMood, type AvatarMotionBlend, type AvatarState } from './types.ts';
 
 /**
  * How the eyes are drawn, as numbers that blend: any two looks mix into a shape in between, so
@@ -75,14 +75,12 @@ export function isMood(value: unknown): value is AvatarMood {
 
 /**
  * The state and mood to show, from values that may come from anywhere (a stored look, a link):
- * a state is recognized by name, and anything else is `idle`. `motion` is the single option
- * that came before them: `thinking` is a state, `happy` a mood. An explicit `state` or `mood`
- * wins over it.
+ * a state is recognized by name, and anything else is `idle`; a mood likewise, or `neutral`.
  */
-export function resolveLook(given: { state?: unknown; mood?: unknown; motion?: unknown }): { state: AvatarState; mood: AvatarMood } {
+export function resolveLook(given: { state?: unknown; mood?: unknown }): { state: AvatarState; mood: AvatarMood } {
   return {
-    state: isState(given.state) ? given.state : given.motion === 'thinking' ? 'thinking' : 'idle',
-    mood: isMood(given.mood) ? given.mood : given.motion === 'happy' ? 'happy' : 'neutral',
+    state: isState(given.state) ? given.state : 'idle',
+    mood: isMood(given.mood) ? given.mood : 'neutral',
   };
 }
 
@@ -166,8 +164,6 @@ export interface PoseInput {
   time: number;
   state?: AvatarState | AvatarStateDefinition;
   mood?: AvatarMood;
-  /** @deprecated Use `state` and `mood`; they win when given. */
-  motion?: AvatarMotion;
   /** Seconds since `state` began: `done` celebrates from then on. Without it the state is at rest. */
   stateAge?: number;
   /** Look target, -1..1 per axis (x right, y down); `weight` 0..1 fades it in over the idle pose (default 1). */
@@ -207,11 +203,11 @@ export function computePose(input: PoseInput): Pose {
   const pose = statePose(input);
   const blend = input.blend;
   if (!blend || !(blend.t < 1)) return pose;
-  const from = typeof blend.from === 'string' ? { motion: blend.from } : blend.from;
+  const from = blend.from;
   // A change of mood alone keeps the state's clock running on both sides, so a turn under way
   // stays one turn; a state that was left is held at the age it had.
   const stateAge = stateId(lookOf(from).state) === stateId(lookOf(input).state) ? input.stateAge : from.age;
-  const before = computePose({ ...input, state: from.state, mood: from.mood, motion: from.motion, stateAge, blend: from.blend });
+  const before = computePose({ ...input, state: from.state, mood: from.mood, stateAge, blend: from.blend });
   return blendPoses(before, pose, Number.isFinite(blend.t) ? blend.t : 1);
 }
 
@@ -563,7 +559,7 @@ export function stateId(state: AvatarState | AvatarStateDefinition): string {
  * The state and mood to show, where the state may be a definition of the host's own. Anything
  * else resolves as in resolveLook.
  */
-export function lookOf(given: { state?: unknown; mood?: unknown; motion?: unknown }): { state: AvatarState | AvatarStateDefinition; mood: AvatarMood } {
+export function lookOf(given: { state?: unknown; mood?: unknown }): { state: AvatarState | AvatarStateDefinition; mood: AvatarMood } {
   const named = resolveLook(given);
   return isStateDefinition(given.state) ? { state: given.state, mood: named.mood } : named;
 }

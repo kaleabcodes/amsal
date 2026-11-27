@@ -1,13 +1,10 @@
 /**
- * What a state draws besides the body: the ribbons that circle a working avatar, and the marks a
- * thinking or blocked avatar turns into (see marks.ts). Pure geometry in viewBox units, from the
- * body's bounds, a seed and the animation clock.
+ * The ribbons that circle a working or celebrating avatar. Pure geometry in viewBox units, from
+ * the body's bounds, a seed and the animation clock.
  */
-import { markPartsOf, type Box, type MarkPart, type PoseMark } from './marks.ts';
+import type { Box } from './marks.ts';
 import { noise } from './motion.ts';
 import type { Bounds, Point } from './path.ts';
-
-export type { Box, MarkPart } from './marks.ts';
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const smooth = (u: number) => { const x = clamp(u, 0, 1); return x * x * (3 - 2 * x); };
@@ -197,8 +194,6 @@ const STAGGER: [number, number] = [0.055, 0.105];
  * and widening are timed against it, so a ribbon is placed from the sweep alone.
  */
 const SWEEP_RATE: [number, number] = [6.3, 15];
-/** The longest a sweep lasts, seconds: the widening is bounded by it. */
-const SWEEP_LONGEST = 4;
 export const LANES = 3;
 export const HOOPS = 3;
 const SAMPLES = 24;
@@ -211,17 +206,6 @@ const SLIVER = 0.02;
 const CAP = 7;
 
 const mix = (range: [number, number], u: number) => range[0] + (range[1] - range[0]) * u;
-
-/**
- * The radius of the farthest ring a ribbon can ride round a body whose outline reaches `rimMax`
- * from its centre at most, the widest a ribbon gets, and how far a ribbon reaches out from its
- * ring (half that). Widths are the same for every avatar; the rings follow its outline.
- */
-export function ribbonReach(rimMax?: number): { radius: number; width: number; band: number } {
-  const width = SIZE_FEW[1] * BRUSH * UNIT;
-  const ring = rimMax === undefined ? RING : rimMax + RIM_MARGIN;
-  return { radius: ring + (LADDER + WIDEN * SWEEP_LONGEST) * UNIT, width, band: width / 2 };
-}
 
 /**
  * The ribbons at one moment, as filled outlines: round at both ends, a little narrower at the
@@ -374,43 +358,4 @@ export function ribbonPieces(
     }
   }
   return pieces;
-}
-
-// ---------------------------------------------------------------------------
-// Marks
-
-/** A mark starts to grow at this weight, just before the body is gone, so something is always on screen. */
-const MARK_FROM = 0.45;
-const grown = (weight: number) => smooth((clamp(weight, 0, 1) - MARK_FROM) / (1 - MARK_FROM));
-
-/** The unit every mark is sized in: a share of the body's smaller side, within limits that read at any size. */
-function markUnit(b: Bounds): number {
-  return clamp(Math.min(b.maxX - b.minX, b.maxY - b.minY), 34, 78);
-}
-
-/**
- * The parts of a pose's marks at one moment, placed on the body. A mark's weight 0..1 is how far
- * the body has given way to it (see Pose): the mark grows in as the body goes, from the body's
- * centre.
- */
-export function markParts(b: Bounds, marks: readonly PoseMark[], seed: number, time: number, still: boolean): MarkPart[] {
-  const cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
-  const ctx = { unit: markUnit(b), time: still ? 0 : time + noise(seed, 9) * 10, still };
-  return marks.flatMap(({ mark, weight }) => {
-    const g = grown(weight);
-    if (!(g > 0)) return [];
-    return markPartsOf(mark.parts(ctx)).map((part) => ({ ...part, x: cx + part.x * g, y: cy + part.y * g, scale: part.scale * g }));
-  });
-}
-
-/**
- * How much of its size the body keeps while it gives way to its marks: gone a little past half
- * way. Several marks that each weigh too little to show (three at a third each, when a change
- * between two is interrupted by a third) would leave nothing on screen: until one of them shows,
- * the body stays as small as it is when a mark first does.
- */
-export function bodyScale(marks: readonly PoseMark[]): number {
-  const left = (weight: number) => 1 - smooth(clamp(weight, 0, 1) / 0.55);
-  const scale = left(marks.reduce((sum, m) => sum + m.weight, 0));
-  return marks.some((m) => grown(m.weight) > 0) ? scale : Math.max(scale, left(MARK_FROM));
 }

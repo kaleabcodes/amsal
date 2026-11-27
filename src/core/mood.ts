@@ -4,7 +4,7 @@
  * motion.ts), and a change during a change continues from where it is.
  */
 import type { AvatarStateDefinition } from './motion.ts';
-import type { AvatarMood, AvatarMotion, AvatarMotionBlend, AvatarState } from './types.ts';
+import type { AvatarMood, AvatarMotionBlend, AvatarState } from './types.ts';
 
 /** Length of a mood change, ms. */
 export const MOOD_MS = 420;
@@ -23,8 +23,6 @@ export function moodProgress(elapsedMs: number): number {
 export interface MoodState {
   state?: AvatarState | AvatarStateDefinition;
   mood?: AvatarMood;
-  /** @deprecated Use `state` and `mood`. */
-  motion?: AvatarMotion;
   /** Seconds the state had been showing when the next change began. */
   age?: number;
   blend?: AvatarMotionBlend;

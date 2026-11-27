@@ -1,18 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export function usePrefersReducedMotion(): boolean {
-  const query = "(prefers-reduced-motion: reduce)";
-  const [reduced, setReduced] = useState(() => typeof matchMedia !== "undefined" && matchMedia(query).matches);
-  useEffect(() => {
-    const mql = matchMedia(query);
-    const onChange = () => setReduced(mql.matches);
-    mql.addEventListener("change", onChange);
-    return () => mql.removeEventListener("change", onChange);
-  }, []);
-  return reduced;
-}
-
-/** useState mirrored to localStorage. `revive` may reject stored data by returning undefined. */
 /**
  * The project was called Kinfigure before Amsal: carry its saved settings over once, so returning
  * visitors keep their finish and code target. Runs before the first read.
@@ -31,6 +18,7 @@ export function migrateStoredSettings() {
   }
 }
 
+/** useState mirrored to localStorage. `revive` may reject stored data by returning undefined. */
 export function useStoredState<T>(key: string, initial: T, revive?: (raw: unknown) => T | undefined) {
   const [value, setValue] = useState<T>(() => {
     try {
