@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { AvatarMood } from '../core/types';
 import type { ChatStatus } from '../assistant';
 import { getPerson } from '../examples';
 import { PersonAvatar } from '../PersonAvatar';
@@ -34,14 +35,39 @@ const FALLBACK = '[mood:curious] Interesting! In a real app a model would answer
 const SUGGESTIONS = ['Hello!', 'Tell me a joke', 'I shipped my app!', 'I’m having a rough day', 'Production is down!', 'Guess what?'];
 
 type Line = { id: number; role: 'user' | 'assistant'; text: string };
+/** `live`: answers come from Gemini through /api/chat. `script`: no model is connected here. */
+type Source = 'checking' | 'live' | 'script';
+
+/** The chat endpoint, relative so it works under any base path. */
+const CHAT_URL = 'api/chat';
+const SPEAK_URL = 'api/speak';
+
+/** Selam's voice from the server (Gemini speech), in a tone that fits the mood. */
+async function speakOnServer(text: string, signal: AbortSignal, mood?: AvatarMood): Promise<Blob> {
+  const res = await fetch(SPEAK_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ text, mood }),
+    signal,
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `Speech answered ${res.status}.`);
+  return res.blob();
+}
 
 export function AssistantDemo() {
   const voice = useVoice();
   const [voiceOn, setVoiceOn] = useState(true);
   const [status, setStatus] = useState<ChatStatus>('ready');
+  const [source, setSource] = useState<Source>('checking');
+  const [notice, setNotice] = useState('');
+  // The server's voice failed once (busy, offline): use the browser's own voice from then on.
+  const [serverVoiceFailed, setServerVoiceFailed] = useState(false);
+  const serverVoice = source === 'live' && !serverVoiceFailed;
+  const canSpeak = serverVoice || canSay();
   const [input, setInput] = useState('');
   const [log, setLog] = useState<Line[]>([{ id: 0, role: 'assistant', text: '[mood:excited] Hi, I’m Selam. Tell me something and watch my face!' }]);
   const timers = useRef<number[]>([]);
+  const request = useRef<AbortController | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const last = log[log.length - 1];
 
@@ -50,37 +76,103 @@ export function AssistantDemo() {
     reply: last.role === 'assistant' ? last.text : '',
     listening: input.trim().length > 0,
     voice,
-    speak: voiceOn && canSay() ? 'browser' : false,
+    speak: !voiceOn || !canSpeak ? false : serverVoice ? speakOnServer : 'browser',
     defaultMood: 'neutral',
+    onSpeakError: () => {
+      setServerVoiceFailed(true);
+      setNotice('The voice service didn’t answer, so replies now use your browser’s voice.');
+    },
   });
 
-  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+  // Is a model connected? A static host has no /api/chat, so the demo keeps to its script.
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(CHAT_URL, { signal: controller.signal })
+      .then((r) => (r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : null))
+      .then((data: { ready?: boolean } | null) => setSource(data?.ready ? 'live' : 'script'))
+      .catch(() => !controller.signal.aborted && setSource('script'));
+    return () => controller.abort();
+  }, []);
+
+  useEffect(
+    () => () => {
+      timers.current.forEach((t) => window.clearTimeout(t));
+      request.current?.abort();
+    },
+    [],
+  );
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
   }, [log]);
+
+  const setReply = (id: number, text: string) => setLog((l) => l.map((line) => (line.id === id ? { ...line, text } : line)));
+
+  /** Stream a scripted reply a few characters at a time, as a model would. */
+  const playScript = (question: string, id: number, delay: number) => {
+    const reply = SCRIPT.find((s) => s.match.test(question))?.reply ?? FALLBACK;
+    const at = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
+    at(delay, () => {
+      setStatus('streaming');
+      setLog((l) => [...l, { id, role: 'assistant', text: '' }]);
+    });
+    for (let i = 4; i < reply.length + 4; i += 4) at(delay + i * 9, () => setReply(id, reply.slice(0, i)));
+    at(delay + (reply.length + 8) * 9, () => {
+      setReply(id, reply);
+      setStatus('ready');
+    });
+  };
+
+  /** Ask the real model and stream its words in. Resolves false if nothing came back. */
+  const askModel = async (history: Line[], id: number, progress: { started: boolean }) => {
+    const controller = new AbortController();
+    request.current = controller;
+    const res = await fetch(CHAT_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ messages: history.map(({ role, text }) => ({ role, text })) }),
+      signal: controller.signal,
+    });
+    if (!res.ok || !res.body) {
+      const error = await res.json().catch(() => null);
+      throw new Error(error?.error ?? `The chat answered ${res.status}.`);
+    }
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let text = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      if (!text) {
+        progress.started = true;
+        setStatus('streaming');
+        setLog((l) => [...l, { id, role: 'assistant', text: value }]);
+      } else setReply(id, text + value);
+      text += value;
+    }
+    if (!text.trim()) throw new Error('The model sent an empty reply.');
+    setStatus('ready');
+  };
 
   const send = (text: string) => {
     const question = text.trim();
     if (!question || status === 'submitted' || status === 'streaming') return;
     timers.current.forEach((t) => window.clearTimeout(t));
     timers.current = [];
-    const reply = SCRIPT.find((s) => s.match.test(question))?.reply ?? FALLBACK;
     const id = Date.now();
+    const history = [...log, { id, role: 'user' as const, text: question }];
     setInput('');
-    setLog((l) => [...l, { id, role: 'user', text: question }]);
+    setNotice('');
+    setLog(history);
     setStatus('submitted');
-    // Think for a moment, then stream the reply a few characters at a time, as a model would.
-    const at = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
-    at(900, () => {
-      setStatus('streaming');
-      setLog((l) => [...l, { id: id + 1, role: 'assistant', text: '' }]);
-    });
-    for (let i = 4; i < reply.length + 4; i += 4) {
-      at(900 + i * 9, () => setLog((l) => l.map((line) => (line.id === id + 1 ? { ...line, text: reply.slice(0, i) } : line))));
-    }
-    at(900 + (reply.length + 8) * 9, () => {
-      setLog((l) => l.map((line) => (line.id === id + 1 ? { ...line, text: reply } : line)));
-      setStatus('ready');
+    if (source !== 'live') return playScript(question, id + 1, 900);
+    const progress = { started: false };
+    askModel(history, id + 1, progress).catch((error: unknown) => {
+      if (request.current?.signal.aborted) return;
+      // Cut off partway: keep what arrived.
+      if (progress.started) return setStatus('ready');
+      // Nothing arrived (busy model, network): answer from the script so the demo still works.
+      setNotice(`${error instanceof Error ? error.message : 'The model did not answer.'} Showing a scripted reply.`);
+      playScript(question, id + 1, 0);
     });
   };
 
@@ -95,7 +187,7 @@ export function AssistantDemo() {
         </h2>
         <p className="section-sub" data-stagger>
           Connect any model and the avatar listens while you type, thinks while it waits, picks its own mood,
-          and talks with lips that follow the voice. This demo answers from a script; yours would use a real model.
+          and talks with lips that follow the voice. Selam here runs on Gemini; yours can use any model.
         </p>
       </div>
 
@@ -109,6 +201,9 @@ export function AssistantDemo() {
             {assistant.state === 'speaking' ? 'Speaking' : assistant.state === 'thinking' ? 'Thinking…' : assistant.state === 'listening' ? 'Listening' : assistant.state === 'blocked' ? 'Something went wrong' : 'Ready'}
             <span className="talk-mood">{assistant.mood}</span>
           </div>
+          <p className={`talk-source is-${source}`}>
+            {source === 'live' ? 'Live · Gemini' : source === 'script' ? 'Scripted demo · no model connected' : 'Connecting…'}
+          </p>
         </div>
 
         <div className="talk-chat" data-stagger>
@@ -119,6 +214,7 @@ export function AssistantDemo() {
               </p>
             ))}
           </div>
+          {notice && <p className="talk-notice" role="status">{notice}</p>}
           <div className="talk-suggest">
             {SUGGESTIONS.map((s) => (
               <button key={s} type="button" className="chip" onClick={() => send(s)} disabled={status !== 'ready'}>
@@ -142,14 +238,14 @@ export function AssistantDemo() {
             <label className="talk-voice">
               <input
                 type="checkbox"
-                checked={voiceOn && canSay()}
-                disabled={!canSay()}
+                checked={voiceOn && canSpeak}
+                disabled={!canSpeak}
                 onChange={(e) => {
                   setVoiceOn(e.target.checked);
                   assistant.stop();
                 }}
               />
-              {canSay() ? 'Read replies aloud' : 'This browser can’t speak'}
+              {!canSpeak ? 'This browser can’t speak' : serverVoice ? 'Read replies aloud (Gemini voice)' : 'Read replies aloud'}
             </label>
             <a className="text-link" href={href('docs', 'assistant')}>
               Build your own <Glyph name="arrow" size={15} />

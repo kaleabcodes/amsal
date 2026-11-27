@@ -17,9 +17,10 @@ export function useVoice(options?: VoiceOptions): Voice | null {
 
 /**
  * How a finished reply is read aloud: `'browser'` for the browser's built-in voice, or a function
- * that turns text into audio (a Blob or URL), e.g. by calling your own text-to-speech route.
+ * that turns text into audio (a Blob or URL), e.g. by calling your own text-to-speech route. It is
+ * called once per part of the reply, with that part's mood so the voice can match the face.
  */
-export type SpeakWith = 'browser' | ((text: string, signal: AbortSignal) => Promise<Blob | string>);
+export type SpeakWith = 'browser' | ((text: string, signal: AbortSignal, mood?: AvatarMood) => Promise<Blob | string>);
 
 export interface AvatarAssistantOptions {
   /** Where the chat is: `useChat().status` from the AI SDK, or your own. */
@@ -114,18 +115,13 @@ export function useAvatarAssistant(options: AvatarAssistantOptions): AvatarAssis
       signal.addEventListener('abort', end, { once: true });
     });
 
-  /** Read one part aloud: the browser's voice, your TTS, or silent mouthing when no voice can. */
-  const sayPart = async (words: string, controller: AbortController) => {
-    if (!voice || !speak) return;
-    if (speak === 'browser') {
-      const started = performance.now();
-      if (canSay()) await voice.say(words, latest.current.sayOptions);
-      // Over almost at once: the browser has no voice to read with. Mouth the words instead.
-      if (!controller.signal.aborted && performance.now() - started < 400) await mouth(words, controller.signal);
-    } else {
-      const audio = await speak(words, controller.signal);
-      if (!controller.signal.aborted) await voice.play(audio);
-    }
+  /** Read one part aloud with the browser's voice, or mouth it silently when it has none. */
+  const sayInBrowser = async (words: string, controller: AbortController) => {
+    if (!voice) return;
+    const started = performance.now();
+    if (canSay()) await voice.say(words, latest.current.sayOptions);
+    // Over almost at once: the browser has no voice to read with. Mouth the words instead.
+    if (!controller.signal.aborted && performance.now() - started < 400) await mouth(words, controller.signal);
   };
 
   /** Read a reply aloud part by part, the face taking each part's mood as it's said. */
@@ -137,11 +133,25 @@ export function useAvatarAssistant(options: AvatarAssistantOptions): AvatarAssis
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
+    // With your own TTS, ask for every part's audio at once, so the next part is ready (or nearly)
+    // when the one before it ends, instead of a pause for each request.
+    const audio =
+      speak === 'browser'
+        ? null
+        : parts.map((p) => {
+            const pending = speak(p.text, controller.signal, p.mood ?? mood);
+            pending.catch(() => {}); // Handled when its turn comes.
+            return pending;
+          });
     try {
-      for (const part of parts) {
+      for (const [i, part] of parts.entries()) {
         if (controller.signal.aborted) return;
         if (part.mood) setMood(part.mood);
-        await sayPart(part.text, controller);
+        if (!audio) await sayInBrowser(part.text, controller);
+        else {
+          const clip = await audio[i];
+          if (!controller.signal.aborted) await voice.play(clip);
+        }
       }
     } catch (error) {
       if (!controller.signal.aborted) latest.current.onSpeakError?.(error);

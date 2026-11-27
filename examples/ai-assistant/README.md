@@ -5,7 +5,7 @@ you type, thinks while the request is out, picks its own mood, and reads its rep
 lips following the voice.
 
 ```sh
-cp .env.example .env.local   # add your ANTHROPIC_API_KEY
+cp .env.example .env.local   # add your GOOGLE_GENERATIVE_AI_API_KEY (from Google AI Studio)
 npm install
 npm run dev
 ```
@@ -20,4 +20,4 @@ How it fits together:
   route and pass `speak: (text, signal) => fetch('/api/tts', …).then((r) => r.blob())`: any
   service that returns audio works, and the mouth follows the real sound.
 
-Using another provider? Swap `@ai-sdk/anthropic` for any AI SDK provider; nothing else changes.
+Using another provider? Swap `@ai-sdk/google` for any AI SDK provider; nothing else changes.
