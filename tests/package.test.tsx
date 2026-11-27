@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PersonAvatar } from '../src/PersonAvatar.tsx';
 import { people } from '../src/core/person/examples.ts';
+import { snippet, type SnippetTarget } from '../src/studio/snippets.ts';
 import '../src/element.ts';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -72,5 +73,27 @@ describe('<amsal-person>', () => {
     await new Promise((r) => requestAnimationFrame(r));
     expect(a.getAttribute('aria-hidden')).toBe('true');
     console.error = quiet;
+  });
+});
+
+describe('code snippets', () => {
+  const look = { state: 'working', mood: 'happy', material: 'comic' } as const;
+  it('carries the person and look into each target', () => {
+    const tricky = { ...people[0], name: `Ama 'A' <b>` };
+    for (const target of ['react', 'next', 'native', 'html'] as SnippetTarget[]) {
+      const s = snippet(target, tricky, look);
+      expect(s.code).toMatch(/working/);
+      expect(s.code).toMatch(/happy/);
+      expect(s.install).toBeTruthy();
+    }
+    expect(snippet('next', tricky, look).code.startsWith(`'use client';`)).toBe(true);
+    expect(snippet('react', tricky, look).code).toContain('material="comic"');
+    expect(snippet('native', tricky, look).code).not.toContain('material=');
+    expect(snippet('native', tricky, look).note).toContain('comic finish is web-only');
+
+    const html = snippet('html', tricky, look).code;
+    const attr = /person='([^']*)'/.exec(html)![1];
+    const parsed = new DOMParser().parseFromString(`<div data-x='${attr}'></div>`, 'text/html').body.firstElementChild!.getAttribute('data-x')!;
+    expect(JSON.parse(parsed).name).toBe(tricky.name);
   });
 });

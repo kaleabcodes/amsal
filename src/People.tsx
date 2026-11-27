@@ -29,6 +29,7 @@ import { CLOTH, HAIR_COLORS, SKINS } from './studio/look';
 import { assignedAvatar } from './avatarAssignments';
 import { Face, EmotionPicker, RadioGroup } from './studio/pickers';
 import { MenuButton, type Choice } from './studio/ui';
+import { snippet, type Look, type SnippetTarget } from './studio/snippets';
 import './people.css';
 
 /* What people can be made of, as the page offers it. */
@@ -58,7 +59,7 @@ const FINISHES: Choice<PersonMaterial>[] = [
   { value: 'comic', label: 'Comic', hint: 'Cel-shaded, inked outlines' },
 ];
 
-type Tab = 'people' | 'hair' | 'face' | 'outfit' | 'extras' | 'json';
+type Tab = 'people' | 'hair' | 'face' | 'outfit' | 'extras' | 'json' | 'code';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'people', label: 'People' },
   { id: 'hair', label: 'Hair' },
@@ -66,6 +67,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'outfit', label: 'Outfit' },
   { id: 'extras', label: 'Extras' },
   { id: 'json', label: 'JSON' },
+  { id: 'code', label: 'Code' },
 ];
 
 const NAMES: Partial<Record<string, string>> = {
@@ -253,6 +255,7 @@ export function People() {
           {tab === 'face' ? <FacePanel person={person} edit={edit} /> : null}
           {tab === 'outfit' ? <OutfitPanel person={person} edit={edit} /> : null}
           {tab === 'extras' ? <ExtrasPanel person={person} edit={edit} /> : null}
+          {tab === 'code' ? <CodePanel person={person} look={{ state, mood, material }} onCopy={(text) => void copy(text, 'Couldn’t reach the clipboard; select the code and copy it.')} /> : null}
           {tab === 'json' ? <JsonPanel person={person} json={json} edit={(change) => { setNameInput(''); edit(change); }} onLoad={selectPerson} onCopy={() => void copy(json, 'Couldn’t reach the clipboard.')} /> : null}
         </div>
         {tab === 'people' ? (
@@ -458,6 +461,46 @@ function ExtrasPanel({ person, edit }: { person: PersonDefinition; edit: Edit })
         Earrings
       </span>
     </>
+  );
+}
+
+const TARGETS: Choice<SnippetTarget>[] = [
+  { value: 'react', label: 'React', hint: 'Vite, Create React App, Remix' },
+  { value: 'next', label: 'Next.js', hint: 'App Router, server components' },
+  { value: 'native', label: 'React Native', hint: 'Expo or bare, iOS and Android' },
+  { value: 'html', label: 'HTML', hint: 'Any page, no build step' },
+];
+
+/** Use in code: the install line and a file to paste, for this person in this state, mood and finish. */
+function CodePanel({ person, look, onCopy }: { person: PersonDefinition; look: Look; onCopy: (text: string) => void }) {
+  const [target, setTarget] = useStoredState<SnippetTarget>('amsal:code-target', 'react', (v) =>
+    TARGETS.some((t) => t.value === v) ? (v as SnippetTarget) : undefined,
+  );
+  const code = snippet(target, person, look);
+  return (
+    <div className="people-json">
+      <RadioGroup label="Where" value={target} options={TARGETS} onChange={setTarget} className="pills people-pills" itemClassName="pill" />
+      <div className="people-code">
+        <pre>
+          <code>{code.install}</code>
+        </pre>
+        {code.install.includes(' ') && !code.install.startsWith('No ') ? (
+          <button type="button" className="btn btn-sm" onClick={() => onCopy(code.install)}>
+            Copy
+          </button>
+        ) : null}
+      </div>
+      {code.note ? <p className="people-code-note">{code.note}</p> : null}
+      <p className="people-code-file">{code.file}</p>
+      <div className="people-code">
+        <pre>
+          <code>{code.code}</code>
+        </pre>
+        <button type="button" className="btn btn-sm" onClick={() => onCopy(code.code)}>
+          Copy
+        </button>
+      </div>
+    </div>
   );
 }
 
