@@ -1,0 +1,22 @@
+{
+  "name": "amsal-ai-assistant-example",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.110",
+    "@ai-sdk/react": "^4.0.188",
+    "ai": "^7.0.183",
+    "amsal": "latest",
+    "next": "^16.4.6",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "typescript": "^5.9.0"
+  }
+}

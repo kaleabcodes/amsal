@@ -47,6 +47,18 @@ export interface PersonRenderOptions {
    * velvet on skin; `comic` cel-shaded with bold outlines.
    */
   material?: PersonMaterial;
+  /**
+   * How loud the person's voice is right now, 0..1 (see `amsal/voice`). When set, it opens the
+   * mouth to match, in place of the state's own talking loop, so the lips follow real speech.
+   */
+  speech?: number;
+}
+
+/** The mouth opening for a voice level: quiet sounds barely part the lips, loud ones open wide. */
+export function mouthForSpeech(level: number, reducedMotion = false): number {
+  const v = Number.isFinite(level) ? clamp(level, 0, 1) : 0;
+  const open = v < 0.04 ? 0 : 0.12 + 0.88 * Math.pow(v, 0.8);
+  return reducedMotion ? open * 0.5 : open;
 }
 
 export const PERSON_MATERIALS = ['flat', 'fluffy', 'comic'] as const;
@@ -312,6 +324,7 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
     reducedMotion,
     blend: options.motionBlend,
   });
+  if (options.speech !== undefined) pose.mouthOpen = mouthForSpeech(options.speech, reducedMotion);
 
   // The motion rests in a three-quarter turn; a person faces the viewer, and only the turn on top of the
   // resting one (toward a look target, a state's sway) shows, as parallax.

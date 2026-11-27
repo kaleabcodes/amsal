@@ -3,6 +3,7 @@ import { AVATAR_MOODS } from '../core/types';
 import type { AvatarMood, AvatarState, PersonDefinition, PersonMaterial } from '../core';
 import { people, getPerson } from '../examples';
 import { PersonAvatar } from '../PersonAvatar';
+import { AssistantDemo } from './AssistantDemo';
 import { personImage } from './art';
 import { usePageMotion } from './motion';
 import { CodeBlock, Command, Glyph, Tabs, type GlyphName } from './parts';
@@ -78,6 +79,7 @@ export function Home({ section }: { section?: string }) {
       <Hero />
       <CastWall />
       <Playground />
+      <AssistantDemo />
       <Finishes />
       <Features />
       <Install />

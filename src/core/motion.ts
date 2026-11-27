@@ -590,6 +590,18 @@ const EXPRESSIONS = {
   curious: { leftBrowLift: -3, rightBrowLift: 0.8, squintR: 0.45, roll: -6 },
   shy: { smileOffset: 0.15, blushBoost: 0.45, roll: 5, gazeX: -0.5, gazeY: 0.5, leftBrowLift: 0.8 },
   excited: { smileOffset: 0.65, mouthOpen: 0.8, leftBrowLift: -2.4, rightBrowLift: -2.4, blushBoost: 0.25 },
+  // Brows shoot up and the mouth drops open in a small "oh".
+  surprised: { smileOffset: -0.75, mouthOpen: 0.9, leftBrowLift: -3.6, rightBrowLift: -3.6, browAngle: -6 },
+  // One brow up, one down, a flat mouth and a puzzled tilt.
+  confused: { smileOffset: -0.55, leftBrowLift: 1.3, rightBrowLift: -2.8, browAngle: 8, squintL: 0.35, roll: 7, gazeX: 0.35, gazeY: -0.3 },
+  // Soft, half-lidded eyes and a gentle closed smile.
+  calm: { smileOffset: 0.3, squintL: 0.4, squintR: 0.4, leftBrowLift: 0.4, rightBrowLift: 0.4, blushBoost: 0.1 },
+  // A confident grin, brows set, a little lift of the chin.
+  proud: { smileOffset: 0.95, mouthOpen: 0.3, squintL: 0.3, squintR: 0.3, browAngle: 6, leftBrowLift: -0.8, rightBrowLift: -0.8, roll: -3 },
+  // Warm: rosy cheeks, soft eyes, a fond tilt of the head.
+  loving: { smileOffset: 0.75, blushBoost: 0.95, squintL: 0.4, squintR: 0.4, roll: 6, leftBrowLift: -1, rightBrowLift: -1 },
+  // Brows pulled up and together, mouth open in a grimace, eyes darting aside.
+  scared: { smileOffset: -1.2, mouthOpen: 0.45, browAngle: -28, leftBrowLift: -3, rightBrowLift: -3, gazeX: -0.35 },
 } satisfies Record<AvatarMood, Partial<Pose>>;
 
 function statePose(input: PoseInput): Pose {

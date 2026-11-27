@@ -4,7 +4,7 @@ export type AvatarState = 'idle' | 'thinking' | 'working' | 'waiting' | 'blocked
   | 'listening' | 'reading' | 'speaking' | 'surprised' | 'stretching' | 'sleeping';
 
 /** How the avatar feels. It shapes the eyes on top of any state; in `idle` a happy avatar also hops. */
-export const AVATAR_MOODS = ['neutral', 'happy', 'sad', 'angry', 'worried', 'curious', 'shy', 'excited'] as const;
+export const AVATAR_MOODS = ['neutral', 'happy', 'sad', 'angry', 'worried', 'curious', 'shy', 'excited', 'surprised', 'confused', 'calm', 'proud', 'loving', 'scared'] as const;
 export type AvatarMood = (typeof AVATAR_MOODS)[number];
 
 /**

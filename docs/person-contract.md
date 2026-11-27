@@ -59,4 +59,4 @@ A finish is a render option, not part of the definition: `material` on `mountPer
 | `stretching` | Reaches upward and leans from side to side. |
 | `sleeping` | Closes the eyes and breathes slowly. |
 
-The emotion picker also supports sad, angry, worried, curious, shy, and excited. Expressions combine with any activity and persist in shared links.
+The emotion picker also supports sad, angry, worried, curious, shy, excited, surprised (brows up, a small open "oh"), confused (one brow up, a puzzled tilt), calm (soft half-lidded eyes), proud (a confident grin), loving (rosy cheeks, a fond tilt) and scared (brows pulled up, a grimace). Expressions combine with any activity and persist in shared links.

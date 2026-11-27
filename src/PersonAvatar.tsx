@@ -49,10 +49,10 @@ export function PersonAvatar({ size, className, style, ...options }: PersonAvata
     };
   }, []);
 
-  const { definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, still: holdStill, label, material } = options;
+  const { definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, still: holdStill, label, material, speech } = options;
   useEffect(() => {
     person.current?.update(latest.current);
-  }, [definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, holdStill, label, material]);
+  }, [definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, holdStill, label, material, speech]);
 
   // The same accessible name mountPerson gives the host, so server and client markup agree.
   const decorative = label === '';

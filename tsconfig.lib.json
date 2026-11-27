@@ -16,6 +16,9 @@
     "src/react.ts",
     "src/PersonAvatar.tsx",
     "src/examples.ts",
-    "src/element.ts"
+    "src/element.ts",
+    "src/voice.ts",
+    "src/assistant.ts",
+    "src/useAvatarAssistant.ts"
   ]
 }

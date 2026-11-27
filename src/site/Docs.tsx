@@ -12,6 +12,8 @@ const SECTIONS: { id: string; label: string; group: string }[] = [
   { id: 'native', label: 'React Native', group: 'Frameworks' },
   { id: 'html', label: 'HTML & web component', group: 'Frameworks' },
   { id: 'dom', label: 'Vanilla JS', group: 'Frameworks' },
+  { id: 'assistant', label: 'AI assistant', group: 'AI' },
+  { id: 'voice', label: 'Voice & lip-sync', group: 'AI' },
   { id: 'options', label: 'Options', group: 'Reference' },
   { id: 'states', label: 'States & moods', group: 'Reference' },
   { id: 'contract', label: 'Person format', group: 'Reference' },
@@ -189,6 +191,112 @@ avatar.update({ state: 'done', mood: 'excited' });
           <p>Need a plain image? <code>renderPersonSvg(definition, options)</code> from <code>amsal</code> returns an SVG string.</p>
         </Section>
 
+        <Section id="assistant" title="AI assistant">
+          <p>
+            Make an avatar the face of your AI. <code>useAvatarAssistant</code> reads where the chat is and what the model wrote: the
+            avatar listens while the user types, thinks while the request is out, speaks while the reply streams or is read aloud, and
+            shows the mood the model picked. It never calls a model itself, so it works with any provider.
+          </p>
+          <Table
+            head={['Conversation', 'Avatar state']}
+            rows={[
+              ['listening', 'The user is typing or talking.'],
+              ['thinking', 'Request sent; waiting for the reply (or for its audio, when a voice reads it).'],
+              ['speaking', 'The reply is streaming in, or being read aloud with lip-sync.'],
+              ['idle', 'After the reply, keeping the mood the model chose.'],
+              ['blocked', 'The request failed.'],
+            ]}
+          />
+          <h3>1. Ask the model for moods</h3>
+          <p>
+            Add <code>MOOD_INSTRUCTIONS</code> to your system prompt. The model then starts replies with a tag like <code>[mood:happy]</code>, and
+            adds another where its feeling changes (<code>[mood:scared] Oh no! [mood:calm] Let's fix it.</code>). The hook removes the tags from
+            the text, and when it reads the reply aloud the face changes at the same point in the sentence.
+          </p>
+          <CodeBlock
+            file="app/api/chat/route.ts"
+            code={`import { anthropic } from '@ai-sdk/anthropic';
+import { convertToModelMessages, createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage } from 'ai';
+import { MOOD_INSTRUCTIONS } from 'amsal/assistant';
+
+export async function POST(req: Request) {
+  const { messages }: { messages: UIMessage[] } = await req.json();
+  const result = streamText({
+    model: anthropic('claude-sonnet-5-5'),
+    instructions: \`You are Selam, a warm, concise assistant.\\n\\n\${MOOD_INSTRUCTIONS}\`,
+    messages: await convertToModelMessages(messages),
+  });
+  return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
+}`}
+          />
+          <h3>2. Connect the avatar</h3>
+          <CodeBlock
+            file="app/page.tsx"
+            code={`'use client';
+import { useChat } from '@ai-sdk/react';
+import { getPerson } from 'amsal/examples';
+import { PersonAvatar, useAvatarAssistant, useVoice } from 'amsal/react';
+
+const textOf = (m: { parts: { type: string; text?: string }[] }) =>
+  m.parts.map((p) => (p.type === 'text' ? p.text : '')).join('');
+
+export default function Chat() {
+  const { messages, sendMessage, status } = useChat();
+  const voice = useVoice();
+  const last = messages.at(-1);
+  const assistant = useAvatarAssistant({
+    status,
+    reply: last?.role === 'assistant' ? textOf(last) : '',
+    voice,                // omit for a silent assistant
+  });
+
+  return <PersonAvatar definition={getPerson('selam')!} {...assistant.avatarProps} followPointer />;
+  // assistant.text is the reply without its mood tags.
+}`}
+          />
+          <Table
+            head={['Option', 'Description']}
+            rows={[
+              ['status', "'ready' | 'submitted' | 'streaming' | 'error', e.g. useChat().status."],
+              ['reply', 'The latest assistant reply as the model wrote it, tags included.'],
+              ['listening', 'True while the user types or talks.'],
+              ['voice', 'A Voice from useVoice(), to read replies aloud.'],
+              ['speak', "'browser' (default with a voice), false, or (text, signal) => Promise<Blob | string> for your own text-to-speech."],
+              ['defaultMood', 'The mood before the model picks one. Default neutral.'],
+              ['doneFor', 'Show the done celebration for this long after each reply, ms. Default 0 (off): good for task-style assistants.'],
+            ]}
+          />
+          <p>
+            Not using React? <code>amsal/assistant</code> has the same logic as plain functions: <code>assistantLook</code>,{' '}
+            <code>extractMood</code> and <code>speakable</code>. A complete Next.js app is in{' '}
+            <a href={`${REPO}/tree/main/examples/ai-assistant`} target="_blank" rel="noreferrer">examples/ai-assistant</a>.
+          </p>
+        </Section>
+
+        <Section id="voice" title="Voice & lip-sync">
+          <p>
+            A Voice plays speech and measures how loud it is, so the mouth follows the real sound. Pass its <code>level</code> function as
+            the avatar's <code>speech</code>: it's read on every frame, with no re-renders.
+          </p>
+          <CodeBlock
+            file="voice.ts"
+            code={`import { createVoice } from 'amsal/voice';
+import { mountPerson } from 'amsal/dom';
+
+const voice = createVoice();
+const avatar = mountPerson(el, { definition, state: 'speaking', speech: voice.level });
+
+await voice.say('Hello!');                       // the browser's built-in voice
+await voice.play(await (await fetch('/api/tts', { method: 'POST', body: text })).blob()); // any TTS service
+const detach = voice.attachStream(remoteStream); // a live call, e.g. a realtime voice API`}
+          />
+          <Callout>
+            Text-to-speech audio is measured exactly. The browser's built-in voice can't be measured, so <code>say</code> moves the mouth in a
+            talking rhythm instead. Browsers only play sound after the user has interacted with the page, so start speaking from a click or a
+            reply to one.
+          </Callout>
+        </Section>
+
         <Section id="options" title="Options">
           <p>Shared by <code>&lt;PersonAvatar /&gt;</code> and <code>mountPerson</code>. The React component also takes <code>size</code>, <code>className</code> and <code>style</code>.</p>
           <Table
@@ -205,6 +313,7 @@ avatar.update({ state: 'done', mood: 'excited' });
               ['reducedMotion', "boolean | 'system'", "Force reduced motion on or off. Default follows the system setting."],
               ['still', 'boolean', 'One fixed pose, no animation.'],
               ['label', 'string', 'Accessible name. Defaults to the person’s name; "" marks it decorative.'],
+              ['speech', 'number | () => number', 'Voice level 0 to 1 that moves the mouth. Pass a Voice’s level for lip-sync.'],
             ]}
           />
         </Section>
@@ -266,6 +375,8 @@ avatar.update({ state: 'done', mood: 'excited' });
               ['amsal/native', '<PersonAvatar /> and <TouchGazeArea> for React Native.'],
               ['amsal/element', 'The <amsal-person> web component.'],
               ['amsal/examples', 'The ready-made cast: people and getPerson(id).'],
+              ['amsal/voice', 'createVoice(): play or speak audio and measure it for lip-sync.'],
+              ['amsal/assistant', 'MOOD_INSTRUCTIONS, extractMood, assistantLook: AI conversations to avatar states.'],
             ]}
           />
           <Callout>

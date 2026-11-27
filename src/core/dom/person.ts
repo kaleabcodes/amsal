@@ -43,6 +43,11 @@ export interface PersonOptions {
   label?: string;
   /** `flat` (default), `fluffy` or `comic` (see PersonRenderOptions.material). */
   material?: PersonMaterial;
+  /**
+   * The voice level, 0..1, that moves the mouth: a number, or a function read on every frame (a
+   * `Voice`'s `level` from `amsal/voice`), so speech animates without re-rendering anything.
+   */
+  speech?: number | (() => number);
 }
 
 export interface MountedPerson {
@@ -154,11 +159,12 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
         motionBlend: step.motionBlend,
         gaze: step.gaze,
         reducedMotion,
+        speech: typeof p.speech === 'function' ? safeLevel(p.speech) : p.speech,
       };
       if (mountedFor !== p.definition || mountedMaterial !== p.material || mountedOrbit !== (p.yaw !== undefined || p.pitch !== undefined) || !host.firstElementChild) build(frameOptions);
       else apply(personFrame(p.definition, { ...frameOptions, idPrefix: prefix }));
       failed = false;
-      return !p.still && (!reducedMotion || step.moving);
+      return !p.still && (!reducedMotion || step.moving || typeof p.speech === 'function');
     } catch (error) {
       if (!failed) {
         host.textContent = '';
@@ -185,7 +191,7 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
         return isHighRefresh() ? 1 / MAX_FPS : true;
       },
     },
-    () => opts.still || !visible || (!failed && !opts.followPointer && typeof opts.state !== 'object'),
+    () => opts.still || !visible || (!failed && !opts.followPointer && typeof opts.state !== 'object' && typeof opts.speech !== 'function'),
   );
   resize?.observe(host);
   intersect?.observe(host);
@@ -207,4 +213,14 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
       mountedFor = null;
     },
   };
+}
+
+/** A voice level from a callback that may throw or return junk: 0 then. */
+function safeLevel(read: () => number): number {
+  try {
+    const v = read();
+    return Number.isFinite(v) ? v : 0;
+  } catch {
+    return 0;
+  }
 }

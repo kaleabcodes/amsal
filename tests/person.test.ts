@@ -150,7 +150,7 @@ describe('renderPersonSvg', () => {
   });
 
   it('gives each new emotion a distinct face while reading with reduced motion', () => {
-    const moods = ['neutral', 'happy', 'sad', 'angry', 'worried', 'curious', 'shy', 'excited'] as const;
+    const moods = ['neutral', 'happy', 'sad', 'angry', 'worried', 'curious', 'shy', 'excited', 'surprised', 'confused', 'calm', 'proud', 'loving', 'scared'] as const;
     const expressions = moods.map((mood) => {
       const frame = personFrame(base, { state: 'reading', mood, reducedMotion: true });
       return JSON.stringify([frame.mouth, frame.browL, frame.browR, frame.eye0, frame.blush]);
