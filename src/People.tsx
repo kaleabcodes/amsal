@@ -23,7 +23,8 @@ import {
 import { people } from './examples';
 import { PersonAvatar } from './PersonAvatar';
 import { personLink, readPersonShare } from './peopleShare';
-import { copyText, downloadText } from './studio/files';
+import { copyText, downloadBlob, downloadText } from './studio/files';
+import { clipSeconds, exportGif, exportLottie, exportVideo, videoFormat } from './studio/animatedExport';
 import { useFlash, useStoredState } from './studio/hooks';
 import { CLOTH, HAIR_COLORS, SKINS } from './studio/look';
 import { assignedAvatar } from './avatarAssignments';
@@ -153,6 +154,28 @@ export function People() {
     }
   };
 
+  const [exporting, setExporting] = useState<string | null>(null);
+  /** Render an animated export of the person as they are now; one at a time. */
+  const exportClip = async (kind: 'gif' | 'video' | 'lottie') => {
+    if (exporting) return;
+    const look = { state, mood, material };
+    const seconds = clipSeconds(state);
+    setProblem(null);
+    setExporting(kind === 'gif' ? 'Making the GIF…' : kind === 'video' ? `Recording the video (${seconds} s)…` : 'Making the Lottie file…');
+    try {
+      if (kind === 'gif') downloadBlob(`${person.id}.gif`, await exportGif(person, look, { size: 320, fps: 20, seconds }));
+      else if (kind === 'video') {
+        const { blob, extension } = await exportVideo(person, look, { size: 720, fps: 30, seconds });
+        downloadBlob(`${person.id}.${extension}`, blob);
+      } else downloadBlob(`${person.id}.lottie.json`, await exportLottie(person, look, { size: 256, fps: 15, seconds }));
+    } catch (error) {
+      setProblem(`Couldn’t export ${person.name}: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setExporting(null);
+    }
+  };
+  const video = useMemo(() => videoFormat(), []);
+
   const onTabKey = (event: KeyboardEvent, index: number) => {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
@@ -199,6 +222,9 @@ export function People() {
               label="Export"
               items={[
                 { label: 'Image', hint: `SVG still, ${material}${mood !== 'neutral' ? ', ' + mood : ''}`, onSelect: exportImage },
+                { label: 'GIF', hint: 'Animated, for email, chat and READMEs', onSelect: () => void exportClip('gif') },
+                ...(video ? [{ label: 'Video', hint: `Animated ${video.extension.toUpperCase()}, for social and slides`, onSelect: () => void exportClip('video') }] : []),
+                { label: 'Lottie', hint: 'Animated, for Flutter, iOS and Android apps', onSelect: () => void exportClip('lottie') },
                 { label: 'Definition', hint: 'JSON, the parts', onSelect: () => downloadText(`${person.id}.json`, 'application/json', json) },
                 { label: 'TypeScript', hint: 'Typed, for amsal', onSelect: () => downloadText(`${person.id}.ts`, 'text/typescript', typescript) },
               ]}
@@ -220,7 +246,8 @@ export function People() {
               ]}
             />
           </div>
-          <span className="sr-only" role="status">{copied ? 'Copied' : ''}</span>
+          <span className="sr-only" role="status">{copied ? 'Copied' : exporting ?? ''}</span>
+          {exporting ? <p className="note" aria-hidden="true">{exporting}</p> : null}
           {problem ? <p className="note note-error" role="alert">{problem}</p> : null}
         </div>
       </section>

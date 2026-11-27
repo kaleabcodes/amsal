@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PersonAvatar } from '../src/PersonAvatar.tsx';
 import { people } from '../src/core/person/examples.ts';
+import { frameTimes, lottieFromFrames } from '../src/studio/animatedExport.ts';
 import { snippet, type SnippetTarget } from '../src/studio/snippets.ts';
 import '../src/element.ts';
 
@@ -95,5 +96,15 @@ describe('code snippets', () => {
     const attr = /person='([^']*)'/.exec(html)![1];
     const parsed = new DOMParser().parseFromString(`<div data-x='${attr}'></div>`, 'text/html').body.firstElementChild!.getAttribute('data-x')!;
     expect(JSON.parse(parsed).name).toBe(tricky.name);
+  });
+});
+
+describe('animated export', () => {
+  it('times frames evenly and builds a Lottie file with one layer per frame', () => {
+    expect(frameTimes(10, 0.5)).toEqual([0, 0.1, 0.2, 0.3, 0.4]);
+    const lottie = lottieFromFrames(['data:a', 'data:b', 'data:c'], { size: 64, fps: 12, name: 'Kai' });
+    expect(lottie).toMatchObject({ fr: 12, ip: 0, op: 3, w: 64, h: 64, nm: 'Kai' });
+    expect(lottie.assets.map((a) => a.p)).toEqual(['data:a', 'data:b', 'data:c']);
+    expect(lottie.layers.map((l) => [l.refId, l.ip, l.op])).toEqual([['frame_0', 0, 1], ['frame_1', 1, 2], ['frame_2', 2, 3]]);
   });
 });
