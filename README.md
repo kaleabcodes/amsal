@@ -1,4 +1,4 @@
-# Kinfigure
+# Amsal
 
 A standalone React editor for customizable human avatars. Choose from 29 people, edit their appearance, turn and tilt the preview, and export SVG or JSON.
 

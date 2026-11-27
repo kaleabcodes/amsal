@@ -13,6 +13,24 @@ export function usePrefersReducedMotion(): boolean {
 }
 
 /** useState mirrored to localStorage. `revive` may reject stored data by returning undefined. */
+/**
+ * The project was called Kinfigure before Amsal: carry its saved settings over once, so returning
+ * visitors keep their finish and code target. Runs before the first read.
+ */
+export function migrateStoredSettings() {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const old = localStorage.key(i);
+      if (!old?.startsWith('kinfigure:')) continue;
+      const key = `amsal:${old.slice('kinfigure:'.length)}`;
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, localStorage.getItem(old)!);
+      localStorage.removeItem(old);
+    }
+  } catch {
+    // Storage may be disabled; there's nothing to carry over then.
+  }
+}
+
 export function useStoredState<T>(key: string, initial: T, revive?: (raw: unknown) => T | undefined) {
   const [value, setValue] = useState<T>(() => {
     try {

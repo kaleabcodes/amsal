@@ -163,7 +163,7 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
       if (!failed) {
         host.textContent = '';
         mountedFor = null;
-        console.error('kinfigure: person render failed', error);
+        console.error('amsal: person render failed', error);
         failed = true;
       }
       return false;

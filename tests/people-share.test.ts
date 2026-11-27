@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getPerson } from "../src/core";
 import { hasPersonShare, personLink, readPersonShare } from "../src/peopleShare.ts";
 
-const base = "https://example.test/kinfigure/";
+const base = "https://example.test/amsal/";
 
 describe("person links", () => {
   it("links a cast member by id and keeps only what differs from the defaults", () => {

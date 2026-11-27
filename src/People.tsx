@@ -84,7 +84,7 @@ export function People() {
   const [person, setPerson] = useState<PersonDefinition>(() => structuredClone(shared.definition ?? people[0]) as PersonDefinition);
   const [state, setState] = useState<AvatarState>(shared.state ?? 'idle');
   const [mood, setMood] = useState<AvatarMood>(shared.mood ?? 'neutral');
-  const [material, setMaterial] = useStoredState<PersonMaterial>('kinfigure:person-material', 'flat', (v) =>
+  const [material, setMaterial] = useStoredState<PersonMaterial>('amsal:person-material', 'flat', (v) =>
     (PERSON_MATERIALS as readonly unknown[]).includes(v) ? (v as PersonMaterial) : 'flat',
   );
   const [tab, setTab] = useState<Tab>('people');
