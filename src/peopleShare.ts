@@ -1,4 +1,5 @@
-import { PERSON_MATERIALS, getPerson, isMood, isState, validatePerson, type AvatarMood, type AvatarState, type PersonDefinition, type PersonMaterial } from "./core";
+import { PERSON_MATERIALS, isMood, isState, validatePerson, type AvatarMood, type AvatarState, type PersonDefinition, type PersonMaterial } from "./core";
+import { getPerson } from "./examples";
 
 /**
  * Links that open the People page on a person, read and written in the browser:

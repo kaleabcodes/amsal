@@ -14,6 +14,7 @@
     "src/native",
     "src/dom.ts",
     "src/react.ts",
-    "src/PersonAvatar.tsx"
+    "src/PersonAvatar.tsx",
+    "src/examples.ts"
   ]
 }

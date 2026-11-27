@@ -10,7 +10,6 @@ import {
   NOSE_STYLES,
   OUTFIT_STYLES,
   PERSON_MATERIALS,
-  people,
   renderPersonSvg,
   validatePerson,
   type AccessoryKind,
@@ -21,6 +20,7 @@ import {
   type PersonDefinition,
   type PersonMaterial,
 } from './core';
+import { people } from './examples';
 import { PersonAvatar } from './PersonAvatar';
 import { personLink, readPersonShare } from './peopleShare';
 import { copyText, downloadText } from './studio/files';

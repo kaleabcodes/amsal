@@ -32,6 +32,10 @@
       "types": "./lib/types/native/index.d.ts",
       "default": "./lib/native.js"
     },
+    "./examples": {
+      "types": "./lib/types/examples.d.ts",
+      "default": "./lib/examples.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getPerson } from "../src/core";
+import { getPerson } from "../src/examples.ts";
 import { hasPersonShare, personLink, readPersonShare } from "../src/peopleShare.ts";
 
 const base = "https://example.test/amsal/";

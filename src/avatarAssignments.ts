@@ -1,4 +1,5 @@
-import { HAIR_STYLES, OUTFIT_STYLES, people, type PersonDefinition } from './core';
+import { HAIR_STYLES, OUTFIT_STYLES, type PersonDefinition } from './core';
+import { people } from './examples';
 import { personFromName } from './personFromName';
 import { CLOTH, SKINS } from './studio/look';
 

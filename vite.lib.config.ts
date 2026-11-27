@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-/** The npm package: `amsal` (core), `amsal/dom`, `amsal/react` and `amsal/native`. */
+/** The npm package: `amsal` (core), `amsal/dom`, `amsal/react`, `amsal/native` and `amsal/examples`. */
 export default defineConfig({
   plugins: [react()],
   build: {
@@ -11,7 +11,7 @@ export default defineConfig({
     sourcemap: true,
     minify: false,
     lib: {
-      entry: { index: 'src/core/index.ts', dom: 'src/dom.ts', react: 'src/react.ts', native: 'src/native/index.ts' },
+      entry: { index: 'src/core/index.ts', dom: 'src/dom.ts', react: 'src/react.ts', native: 'src/native/index.ts', examples: 'src/examples.ts' },
       formats: ['es'],
     },
     rolldownOptions: {
