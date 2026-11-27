@@ -5,7 +5,9 @@
   "type": "module",
   "license": "MIT",
   "packageManager": "pnpm@12.16.1",
-  "sideEffects": false,
+  "sideEffects": [
+    "./lib/element.js"
+  ],
   "files": [
     "lib",
     "docs",
@@ -35,6 +37,10 @@
     "./examples": {
       "types": "./lib/types/examples.d.ts",
       "default": "./lib/examples.js"
+    },
+    "./element": {
+      "types": "./lib/types/element.d.ts",
+      "default": "./lib/element.js"
     },
     "./package.json": "./package.json"
   },

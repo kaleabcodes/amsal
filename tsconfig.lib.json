@@ -15,6 +15,7 @@
     "src/dom.ts",
     "src/react.ts",
     "src/PersonAvatar.tsx",
-    "src/examples.ts"
+    "src/examples.ts",
+    "src/element.ts"
   ]
 }

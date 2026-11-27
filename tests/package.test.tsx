@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PersonAvatar } from '../src/PersonAvatar.tsx';
 import { people } from '../src/core/person/examples.ts';
+import '../src/element.ts';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -43,5 +44,33 @@ describe('React PersonAvatar on the server', () => {
       console.error = original;
     }
     expect(problems).toEqual([]);
+  });
+});
+
+describe('<amsal-person>', () => {
+  it('shows a preset or inline JSON, follows attribute changes and reports bad input', async () => {
+    document.body.innerHTML = `
+      <amsal-person id="a" preset="senait" state="speaking"></amsal-person>
+      <amsal-person id="b" person='{"version":1,"kind":"person","id":"kai","name":"Kai","skin":"#e8b48f","hair":{"style":"spiky","color":"#f87"},"outfit":{"style":"tee","color":"#25d"}}'></amsal-person>
+      <amsal-person id="c" person="nope"></amsal-person>`;
+    const c = document.getElementById('c')!;
+    const errors: unknown[] = [];
+    const quiet = console.error;
+    console.error = () => {};
+    c.addEventListener('amsal-error', (e) => errors.push((e as CustomEvent).detail));
+    c.setAttribute('person', '{"kind":"person"}');
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(document.querySelector('#a svg')).not.toBeNull();
+    expect(document.getElementById('b')!.getAttribute('aria-label')).toBe('Kai');
+    expect(document.querySelector('#c svg')).toBeNull();
+    expect(errors).toHaveLength(1);
+
+    const a = document.querySelector('amsal-person')!;
+    a.definition = people[0];
+    expect(a.getAttribute('aria-label')).toBe(people[0].name);
+    a.setAttribute('label', '');
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(a.getAttribute('aria-hidden')).toBe('true');
+    console.error = quiet;
   });
 });
