@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getPerson, people } from '../src/core/person/examples.ts';
 import { personFrame, renderPersonSvg } from '../src/core/person/render.ts';
 import { HAIR_STYLES, OUTFIT_STYLES, type PersonDefinition } from '../src/core/person/types.ts';
-import { isPersonDefinition, validatePerson } from '../src/core/person/validate.ts';
+import { definePerson, isPersonDefinition, validatePerson } from '../src/core/person/validate.ts';
 
 const base: PersonDefinition = {
   version: 1,
@@ -177,5 +177,16 @@ describe('renderPersonSvg', () => {
     const svg = renderPersonSvg({ ...base, accessories: [{ kind: 'cap', color: '#123456' }, { kind: 'sunglasses' }, { kind: 'earrings' }] });
     expect(svg).toContain('underhat');
     expect(svg).toContain('#f2c14e');
+  });
+});
+
+describe('definePerson', () => {
+  it('types parsed JSON after checking it, and lists every problem when it is wrong', () => {
+    const parsed: unknown = JSON.parse(JSON.stringify({ ...base, name: '  Test  ' }));
+    const person = definePerson(parsed);
+    expect(person.name).toBe('Test');
+    expect(person).not.toBe(parsed);
+    expect(() => definePerson({ ...base, skin: 'pink', hair: { style: 'nope', color: '#000' } })).toThrow(/skin[\s\S]*hair\.style/);
+    expect(() => definePerson(null)).toThrow(/invalid person definition/);
   });
 });

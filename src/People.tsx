@@ -106,6 +106,7 @@ export function People() {
   }, [shared, setMaterial]);
 
   const json = useMemo(() => `${JSON.stringify(person, null, 2)}\n`, [person]);
+  const typescript = useMemo(() => `import type { PersonDefinition } from 'amsal';\n\nconst person: PersonDefinition = ${JSON.stringify(person, null, 2)};\n\nexport default person;\n`, [person]);
   const edit: Edit = (change) =>
     setPerson((current) => {
       const draft = structuredClone(current) as PersonDefinition;
@@ -197,6 +198,7 @@ export function People() {
               items={[
                 { label: 'Image', hint: `SVG still, ${material}${mood !== 'neutral' ? ', ' + mood : ''}`, onSelect: exportImage },
                 { label: 'Definition', hint: 'JSON, the parts', onSelect: () => downloadText(`${person.id}.json`, 'application/json', json) },
+                { label: 'TypeScript', hint: 'Typed, for amsal', onSelect: () => downloadText(`${person.id}.ts`, 'text/typescript', typescript) },
               ]}
             />
             <MenuButton

@@ -98,9 +98,24 @@ export function validatePerson(input: unknown): PersonValidationResult {
 
   if (errors.length) return { ok: false, errors };
   // Normalize: trim the name and drop nothing else, so the value round-trips through JSON.
-  const value = structuredClone(input) as unknown as PersonDefinition;
+  // A valid definition is plain JSON, so a JSON copy is exact (and works where structuredClone doesn't, like older React Native).
+  const value = JSON.parse(JSON.stringify(input)) as PersonDefinition;
   value.name = value.name.trim();
   return { ok: true, value };
+}
+
+/**
+ * A checked, typed person from anything: a JSON import, an API response, local storage.
+ *
+ *   import kaiJson from './kai.json';
+ *   const kai = definePerson(kaiJson); // PersonDefinition
+ *
+ * Throws with every problem listed when the input isn't a valid definition.
+ */
+export function definePerson(input: unknown): PersonDefinition {
+  const result = validatePerson(input);
+  if (result.ok) return result.value;
+  throw new TypeError(`amsal: invalid person definition\n  ${result.errors.join('\n  ')}`);
 }
 
 /** True for anything shaped like a person definition (it may still fail validation). */
