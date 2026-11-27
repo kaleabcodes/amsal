@@ -33,6 +33,9 @@ export const HAIR_STYLES = [
   'braids',
   'locs',
   'shuruba',
+  'taper-fade',
+  'high-top',
+  'short-twists',
 ] as const;
 export type HairStyle = (typeof HAIR_STYLES)[number];
 
@@ -48,10 +51,12 @@ export type MouthStyle = (typeof MOUTH_STYLES)[number];
 export const FACIAL_HAIR = ['none', 'stubble', 'mustache', 'beard'] as const;
 export type FacialHair = (typeof FACIAL_HAIR)[number];
 
-export const OUTFIT_STYLES = ['tee', 'collar', 'jacket', 'hoodie', 'sweater', 'habesha-kemis', 'netela'] as const;
+export const OUTFIT_STYLES = ['tee', 'collar', 'jacket', 'hoodie', 'sweater', 'habesha-kemis', 'netela', 'embroidered-tunic', 'kuta', 'gabi'] as const;
 export type OutfitStyle = (typeof OUTFIT_STYLES)[number];
 
-export const ACCESSORY_KINDS = ['glasses-round', 'glasses-square', 'sunglasses', 'beanie', 'cap', 'headphones', 'earrings'] as const;
+export const AUDIO_ACCESSORIES = ['headphones', 'headset', 'earbuds'] as const;
+export const FACE_COVERINGS = ['face-mask', 'bandana'] as const;
+export const ACCESSORY_KINDS = ['glasses-round', 'glasses-square', 'sunglasses', 'beanie', 'cap', ...AUDIO_ACCESSORIES, ...FACE_COVERINGS, 'earrings'] as const;
 export type AccessoryKind = (typeof ACCESSORY_KINDS)[number];
 
 export interface PersonHair {

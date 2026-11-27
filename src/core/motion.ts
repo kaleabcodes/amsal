@@ -4,7 +4,7 @@
  * be reproduced exactly (tests, SSR, scrubbing).
  */
 import { BANG, DOTS, blendMarks, poseMarks, type PoseMark } from './marks.ts';
-import type { AvatarMood, AvatarMotion, AvatarMotionBlend, AvatarState } from './types.ts';
+import { AVATAR_MOODS, type AvatarMood, type AvatarMotion, type AvatarMotionBlend, type AvatarState } from './types.ts';
 
 /**
  * How the eyes are drawn, as numbers that blend: any two looks mix into a shape in between, so
@@ -33,6 +33,13 @@ export interface Pose {
   gazeY: number;
   /** 0 = open, 1 = fully closed. */
   blink: number;
+  /** Extra mouth opening for speech and surprise, 0..1. */
+  mouthOpen: number;
+  smileOffset: number;
+  browAngle: number;
+  leftBrowLift: number;
+  rightBrowLift: number;
+  blushBoost: number;
   /** Extra lid narrowing per eye, 0..1. */
   squintL: number;
   squintR: number;
@@ -54,8 +61,9 @@ export interface Pose {
 }
 
 /** Every state and mood, in the order hosts list them. */
-export const STATES: readonly AvatarState[] = ['idle', 'thinking', 'working', 'waiting', 'blocked', 'done'];
-export const MOODS: readonly AvatarMood[] = ['neutral', 'happy'];
+export const STATES: readonly AvatarState[] = ['idle', 'thinking', 'working', 'waiting', 'blocked', 'done',
+  'listening', 'reading', 'speaking', 'surprised', 'stretching', 'sleeping'];
+export const MOODS: readonly AvatarMood[] = AVATAR_MOODS;
 
 export function isState(value: unknown): value is AvatarState {
   return STATES.includes(value as AvatarState);
@@ -67,7 +75,7 @@ export function isMood(value: unknown): value is AvatarMood {
 
 /**
  * The state and mood to show, from values that may come from anywhere (a stored look, a link):
- * a state is one of the six by name, and anything else is `idle`. `motion` is the single option
+ * a state is recognized by name, and anything else is `idle`. `motion` is the single option
  * that came before them: `thinking` is a state, `happy` a mood. An explicit `state` or `mood`
  * wins over it.
  */
@@ -187,7 +195,9 @@ export function blendPoses(a: Pose, b: Pose, t: number): Pose {
   return {
     yaw: m(a.yaw, b.yaw), pitch: m(a.pitch, b.pitch), roll: m(a.roll, b.roll), lift: m(a.lift, b.lift),
     sx: m(a.sx, b.sx), sy: m(a.sy, b.sy), gazeX: m(a.gazeX, b.gazeX), gazeY: m(a.gazeY, b.gazeY),
-    blink: m(a.blink, b.blink), squintL: m(a.squintL, b.squintL), squintR: m(a.squintR, b.squintR),
+    smileOffset: m(a.smileOffset, b.smileOffset), browAngle: m(a.browAngle, b.browAngle),
+    leftBrowLift: m(a.leftBrowLift, b.leftBrowLift), rightBrowLift: m(a.rightBrowLift, b.rightBrowLift),
+    blushBoost: m(a.blushBoost, b.blushBoost), mouthOpen: m(a.mouthOpen, b.mouthOpen), blink: m(a.blink, b.blink), squintL: m(a.squintL, b.squintL), squintR: m(a.squintR, b.squintR),
     eyes: { arc: m(a.eyes.arc, b.eyes.arc), slit: m(a.eyes.slit, b.eyes.slit) },
     ribbons: m(a.ribbons, b.ribbons), cage, sweep, marks: blendMarks(a.marks, b.marks, m),
   };
@@ -300,13 +310,12 @@ export interface StateContext {
 }
 
 /**
- * A state: what the avatar does while it is in it, as a pose for each moment. The six of
- * AvatarState are definitions (see stateDefinition), and a host can pass one of its own wherever
+ * A state: what the avatar does while it is in it, as a pose for each moment. The built-in states are definitions (see stateDefinition), and a host can pass one of its own wherever
  * a state is taken.
  *
  * @experimental A definition of a host's own is written against Pose and StateContext, the
  * renderer's own model of a pose. Fields of either may be renamed or removed in a minor release
- * while this settles; the six names are not affected.
+ * while this settles; the built-in names are not affected.
  */
 export interface AvatarStateDefinition {
   /**
@@ -362,6 +371,58 @@ const STATE_DEFINITIONS: Record<AvatarState, AvatarStateDefinition> = {
       pose.roll = 4.5 * wave(period * 2);
       pose.yaw += 0.1 * wave(period * 2, 0.6);
       return pose;
+    },
+  },
+  listening: {
+    id: 'listening',
+    pose(ctx) {
+      const pose = ctx.rest(1.3);
+      pose.roll = -10 + 1.5 * ctx.wave(3.2);
+      pose.pitch += 0.09 * ctx.wave(2.2);
+      pose.gazeX = -0.45;
+      return pose;
+    },
+  },
+  reading: {
+    id: 'reading',
+    pose(ctx) {
+      const pose = ctx.rest();
+      pose.pitch -= 0.28;
+      pose.gazeY = 0.85;
+      pose.gazeX = ctx.reducedMotion ? -0.3 : 1.7 * ((ctx.t % 2.4) / 2.4) - 0.85;
+      pose.squintL = pose.squintR = 0.35;
+      return pose;
+    },
+  },
+  speaking: {
+    id: 'speaking',
+    pose(ctx) {
+      const pose = ctx.rest();
+      pose.mouthOpen = 0.55 + 0.3 * ctx.wave(0.42) + 0.15 * ctx.wave(0.73);
+      pose.roll = 3 * ctx.wave(1.65);
+      return pose;
+    },
+  },
+  surprised: {
+    id: 'surprised',
+    pose(ctx) {
+      return { mouthOpen: 1, lift: -2.3, sy: 1.08, sx: 0.97, gazeY: -0.45, roll: 2 * ctx.wave(2.7) };
+    },
+  },
+  stretching: {
+    id: 'stretching',
+    pose(ctx) {
+      const reach = 0.5 + 0.5 * ctx.wave(3.6);
+      return { roll: 9 * ctx.wave(7.2), lift: -1.5 - reach, sy: 1.04 + 0.06 * reach,
+        sx: 0.98 - 0.03 * reach, gazeY: -0.7, squintL: 0.35, squintR: 0.35 };
+    },
+  },
+  sleeping: {
+    id: 'sleeping',
+    pose(ctx) {
+      const breath = ctx.wave(4.8);
+      return { blink: 1, eyes: { arc: 0, slit: 1 }, roll: 12, pitch: ctx.base.pitch - 0.2,
+        lift: 1 + 0.65 * breath, sy: 0.98 + 0.015 * breath };
     },
   },
   thinking: {
@@ -488,7 +549,7 @@ export function isStateDefinition(value: unknown): value is AvatarStateDefinitio
   return typeof v === 'object' && v !== null && typeof v.id === 'string' && typeof v.pose === 'function';
 }
 
-/** The definition of a state: one of the six by name, or the host's own as it is. */
+/** The definition of a state: recognized by name, or the host's own as it is. */
 export function stateDefinition(state: AvatarState | AvatarStateDefinition): AvatarStateDefinition {
   return typeof state === 'string' ? STATE_DEFINITIONS[state] : state;
 }
@@ -507,7 +568,7 @@ export function lookOf(given: { state?: unknown; mood?: unknown; motion?: unknow
   return isStateDefinition(given.state) ? { state: given.state, mood: named.mood } : named;
 }
 
-const POSE_NUMBERS = ['yaw', 'pitch', 'roll', 'lift', 'sx', 'sy', 'gazeX', 'gazeY', 'blink', 'squintL', 'squintR', 'ribbons', 'cage', 'sweep'] as const;
+const POSE_NUMBERS = ['smileOffset', 'browAngle', 'leftBrowLift', 'rightBrowLift', 'blushBoost', 'yaw', 'pitch', 'roll', 'lift', 'sx', 'sy', 'gazeX', 'gazeY', 'mouthOpen', 'blink', 'squintL', 'squintR', 'ribbons', 'cage', 'sweep'] as const;
 
 /**
  * What a state's pose returned, laid over the base pose. A definition is a host's code: a field it
@@ -524,6 +585,17 @@ function laid(base: Pose, given: Partial<Pose> | undefined): Pose {
   return pose;
 }
 
+// Facial offsets layer over the action before the pose is blended for display.
+const EXPRESSIONS = {
+  neutral: {}, happy: {},
+  sad: { smileOffset: -1.45, browAngle: -19, leftBrowLift: -0.6, rightBrowLift: -0.6, gazeY: 0.35 },
+  angry: { smileOffset: -1.1, browAngle: 24, leftBrowLift: 1.4, rightBrowLift: 1.4, squintL: 0.5, squintR: 0.5 },
+  worried: { smileOffset: -1, browAngle: -22, leftBrowLift: -2.2, rightBrowLift: -1.3, mouthOpen: 0.2 },
+  curious: { leftBrowLift: -3, rightBrowLift: 0.8, squintR: 0.45, roll: -6 },
+  shy: { smileOffset: 0.15, blushBoost: 0.45, roll: 5, gazeX: -0.5, gazeY: 0.5, leftBrowLift: 0.8 },
+  excited: { smileOffset: 0.65, mouthOpen: 0.8, leftBrowLift: -2.4, rightBrowLift: -2.4, blushBoost: 0.25 },
+} satisfies Record<AvatarMood, Partial<Pose>>;
+
 function statePose(input: PoseInput): Pose {
   const { seed, time, gaze, reducedMotion, view } = input;
   const { state, mood } = lookOf(input);
@@ -536,7 +608,8 @@ function statePose(input: PoseInput): Pose {
 
   const base: Pose = {
     yaw: BASE_YAW, pitch: BASE_PITCH, roll: 0, lift: 0, sx: 1, sy: 1,
-    gazeX: 0, gazeY: 0, blink: 0, squintL: 0, squintR: 0,
+    smileOffset: 0, browAngle: 0, leftBrowLift: 0, rightBrowLift: 0, blushBoost: 0,
+    gazeX: 0, gazeY: 0, mouthOpen: 0, blink: 0, squintL: 0, squintR: 0,
     eyes: { arc: mood === 'happy' ? 1 : 0, slit: 0 }, ribbons: 0, cage: 0, sweep: 0, marks: [],
   };
   const ctx: Omit<StateContext, 'rest'> = {
@@ -548,6 +621,9 @@ function statePose(input: PoseInput): Pose {
     base,
   };
   const pose = laid(base, stateDefinition(state).pose({ ...ctx, rest: (pace = 1) => rest(ctx, pace) }));
+
+  const expression: Partial<Pose> = EXPRESSIONS[mood];
+  for (const key of POSE_NUMBERS) pose[key] += expression[key] ?? 0;
 
   if (given && weight > 0) {
     // A look target wins over idle wander. The body turns to face it: the resting

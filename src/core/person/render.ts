@@ -15,6 +15,7 @@ import { ribbonPieces, type Rim } from '../effects.ts';
 import { BASE_PITCH, BASE_YAW, computePose, hashString, noise, type AvatarStateDefinition } from '../motion.ts';
 import { ribbonPalette, runAt } from '../ribbons.ts';
 import type { AvatarMood, AvatarMotionBlend, AvatarState } from '../types.ts';
+import { AUDIO_ACCESSORIES, FACE_COVERINGS } from './types.ts';
 import type { AccessoryKind, HairStyle, MouthStyle, PersonDefinition } from './types.ts';
 
 export interface PersonRenderOptions {
@@ -214,29 +215,33 @@ const smoothstep = (lo: number, hi: number, v: number) => {
 
 const NEAR_BLACK: Rgb = [29, 26, 31];
 const DEFAULT_ACCENT: Rgb = [246, 243, 236];
-const ACCESSORY_COLORS: Record<AccessoryKind, string> = {
+export const ACCESSORY_COLORS: Record<AccessoryKind, string> = {
   'glasses-round': '#2b2b33',
   'glasses-square': '#2b2b33',
   sunglasses: '#1d1d24',
   beanie: '#e0504a',
   cap: '#2f6fde',
   headphones: '#2b2b33',
+  headset: '#455880',
+  earbuds: '#f7f2e7',
+  'face-mask': '#70a5bc',
+  bandana: '#b64d4f',
   earrings: '#f2c14e',
 };
 
 /** Where things sit, viewBox units. */
-const EYE_Y = 47.5;
+const EYE_Y = 46.4;
 const EYE_DX = 7.4;
-const BROW_Y = 40.6;
-const MOUTH_Y = 58.6;
+const BROW_Y = 41.3;
+const MOUTH_Y = 59.3;
 const NECK = { x: 50, y: 72 };
 
-const HEAD = 'M50 20C62.5 20 69 29 69 42C69 56 61 68 50 68C39 68 31 56 31 42C31 29 37.5 20 50 20Z';
+const HEAD = 'M50 20C62.5 20 69 29 69 42C69 48 67.5 50.7 66.5 54.6C65.4 58.5 65.6 60.1 62.7 62.7C60 65.1 56.4 66.8 54.2 67.9C52.3 68.8 47.7 68.8 45.8 67.9C43.6 66.8 40 65.1 37.3 62.7C34.4 60.1 34.6 58.5 33.5 54.6C32.5 50.7 31 48 31 42C31 29 37.5 20 50 20Z';
 
 /* ------------------------------------------------------------------ pose */
 
 const MOUTHS: Record<MouthStyle, { s: number; o: number }> = {
-  smile: { s: 0.55, o: 0 },
+  smile: { s: 0.64, o: 0.23 },
   soft: { s: 0.3, o: 0 },
   grin: { s: 0.7, o: 0.55 },
   open: { s: 0.45, o: 0.35 },
@@ -276,13 +281,13 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
 
   const head = `translate(${f(fx * 1.2)} ${f(pose.lift)}) rotate(${f(pose.roll * 0.6)} ${NECK.x} ${NECK.y}) translate(${NECK.x} ${NECK.y}) scale(${f(pose.sx)} ${f(pose.sy)}) translate(${-NECK.x} ${-NECK.y})`;
   const frame: PersonFrame = {
-    back: { transform: `${head} translate(${f(-fx * 2)} ${f(-fy * 1.5)})` },
+    back: { transform: head },
     torso: { transform: `translate(${f(fx * 0.5)} ${f(pose.lift * 0.35)})` },
     head: { transform: head },
     ears: { transform: `translate(${f(-fx * 1.4)} ${f(fy * 0.8)})` },
     face: { transform: `translate(${f(fx * 6)} ${f(fy * 5)})` },
-    front: { transform: `translate(${f(fx * 2.4)} ${f(fy * 2)})` },
-    blush: { opacity: f(0.55 + 0.4 * arc) },
+    front: { transform: 'translate(0 0)' },
+    blush: { opacity: f(clamp(0.55 + 0.4 * arc + pose.blushBoost, 0, 1)) },
   };
 
   if (options.yaw !== undefined || options.pitch !== undefined) {
@@ -307,6 +312,8 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
     frame.face.opacity = f(smoothstep(-0.28, -0.03, front));
     frame.nearEars = { opacity: f(smoothstep(0, 0.5, Math.abs(side))) };
     frame.outerEars = { opacity: f(1 - smoothstep(0, 0.5, Math.abs(side))) };
+    frame.audioBand = { transform: aroundCenter(0, Math.hypot(front, 0.25 * side)) };
+    frame.mic = { transform: aroundCenter(9 * side, Math.max(0.2, front)), opacity: f(smoothstep(0, 0.4, front)) };
     frame.brim = { transform: aroundCenter(6 * side, Math.max(0.3, Math.abs(front))), opacity: f(smoothstep(-0.35, 0, front)) };
     frame.front.transform = `translate(0 ${f(-2 * tilt)})`;
     // Front features orbit toward the visible temple, rear hair moves toward the nape.
@@ -368,6 +375,10 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
       };
       frame[`eyeSurface${i}`] = { opacity: f(1 - smoothstep(0.67, 0.97, direction * side)) };
       frame[`browSurface${i}`] = frame[`eyeSurface${i}`];
+      frame[`audioEar${i}`] = {
+        transform: `translate(${f(direction * 21 * (front - 1))} 0)`,
+        opacity: f(1 - smoothstep(0.12, 0.65, direction * side)),
+      };
       frame[`ear${i}`] = {
         transform: `translate(${f(direction * 19 * (front - 1))} 0)`,
         opacity: f(1 - smoothstep(0, 0.65, direction * side)),
@@ -381,15 +392,16 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   [-1, 1].forEach((side, i) => {
     const squint = i === 0 ? pose.squintL : pose.squintR;
     const open = Math.max(0.08, (1 - pose.blink * 0.92 - squint * 0.45 - slit * 0.75) * (1 - 0.92 * smoothstep(0, 0.7, arc)));
-    frame[`eye${i}`] = { transform: `translate(${f(50 + side * EYE_DX + gx)} ${f(EYE_Y + gy)}) scale(1 ${f(open)})` };
+    frame[`eye${i}`] = { transform: `translate(${f(50 + side * EYE_DX)} ${f(EYE_Y)}) scale(1 ${f(open)})` };
+    frame[`iris${i}`] = { transform: `translate(${f(gx)} ${f(gy * 0.6)})` };
     frame[`pill${i}`] = { opacity: f(1 - smoothstep(0.55, 0.8, arc)) };
     frame[`arc${i}`] = { opacity: f(smoothstep(0.45, 0.8, arc)), transform: `translate(${f(50 + side * EYE_DX)} ${f(EYE_Y + 0.6)})` };
   });
 
   // Brows: up when happy or thinking (one more than the other), knit when blocked.
   const lift = -0.7 * arc - 1.1 * dots + 0.4 * slit;
-  frame.browL = { transform: `translate(${f(50 - EYE_DX)} ${f(BROW_Y + lift + 0.6 * bang)}) rotate(${f(-11 * bang + 3 * slit)})` };
-  frame.browR = { transform: `translate(${f(50 + EYE_DX)} ${f(BROW_Y + lift - 0.9 * dots + 0.6 * bang)}) scale(-1 1) rotate(${f(-11 * bang + 3 * slit)})` };
+  frame.browL = { transform: `translate(${f(50 - EYE_DX)} ${f(BROW_Y + lift + pose.leftBrowLift + 0.6 * bang)}) rotate(${f(-11 * bang + 3 * slit + pose.browAngle)})` };
+  frame.browR = { transform: `translate(${f(50 + EYE_DX)} ${f(BROW_Y + lift + pose.rightBrowLift - 0.9 * dots + 0.6 * bang)}) scale(-1 1) rotate(${f(-11 * bang + 3 * slit + pose.browAngle)})` };
 
   // Mouth: s is the smile (negative frowns), o how far it opens.
   const rest = MOUTHS[def.face?.mouth ?? 'smile'] ?? MOUTHS.smile;
@@ -400,20 +412,27 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   s = lerp(s, -0.45, bang);
   o = lerp(o, 0.12, bang);
   s = lerp(s, 0.15, slit);
-  o = lerp(o, 0, slit);
+  o = Math.max(lerp(o, 0, slit), pose.mouthOpen);
+  s = clamp(s + pose.smileOffset, -1, 1);
+  o = clamp(o, 0, 1);
   const narrow = lerp(1, 0.5, dots);
   const mx = 50 + 1.6 * dots;
-  const half = (3.6 + 1.7 * Math.max(s, 0) + 0.7 * o) * narrow;
+  const half = (4.3 + 1.95 * Math.max(s, 0) + 0.7 * o) * narrow;
   const cy = MOUTH_Y - s * 1.2;
   const top = cy + s * 3.4 - o * 1.1;
   const bottom = cy + s * 3.4 + o * 5.4;
   const d = `M${f(mx - half)} ${f(cy)}Q${f(mx)} ${f(top)} ${f(mx + half)} ${f(cy)}Q${f(mx)} ${f(bottom)} ${f(mx - half)} ${f(cy)}Z`;
+  // Shape the vermilion around the moving mouth opening, including the cupid’s bow.
+  const left = f(mx - half), right = f(mx + half), center = f(mx);
+  const bow = (cy + top) / 2 - 1.25;
+  frame.upperLip = { d: `M${left} ${f(cy)}Q${f(mx - half * .35)} ${f(bow)} ${f(mx - .95)} ${f(bow)}Q${center} ${f(bow + .8)} ${f(mx + .95)} ${f(bow)}Q${f(mx + half * .45)} ${f(bow)} ${right} ${f(cy)}Q${center} ${f(top)} ${left} ${f(cy)}Z` };
+  frame.lowerLip = { d: `M${left} ${f(cy)}Q${center} ${f(bottom)} ${right} ${f(cy)}Q${center} ${f(bottom + 3.3)} ${left} ${f(cy)}Z` };
   frame.mouth = { d };
   frame.mouthclip = { d };
   const show = smoothstep(0.14, 0.34, o);
   const topMid = (cy + top) / 2;
   const bottomMid = (cy + bottom) / 2;
-  frame.teeth = { cx: f(mx), cy: f(topMid + 0.3), rx: f(half * 0.68), ry: f(1.15), opacity: f(show * (1 - dots)) };
+  frame.teeth = { cx: f(mx), cy: f(topMid + 0.3), rx: f(half * 0.89), ry: f(1.15), opacity: f(show * (1 - dots)) };
   frame.tongue = { cx: f(mx), cy: f(bottomMid + 0.2), rx: f(half * 0.5), ry: f(Math.max(0.1, o * 1.7)), opacity: f(show) };
 
   // States' marks, outside the head: a typing bubble while thinking, a badge when blocked, a band
@@ -478,6 +497,7 @@ const HAIR_END: Record<HairStyle, number> = {
   none: 30, buzz: 38, short: 42, 'side-part': 44, quiff: 42, spiky: 42, curly: 46, afro: 52, puffs: 30,
   bun: 40, ponytail: 62, bob: 60, wavy: 56, long: 86, bangs: 86, mohawk: 28,
   pixie: 40, curtains: 54, undercut: 32, 'top-knot': 30, 'slick-back': 40, pigtails: 64, braids: 88, locs: 84, shuruba: 82,
+  'taper-fade': 43, 'high-top': 38, 'short-twists': 41,
 };
 
 /** Smooth styles that catch a highlight across the crown. */
@@ -535,12 +555,29 @@ function hairLayers(style: HairStyle, seed: number, fill: string, dark: string):
       const d = 'M30.2 45C28.8 33 31 26 34 22L31.6 15L39 18L40.4 10.4L46.4 15.8L50.8 8.4L55 15.6L61.6 10.2L62 18L69.6 15.6L66.8 23C70.6 28 71.4 36 69.8 45L68.4 45C68 38 66.4 33.4 63 30.6C57.6 32.6 49 32.4 42.6 29.4C38 32 34 36.8 32 45Z';
       return { back: '', side: '', front: path(d, ' stroke-linejoin="round"'), shadow: d };
     }
+    case 'taper-fade': {
+      const sides = 'M30 46C28 26 36 17 50 17S72 27 70 46L66 39Q66 28 59 28H40Q34 29 34 39Z';
+      const top = 'M31 35Q29 16 45 15Q61 12 67 22Q70 28 69 35L64 30Q62 28 58 28H41Q35 28 31 35Z';
+      return { back: '', side: '', front: path(sides, ' opacity=".42"') + path(top) + curls(50, 26, 16, 9.5, 163, 17, 15, 2.3, 410) };
+    }
+    case 'high-top': {
+      const top = 'M31 38L29 20Q28 12 34 11Q49 8 65 10Q71 11 71 17L69 38L64 30Q50 28 36 30Z';
+      return { back: '', side: '', front: path(top) + curls(50, 14, 17, 3, 170, 10, 16, 2.2, 455), shadow: top };
+    }
+    case 'short-twists': {
+      const twists = Array.from({ length: 13 }, (_, i) => {
+        const x = 32 + i * 3;
+        const y = 18 + 14 * ((x - 50) / 19) ** 2 + jitter(i + 520, 1.6);
+        const strand = `M${f(x)} ${f(y + 5)}q-2.7-2.5-.2-5t-.4-4.8`;
+        return `<path d="${strand}" fill="none" stroke="${fill}" stroke-width="4.3" stroke-linecap="round"/><path d="${strand}" fill="none" stroke="${dark}" stroke-width=".8" stroke-dasharray="1.5 2" opacity=".65"/>`;
+      }).join('');
+      return { back: '', side: '', front: path(FRONT_SHORT) + twists, shadow: FRONT_SHORT };
+    }
     case 'curly':
       return {
         back: curls(50, 40, 20, 8, 170, 190, 2, 6, 10) + curls(50, 40, 20, 8, -10, 10, 2, 6, 20),
         side: '',
         front: path(FRONT_SHORT) + curls(50, 36, 19.5, 19.5, 168, 12, 9, 5.6, 30) + curls(50, 33, 13, 7, 160, 20, 5, 4.6, 60),
-        shadow: FRONT_SHORT,
       };
     case 'afro':
       return {
@@ -722,6 +759,25 @@ function outfitMarkup(def: PersonDefinition, p: string, pal: Palette, detailsOnl
         neckline(dark) +
         `<path d="M46.2 84.6L45.4 95M53.8 84.6L54.6 95" stroke="${accent}" stroke-width="1" stroke-linecap="round"/><circle cx="45.4" cy="95.6" r="1" fill="${accent}"/><circle cx="54.6" cy="95.6" r="1" fill="${accent}"/>`
       );
+    case 'embroidered-tunic': {
+      const trim = tibebOf(def, pal);
+      const stitching = [85, 89, 93, 97, 101].map((y) => diamond(50, y, 1.5, 1.6, TIBEB_GOLD)).join('');
+      return torso + `<path d="M41.5 79.8L42 76.8Q46 79 50 80Q54 79 58 76.8L58.5 79.8L52 83.5V104H48V83.5Z" fill="${trim.base}" stroke="${trim.dark}" stroke-width=".65"/>` + stitching;
+    }
+    case 'kuta': {
+      const trim = tibebOf(def, pal);
+      const edge = 'M60 80Q55 89 23 103';
+      return torso + neckline(dark) +
+        `<path d="M61 78Q69 78 74 82Q61 94 40 104H19Q42 92 61 78Z" fill="${light}" stroke="${dark}" stroke-width=".55"/>` +
+        `<path d="${edge}" fill="none" stroke="${trim.base}" stroke-width="2.8"/><path d="${edge}" fill="none" stroke="${TIBEB_GOLD}" stroke-width=".65" stroke-dasharray="1 1.4"/>`;
+    }
+    case 'gabi': {
+      const trim = tibebOf(def, pal);
+      return torso +
+        `<path d="M38 77Q48 82 65 77L76 82Q70 92 52 96L32 103L17 94Q30 87 38 77Z" fill="${light}" stroke="${dark}" stroke-width=".7"/>` +
+        `<path d="M33 82Q47 88 71 80M28 88Q47 94 69 84" fill="none" stroke="${dark}" stroke-width="1.1" opacity=".55"/>` +
+        `<path d="M20 96Q49 95 73 82" fill="none" stroke="${trim.base}" stroke-width="2.1"/>`;
+    }
     case 'habesha-kemis':
       return torso + habeshaNeck(p, tibebOf(def, pal)) + tibebPanel(tibebOf(def, pal), light);
     case 'netela':
@@ -808,39 +864,49 @@ function browMarkup(style: string, color: string): string {
     case 'none':
       return '';
     case 'thick':
-      return `<path d="M-3.6 1Q-.5-2 3.6-.2L3.4 1.2Q-.5-.4-3.5 2.2Z" fill="${color}"/>`;
+      return `<path d="M-4.8 1.25Q-3.2-1.8-.6-1.65L3.8-.95Q4.3-.55 3.85 1L-.65.45Q-3.2.15-4.8 1.25Z" fill="${color}"/>`;
     case 'arched':
-      return `<path d="M-3.4 1.1Q-.6-2.2 3.4.8" fill="none" stroke="${color}" stroke-width="1.1" stroke-linecap="round"/>`;
+      return `<path d="M-4.8 1.35Q-2.8-2.3-.7-1.8L3.9-.65Q4.4-.15 3.7.55L-.7-.4Q-2.8-.95-4.8 1.35Z" fill="${color}"/>`;
     default:
-      return `<path d="M-3.2.7Q0-1.4 3.2.4" fill="none" stroke="${color}" stroke-width="1.35" stroke-linecap="round"/>`;
+      return `<path d="M-4.6 1Q-2.6-1.35-.3-1.2L3.7-.65Q4.3-.15 3.8.75L-.4.25Q-2.6-.2-4.6 1Z" fill="${color}"/>`;
   }
 }
 
 function noseMarkup(style: string, p: string, pal: Palette): string {
-  const deep = toHex(shade(pal.skin, 0.4));
-  switch (style) {
-    case 'round':
-      return `<ellipse cx="50" cy="53.6" rx="2.9" ry="2.2" fill="${deep}" opacity=".28"/><ellipse cx="50" cy="52.8" rx="2.7" ry="2.2" fill="url(#${p}skin)"/><ellipse cx="49.2" cy="52" rx=".9" ry=".55" fill="#fff" opacity=".5"/>`;
-    case 'long':
-      return `<path d="M49.4 47.4Q47.8 52.4 48.4 53.8Q50 55.4 52.2 53.8" fill="none" stroke="${deep}" stroke-width=".9" stroke-linecap="round" opacity=".55"/>`;
-    default:
-      return `<ellipse cx="50" cy="53.2" rx="2.1" ry="1.5" fill="${deep}" opacity=".35"/><ellipse cx="49.4" cy="52.4" rx=".8" ry=".5" fill="#fff" opacity=".45"/>`;
-  }
+  const width = style === 'round' ? 1.22 : style === 'long' ? .88 : 1;
+  const length = style === 'long' ? 1.14 : 1;
+  return `<g transform="translate(50 44) scale(${width} ${length})">
+    <ellipse cx="1.05" cy="5.4" rx="1.65" ry="4.5" fill="url(#${p}socket)" opacity=".47"/>
+    <ellipse cx="-.55" cy="4.6" rx="1.65" ry="5.9" fill="url(#${p}faceLight)"/>
+    <ellipse cx="0" cy="9.45" rx="3.75" ry="1.65" fill="url(#${p}socket)"/>
+    <ellipse cx="-.25" cy="8.35" rx="2.35" ry="1.8" fill="url(#${p}noseTip)"/>
+    <path d="M-2.82 9.72C-2.75 8.97-1.65 8.99-1.2 9.85Q-2.05 9.52-2.82 9.72ZM2.82 9.72C2.75 8.97 1.65 8.99 1.2 9.85Q2.05 9.52 2.82 9.72Z" fill="${toHex(shade(pal.skin,.52))}"/>
+  </g>`;
 }
 
-function facialHairMarkup(kind: string, p: string, pal: Palette): string {
-  const mustache = `<path d="M43.6 57.6C45.8 54.4 48.8 54.8 50 56C51.2 54.8 54.2 54.4 56.4 57.6C54 57.8 51.6 57.4 50 57C48.4 57.4 46 57.8 43.6 57.6Z" fill="url(#${p}beard)"/>`;
-  const beard = 'M32.8 50C33 62.6 40.6 70.6 50 70.6C59.4 70.6 67 62.6 67.2 50C65.4 54 62.6 57 58.6 58.6C55.4 56.4 44.6 56.4 41.4 58.6C37.4 57 34.6 54 32.8 50Z';
-  switch (kind) {
-    case 'stubble':
-      return `<path d="${beard}" fill="${toHex(pal.beard)}" opacity=".2"/>`;
-    case 'mustache':
-      return mustache;
-    case 'beard':
-      return `<path d="${beard}" fill="url(#${p}beard)"/>` + mustache;
-    default:
-      return '';
-  }
+function mustacheMarkup(p: string): string {
+  return `<path d="M43.1 58.7C44.6 56.3 46.7 55.1 48.6 55.8Q49.4 56.3 50 56.25Q50.7 56.25 51.4 55.8C53.4 55.15 55.5 56.5 56.9 58.7C54.4 57.65 52.5 57.65 50 57.2C47.6 57.65 45.7 57.7 43.1 58.7Z" fill="url(#${p}beard)"/>`;
+}
+
+function beardMarkup(kind: string, p: string, pal: Palette): string {
+  const whisker = toHex(shade(pal.beard, .18));
+  if (kind !== 'beard' && kind !== 'stubble') return '';
+
+  const full = kind === 'beard';
+  const edge = 'M30 47C33.5 48.6 33.5 53.2 37.6 55.5C40.4 57 41.8 59.2 44 61.2Q46.1 63.3 48.4 62.8Q50 61.7 51.6 62.8Q54 63.3 56 61.2C58.2 59.2 59.6 57 62.4 55.5C66.5 53.2 66.5 48.6 70 47V72H30Z';
+  // Broken, tapered strokes follow the grain from the sideburns toward the chin.
+  const strokes = Array.from({ length: full ? 670 : 460 }, (_, i) => {
+    const x = 30 + noise(17, i) * 40;
+    const y = 48 + noise(23, i) * 21;
+    const dx = (50 - x) * .023;
+    const dy = (full ? .65 : .22) + noise(31, i) * .35;
+    return `M${f(x)} ${f(y)}q${f(dx * .2)} ${f(dy * .55)} ${f(dx)} ${f(dy)}`;
+  }).join('');
+  return `<clipPath id="${p}whiskers"><path d="${edge}"/></clipPath>
+    <g clip-path="url(#${p}whiskers)">
+      <path d="${edge}" fill="url(#${p}beardShade)" opacity="${full ? 1 : .32}"/>
+      <path d="${strokes}" fill="none" stroke="${whisker}" stroke-width="${full ? .19 : .13}" opacity="${full ? .62 : .55}" stroke-linecap="round"/>
+    </g>`;
 }
 
 function hatMarkup(kind: AccessoryKind, color: Rgb, p: string, brimAttrs: string): string {
@@ -920,13 +986,19 @@ export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOpti
   const hasBackCurtain = ['bangs', 'long', 'bob', 'wavy'].includes(style);
   const defs =
     `<defs>` +
-    shading(`${p}skin`, pal.skin, 0.14, 0.2, { cx: 0.4, cy: 0.32, r: 0.78 }) +
-    `<linearGradient id="${p}skinDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${toHex(skinDeep)}"/><stop offset="1" stop-color="${toHex(shade(pal.skin, 0.16))}"/></linearGradient>` +
+    shading(`${p}skin`, pal.skin, 0.22, 0.34, { cx: 0.4, cy: 0.32, r: 0.78 }) +
+    `<linearGradient id="${p}skinDeep" x1="0" y1="0" x2="0%" y2="100%"><stop offset="0" stop-color="${toHex(shade(pal.skin,.49))}"/><stop offset="1" stop-color="${toHex(shade(pal.skin, 0.16))}"/></linearGradient>` +
+    `<radialGradient id="${p}faceLight"><stop stop-color="${toHex(tint(pal.skin,.52))}" stop-opacity=".4"/><stop offset="1" stop-color="${toHex(tint(pal.skin,.28))}" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${p}socket"><stop stop-color="${toHex(shade(pal.skin,.48))}" stop-opacity=".7"/><stop offset="1" stop-color="${toHex(skinDeep)}" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${p}noseTip" cx=".45" cy=".34" r=".63"><stop stop-color="${toHex(tint(pal.skin,.36))}"/><stop offset="1" stop-color="${toHex(pal.skin)}" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${p}beardShade" x2="0%" y2="100%"><stop stop-color="${toHex(pal.beard)}" stop-opacity=".48"/><stop offset=".5" stop-color="${toHex(pal.beard)}" stop-opacity=".76"/><stop offset="1" stop-color="${toHex(shade(pal.beard,.3))}"/></linearGradient>
+    <linearGradient id="${p}lipShade" x2="0%" y2="100%"><stop stop-color="${toHex(mix(lip,pal.skin,.32))}"/><stop offset=".48" stop-color="${toHex(tint(mix(lip,pal.skin,.55),.13))}"/><stop offset="1" stop-color="${toHex(mix(lip,pal.skin,.4))}"/></linearGradient>
+    <clipPath id="${p}almond"><path d="M-4.65 .2C-2.95-2.75 1.2-3.1 4.65 .2Q.3 3.8-4.65 .2Z"/></clipPath>` +
     hairGradient +
     shading(`${p}beard`, pal.beard, 0.15, 0.35) +
     shading(`${p}outfit`, pal.outfit, 0.14, 0.32, { cx: 0.45, cy: 0.05, r: 1 }) +
     shading(`${p}hat`, hatColor, 0.2, 0.3) +
-    `<radialGradient id="${p}blush"><stop offset="0" stop-color="#ff6f6f" stop-opacity=".42"/><stop offset="1" stop-color="#ff6f6f" stop-opacity="0"/></radialGradient>` +
+    `<radialGradient id="${p}blush"><stop offset="0" stop-color="#e87c70" stop-opacity=".25"/><stop offset="1" stop-color="#ff6f6f" stop-opacity="0"/></radialGradient>` +
     (mantle ? `<path id="${p}mantle"${A('hairShell')} fill="${hairFill}"/><mask id="${p}opening" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="white"/><path${A('hairOpening')} fill="black"/></mask>` : '') +
     (orbit && !mantle && layers.side ? `<clipPath id="${p}leftLocks"><rect width="50" height="100"/></clipPath><clipPath id="${p}rightLocks"><rect x="50" width="50" height="100"/></clipPath><g id="${p}locks">${layers.side}</g>` : '') +
     (orbit ? `<path id="${p}skull"${A('skull')}/><clipPath id="${p}skinWindow"><path${A('skinWindow')}/></clipPath>` : '') +
@@ -946,7 +1018,7 @@ export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOpti
     [-1, 1]
       .map((side) => {
         const x = 50 + side * 19;
-        const ear = `<ellipse cx="${f(x)}" cy="47" rx="3.9" ry="5.4" fill="url(#${p}skin)"/><path d="M${f(x + side * 0.4)} 44.4Q${f(x + side * 2)} 47 ${f(x + side * 0.4)} 49.8" fill="none" stroke="${toHex(skinDeep)}" stroke-width=".9" stroke-linecap="round" opacity=".55"/>`;
+        const ear = `<ellipse cx="${f(x)}" cy="47" rx="3.1" ry="5" fill="url(#${p}skin)"/><path d="M${f(x + side * 0.4)} 44.4Q${f(x + side * 2)} 47 ${f(x + side * 0.4)} 49.8" fill="none" stroke="${toHex(skinDeep)}" stroke-width=".9" stroke-linecap="round" opacity=".55"/>`;
         const stud = accessories.get('earrings');
         const jewelry = stud ? `<circle cx="${x}" cy="53.8" r="1.25" fill="${toHex(stud)}" stroke="${toHex(shade(stud, 0.3))}" stroke-width=".3"/>` : '';
         return ear + jewelry;
@@ -954,27 +1026,53 @@ export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOpti
   const ears = earShapes.join('');
   const nearEars = orbit ? earShapes.map((ear, i) => `<g${A(`ear${i}`)}>${ear}</g>`).join('') : '';
 
-  const eyes = [0, 1]
-    .map(
-      (i) =>
-        `<g${orbit ? A(`eyeSurface${i}`) : ''}><g${A(`eye${i}`)}><g${A(`pill${i}`)}><rect x="-2.3" y="-3.2" width="4.6" height="6.4" rx="2.3" fill="${ink}"/><circle cx=".8" cy="-1.4" r=".95" fill="#fff" opacity=".9"/></g></g>` +
-        `<path${A(`arc${i}`)} d="M-2.8 .8Q0-2.8 2.8 .8" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/></g>`,
-    )
-    .join('');
+  const eyes = [0, 1].map((i) => (
+    `<g${orbit ? A(`eyeSurface${i}`) : ''}><g${A(`eye${i}`)}><g${A(`pill${i}`)}>
+      <ellipse cy="-.8" rx="6.25" ry="3.8" fill="url(#${p}socket)"/>
+      <g clip-path="url(#${p}almond)"><rect x="-5" y="-3" width="10" height="6" fill="#fff4e7"/>
+        <g${A(`iris${i}`)}><circle r="2.15" fill="#47352c"/><circle cy=".22" r="1.65" fill="#835e40"/><circle r="1.08" fill="#241d1c"/>
+          <circle cx="-.66" cy="-.79" r=".54" fill="#fff"/><circle cx=".84" cy=".7" r=".2" fill="#fff"/></g>
+      </g>
+      <path d="M-4.7 .25C-2.9-2.8 1.2-3.1 4.65 .2" fill="none" stroke="${toHex(mix(pal.brow,pal.skin,.14))}" stroke-width=".47" stroke-linecap="round"/>
+      <path d="M-4.2-.95Q-.7-4.8 3.95-1.4" fill="none" stroke="${toHex(skinDeep)}" opacity=".62" stroke-width=".45"/>
+    </g></g><path${A(`arc${i}`)} d="M-4.25 .8Q0-2.8 4.25 .8" fill="none" stroke="${ink}" stroke-width=".9" stroke-linecap="round"/></g>`
+  )).join('');
 
   const brow = browMarkup(face.brows ?? 'soft', toHex(pal.brow));
   const freckles = face.freckles
     ? [[-11, 52.6], [-9, 54.4], [-12.4, 54.8], [-7.6, 52.2]].flatMap(([dx, y]) => [`<circle cx="${f(50 + dx)}" cy="${y}" r=".45"/>`, `<circle cx="${f(50 - dx)}" cy="${y}" r=".45"/>`]).join('')
     : '';
 
-  const headphones = accessories.has('headphones')
-    ? (() => {
-        const c = accessories.get('headphones')!;
-        const cup = (x: number) => `<rect x="${f(x - 3.6)}" y="40.4" width="7.2" height="13.2" rx="3.4" fill="url(#${p}hat)"/><rect x="${f(x - 2)}" y="42.6" width="4" height="8.8" rx="2" fill="${toHex(shade(c, 0.4))}" opacity=".5"/>`;
-        return `<path d="M28.6 44C26 21 37 10.6 50 10.6C63 10.6 74 21 71.4 44" fill="none" stroke="${toHex(c)}" stroke-width="2.6" stroke-linecap="round"/>` + cup(28.8) + cup(71.2);
-      })()
-    : '';
+  const audio = AUDIO_ACCESSORIES.find((kind) => accessories.has(kind));
+  const covering = FACE_COVERINGS.find((kind) => accessories.has(kind));
+  const audioArt = audio ? (() => {
+    const color = accessories.get(audio)!;
+    const shell = toHex(color), pad = toHex(shade(color, 0.45)), rim = toHex(tint(color, 0.32));
+    const earpieces = [-1, 1].map((side, i) => {
+      const x = 50 + side * 21;
+      const piece = audio === 'earbuds'
+        ? `<ellipse cx="${x}" cy="46.6" rx="2.3" ry="2" fill="${shell}" stroke="${pad}" stroke-width=".45"/><path d="M${x + side} 47v5" stroke="${shell}" stroke-width="1.8" stroke-linecap="round"/><circle cx="${x}" cy="46.6" r=".65" fill="${pad}"/>`
+        : `<rect x="${x-3.8}" y="40" width="7.6" height="14" rx="3.6" fill="${pad}"/><rect x="${x-2.8}" y="40.8" width="5.6" height="11.8" rx="2.7" fill="${shell}" stroke="${rim}" stroke-width=".55"/>`;
+      return `<g${orbit ? A(`audioEar${i}`) : ''}>${piece}</g>`;
+    }).join('');
+    const band = audio === 'earbuds' ? '' : `<g${orbit ? A('audioBand') : ''}><path d="M29 44C26 21 37 10.6 50 10.6S74 21 71 44" fill="none" stroke="${shell}" stroke-width="3" stroke-linecap="round"/></g>`;
+    const mic = audio === 'headset' ? `<g${orbit ? A('mic') : ''}><path d="M70 50Q69 58 58 58" fill="none" stroke="${pad}" stroke-width="1.2"/><rect x="54.5" y="56.6" width="5" height="2.8" rx="1.4" fill="${shell}"/></g>` : '';
+    return band + earpieces + mic;
+  })() : '';
 
+  const coveringArt = covering ? (() => {
+    const color = accessories.get(covering)!;
+    const cloth = toHex(color), seam = toHex(shade(color, 0.28)), stitch = toHex(tint(color, 0.38));
+    if (covering === 'bandana') {
+      return `<path d="M32 50Q42 52 50 49Q58 52 68 50L63 58L51 70Q49 71 48 69L36 59Z" fill="${cloth}" stroke="${seam}" stroke-width=".65"/><path d="M36 54Q50 59 64 54M40 58L50 66L60 58" fill="none" stroke="${stitch}" stroke-width=".8" stroke-dasharray="1.2 1.2"/>`;
+    }
+    return `<path d="M36 53L30 47M36 59L30 50M64 53L70 47M64 59L70 50" fill="none" stroke="${seam}" stroke-width="1"/><path d="M34 52Q43 51 50 49Q57 51 66 52L64 60Q50 70 36 60Z" fill="${cloth}" stroke="${seam}" stroke-width=".7"/><path d="M38 54Q50 58 62 54M38 57Q50 61 62 57M40 60Q50 64 60 60" fill="none" stroke="${stitch}" stroke-width=".7"/>`;
+  })() : '';
+
+  const facialHair = face.facialHair;
+  const jawHair = facialHair === 'beard' || facialHair === 'stubble'
+    ? `<g clip-path="url(#${p}headclip)"><g${finishAttr}>${beardMarkup(facialHair, p, pal)}</g></g>`
+    : '';
   const size = options.size ? ` width="${options.size}" height="${options.size}"` : '';
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"${size} style="display:block;width:100%;height:100%;overflow:visible" aria-hidden="true" focusable="false">` +
@@ -983,8 +1081,7 @@ export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOpti
     `<g transform="translate(50 60) scale(1.1) translate(-50 -60)">` +
     `<g${A('back')}><g${finishAttr}><g${underHat}>${mantle ? `<use href="#${p}mantle"/>` : orbit ? `<g${A('backHair')}>${layers.back}</g>` : layers.back}</g></g></g>` +
     `<g${A('torso')}>` +
-    `<g${skinAttr}><path d="M43.4 58H56.6V82H43.4Z" fill="url(#${p}skinDeep)"/>` +
-    `<ellipse cx="50" cy="68.6" rx="7.4" ry="3.6" fill="${toHex(shade(pal.skin, 0.45))}" opacity=".35"/></g>` +
+    `<g${skinAttr}><path d="M43.4 58H56.6V71Q56.6 76 60 78.5Q50 85 40 78.5Q43.4 76 43.4 71Z" fill="url(#${p}skinDeep)"/></g>` +
     `<g${finishAttr}><g transform="translate(0 -3)">${orbit ? `<path d="${SHOULDERS}" fill="url(#${p}outfit)"/><g${A('outfitFront')}>${outfitMarkup(def, p, pal, true)}</g>` : outfitMarkup(def, p, pal)}</g></g>` +
     `</g>` +
     ribbons('ringBack') +
@@ -995,21 +1092,23 @@ export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOpti
     (orbit && style !== 'none' && !hasBackCurtain ? `<g fill="${hairFill}">${skull}</g>` : '') +
     (orbit && !mantle && style !== 'none' ? `<g clip-path="url(#${p}skinWindow)">` : '') +
     `<g fill="url(#${p}skin)">${skull}</g>` +
-    `<ellipse cx="42" cy="29" rx="7" ry="4" fill="#fff" opacity=".13"/>` +
+    `<g clip-path="url(#${p}headclip)" fill="url(#${p}faceLight)"><ellipse cx="46" cy="32" rx="13" ry="10"/><ellipse cx="38.4" cy="51.2" rx="8.9" ry="5.7"/><ellipse cx="61.4" cy="51.2" rx="8.9" ry="5.7"/><ellipse cx="50" cy="64.8" rx="6.4" ry="3.4"/></g>` +
     (layers.shadow && !mantle ? `<g clip-path="url(#${p}headclip)"><g${orbit ? A('hairShadow') : ''}><path d="${layers.shadow}" transform="translate(0 1.8)" fill="${toHex(shade(pal.skin, 0.5))}" opacity=".22"/></g></g>` : '') +
     (orbit && !mantle && style !== 'none' ? '</g>' : '') +
     `</g>` +
     (orbit ? `<g clip-path="url(#${p}headclip)">` : '') +
+    (orbit ? '' : jawHair) +
     `<g${A('face')}>` +
+    (orbit ? jawHair : '') +
     (face.blush === false ? '' : `<g${A('blush')}><ellipse cx="39.4" cy="54.6" rx="4.4" ry="2.8" fill="url(#${p}blush)"/><ellipse cx="60.6" cy="54.6" rx="4.4" ry="2.8" fill="url(#${p}blush)"/></g>`) +
     (freckles ? `<g fill="${toHex(shade(pal.skin, 0.4))}" opacity=".6">${freckles}</g>` : '') +
     eyes +
     `<g${orbit ? A('browSurface0') : ''}><g${A('browL')}>${brow}</g></g><g${orbit ? A('browSurface1') : ''}><g${A('browR')}>${brow}</g></g>` +
     noseMarkup(face.nose ?? 'button', p, pal) +
-    // A beard is hair: it takes the hair's finish (fur, ink outline), not the face's crisp lines.
-    (face.facialHair && face.facialHair !== 'none' ? `<g${finishAttr}>${facialHairMarkup(face.facialHair, p, pal)}</g>` : '') +
-    `<path${A('mouth')} fill="#5b2028" stroke="${toHex(lip)}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>` +
+    (facialHair === 'mustache' || facialHair === 'beard' ? `<g${finishAttr}>${mustacheMarkup(p)}</g>` : '') +
+    `<path${A('upperLip')} fill="${toHex(lip)}"/><path${A('lowerLip')} fill="url(#${p}lipShade)"/><path${A('mouth')} fill="#58272b" stroke="${toHex(shade(lip,.18))}" stroke-width=".22" stroke-linejoin="round" stroke-linecap="round"/>` +
     `<g clip-path="url(#${p}mouthclip)"><ellipse${A('teeth')} fill="#fff"/><ellipse${A('tongue')} fill="#e86f7b"/></g>` +
+    coveringArt +
     (glasses ? glassesMarkup(glasses, accessories.get(glasses)!) : '') +
     `</g>` +
     (orbit ? '</g>' : '') +
@@ -1021,7 +1120,7 @@ export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOpti
       `<g${A(`lock${i}`)}><g clip-path="url(#${p}${clip})"><use href="#${p}locks"/></g></g>`).join('') : '') +
     (orbit ? `<g${A('nearEars')}>${nearEars}</g>` : '') +
     (hat ? hatMarkup(hat, hatColor, p, orbit ? A('brim') : '') : '') +
-    headphones +
+    audioArt +
     `</g></g>` +
     `</g>` +
     ribbons('ringFront') +

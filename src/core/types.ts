@@ -1,9 +1,11 @@
 import type { AvatarStateDefinition } from './motion.ts';
 
-export type AvatarState = 'idle' | 'thinking' | 'working' | 'waiting' | 'blocked' | 'done';
+export type AvatarState = 'idle' | 'thinking' | 'working' | 'waiting' | 'blocked' | 'done'
+  | 'listening' | 'reading' | 'speaking' | 'surprised' | 'stretching' | 'sleeping';
 
 /** How the avatar feels. It shapes the eyes on top of any state; in `idle` a happy avatar also hops. */
-export type AvatarMood = 'neutral' | 'happy';
+export const AVATAR_MOODS = ['neutral', 'happy', 'sad', 'angry', 'worried', 'curious', 'shy', 'excited'] as const;
+export type AvatarMood = (typeof AVATAR_MOODS)[number];
 
 /**
  * The single option that came before `state` and `mood`, still accepted: `idle` and `thinking`

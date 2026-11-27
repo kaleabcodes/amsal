@@ -2,6 +2,8 @@
 import { parseHex } from '../color.ts';
 import {
   ACCESSORY_KINDS,
+  AUDIO_ACCESSORIES,
+  FACE_COVERINGS,
   BROW_STYLES,
   FACIAL_HAIR,
   HAIR_STYLES,
@@ -85,6 +87,8 @@ export function validatePerson(input: unknown): PersonValidationResult {
           seen.add(a.kind);
         }
       });
+      if (AUDIO_ACCESSORIES.filter((kind) => seen.has(kind)).length > 1) errors.push('accessories: wear one audio accessory at a time');
+      if (FACE_COVERINGS.filter((kind) => seen.has(kind)).length > 1) errors.push('accessories: wear one face covering at a time');
       const hats = ['beanie', 'cap'].filter((k) => seen.has(k));
       if (hats.length > 1) errors.push('accessories: wear one hat at a time');
       const glasses = ['glasses-round', 'glasses-square', 'sunglasses'].filter((k) => seen.has(k));

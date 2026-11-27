@@ -1,6 +1,6 @@
 # Amsal
 
-A standalone React editor for customizable human avatars. Choose from 29 people, edit their appearance, turn and tilt the preview, and export SVG or JSON.
+A standalone React editor for customizable human avatars. Choose from 48 people, edit their appearance, choose an expression, and export SVG or JSON.
 
 ## Run locally
 

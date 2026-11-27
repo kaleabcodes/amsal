@@ -38,6 +38,14 @@
       }
     }
 
+    .people-stage .pills-states {
+      display: grid;
+      width: min(100%, 480px);
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 76px), 1fr));
+
+      .pill { padding-inline: 4px; }
+    }
+
     .people-view {
       position: relative;
       width: 100%;
@@ -52,23 +60,24 @@
       }
     }
 
-    #people-turn-help {
+    .emotion-picker {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
       color: var(--muted);
-      font-size: 12px;
+
+      select {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--card);
+        color: var(--text);
+        font: inherit;
+        padding: 5px;
+      }
     }
 
     .people-portrait {
-      cursor: grab;
-      touch-action: pinch-zoom;
-      user-select: none;
-
-      &:active { cursor: grabbing; }
-
-      &:focus-visible {
-        outline: 2px solid var(--text);
-        outline-offset: 4px;
-      }
-
       width: min(100%, clamp(144px, min(34vw, 32dvh), 340px));
       aspect-ratio: 1;
       border-radius: 50%;
@@ -373,6 +382,13 @@
         font: 12.5px/1.5 var(--mono);
         resize: vertical;
       }
+    }
+
+    .people-generator {
+      width: min(100%, 340px);
+      flex-direction: column;
+      align-items: stretch;
+      gap: 5px;
     }
 
     .people-field-stack {

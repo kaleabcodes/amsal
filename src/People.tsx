@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import {
+  ACCESSORY_COLORS,
+  AUDIO_ACCESSORIES,
+  FACE_COVERINGS,
   BROW_STYLES,
   FACIAL_HAIR,
   HAIR_STYLES,
@@ -18,24 +21,21 @@ import {
   type PersonDefinition,
   type PersonMaterial,
 } from './core';
-import { PersonAvatar, type PersonAvatarProps } from './PersonAvatar';
+import { PersonAvatar } from './PersonAvatar';
 import { personLink, readPersonShare } from './peopleShare';
 import { copyText, downloadText } from './studio/files';
 import { useFlash, useStoredState } from './studio/hooks';
-import { PALETTE } from './studio/look';
-import { Face, FaceToggle, RadioGroup } from './studio/pickers';
+import { CLOTH, HAIR_COLORS, SKINS } from './studio/look';
+import { assignedAvatar } from './avatarAssignments';
+import { Face, EmotionPicker, RadioGroup } from './studio/pickers';
 import { MenuButton, type Choice } from './studio/ui';
-import { clampPitch, dragView, wrapYaw, type ViewAngle } from './studio/view';
 import './people.css';
 
 /* What people can be made of, as the page offers it. */
 
-const SKINS = ['#fbe2d0', '#f6d5bd', '#f0c19c', '#e3a47c', '#c98a5e', '#a8714c', '#8a553a', '#6e412b', '#4f2f20'];
-const HAIR_COLORS = ['#1c1a1f', '#3a2418', '#6b4428', '#a8562c', '#e0611c', '#c98a3a', '#e3c072', '#ecebe6', '#9a9590', '#ff8a9a', '#6f9bef', '#8a5cd6'];
-const CLOTH = [...PALETTE.map((s) => s.value), '#f7f2e7', '#1f1f26'];
 const HATS: AccessoryKind[] = ['beanie', 'cap'];
 const GLASSES: AccessoryKind[] = ['glasses-round', 'glasses-square', 'sunglasses'];
-const TRADITIONAL: OutfitStyle[] = ['habesha-kemis', 'netela'];
+const TRADITIONAL: OutfitStyle[] = ['habesha-kemis', 'netela', 'embroidered-tunic', 'kuta', 'gabi'];
 
 const STATES: Choice<AvatarState>[] = [
   { value: 'idle', label: 'Idle', hint: 'Calm, blinking and looking around' },
@@ -44,6 +44,12 @@ const STATES: Choice<AvatarState>[] = [
   { value: 'waiting', label: 'Waiting', hint: 'Eyes narrow, the smile flattens' },
   { value: 'blocked', label: 'Blocked', hint: 'A frown and a red badge' },
   { value: 'done', label: 'Done', hint: 'Beams under a halo of ribbons and sparkles' },
+  { value: 'listening', label: 'Listening', hint: 'Tilts their head and nods gently' },
+  { value: 'reading', label: 'Reading', hint: 'Looks down and scans each line' },
+  { value: 'speaking', label: 'Speaking', hint: 'Moves their mouth and head as they talk' },
+  { value: 'surprised', label: 'Surprised', hint: 'Lifts their head with an open mouth' },
+  { value: 'stretching', label: 'Stretching', hint: 'Reaches up and leans from side to side' },
+  { value: 'sleeping', label: 'Sleeping', hint: 'Closes their eyes and breathes slowly' },
 ];
 
 const FINISHES: Choice<PersonMaterial>[] = [
@@ -82,6 +88,7 @@ export function People() {
   // A shared link (see peopleShare.ts) opens on its person, finish, state and mood.
   const [shared] = useState(() => readPersonShare(window.location.search));
   const [person, setPerson] = useState<PersonDefinition>(() => structuredClone(shared.definition ?? people[0]) as PersonDefinition);
+  const [nameInput, setNameInput] = useState('');
   const [state, setState] = useState<AvatarState>(shared.state ?? 'idle');
   const [mood, setMood] = useState<AvatarMood>(shared.mood ?? 'neutral');
   const [material, setMaterial] = useStoredState<PersonMaterial>('amsal:person-material', 'flat', (v) =>
@@ -106,6 +113,27 @@ export function People() {
       return draft;
     });
 
+  const selectPerson = (next: PersonDefinition) => {
+    setNameInput('');
+    setPerson(next);
+  };
+
+  useEffect(() => {
+    if (!nameInput.trim()) return;
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      try {
+        const next = await assignedAvatar(nameInput);
+        if (!active || !next) return;
+        setProblem(null);
+        setPerson((current) => current.id === next.id ? { ...current, name: next.name } : next);
+      } catch (error) {
+        if (active) setProblem(error instanceof Error ? error.message : 'Unable to reserve an avatar in this browser.');
+      }
+    }, 150);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [nameInput]);
+
   const copy = async (text: string, fallback: string) => {
     if (await copyText(text)) {
       setProblem(null);
@@ -114,7 +142,7 @@ export function People() {
   };
   const exportImage = () => {
     try {
-      const svg = renderPersonSvg(person, { mood, material, size: 512, time: 0, reducedMotion: true, idPrefix: `${person.id}-` });
+      const svg = renderPersonSvg(person, { state, mood, material, size: 512, time: 0, reducedMotion: true, idPrefix: `${person.id}-` });
       downloadText(`${person.id}.svg`, 'image/svg+xml', `<?xml version="1.0" encoding="UTF-8"?>\n${svg}`);
       setProblem(null);
     } catch (error) {
@@ -136,9 +164,14 @@ export function People() {
       <h1 className="sr-only">People</h1>
 
       <section className="people-stage" aria-label={`${person.name} preview`}>
+        <label className="people-field people-generator">
+          <span>Generate an avatar from your name</span>
+          <input type="text" autoComplete="given-name" placeholder="Enter your name" maxLength={48}
+            value={nameInput} onChange={(event) => setNameInput(event.currentTarget.value)} />
+        </label>
         <div className="people-view">
           <div className="stage-bar">
-            <FaceToggle mood={mood} onMood={setMood} />
+            <EmotionPicker mood={mood} onMood={setMood} />
             <RadioGroup
               label="Finish"
               value={material}
@@ -150,7 +183,9 @@ export function People() {
               render={(o) => <FinishGlyph material={o.value} />}
             />
           </div>
-          <TurnablePortrait definition={person} state={state} mood={mood} material={material} />
+          <div className="people-portrait">
+            <PersonAvatar definition={person} state={state} mood={mood} material={material} followPointer label={person.name} />
+          </div>
         </div>
         <p className="people-name">{person.name}</p>
         <RadioGroup label="State" value={state} options={STATES} onChange={setState} className="pills pills-states" itemClassName="pill" tips />
@@ -160,7 +195,7 @@ export function People() {
               icon="download"
               label="Export"
               items={[
-                { label: 'Image', hint: `SVG still, ${material}${mood === 'happy' ? ', happy' : ''}`, onSelect: exportImage },
+                { label: 'Image', hint: `SVG still, ${material}${mood !== 'neutral' ? ', ' + mood : ''}`, onSelect: exportImage },
                 { label: 'Definition', hint: 'JSON, the parts', onSelect: () => downloadText(`${person.id}.json`, 'application/json', json) },
               ]}
             />
@@ -211,12 +246,12 @@ export function People() {
           </div>
         </div>
         <div className="people-panel" role="tabpanel" id={`ptabpanel-${tab}`} aria-labelledby={`ptab-${tab}`}>
-          {tab === 'people' ? <CastPanel person={person} material={material} onPick={(p) => setPerson(structuredClone(p) as PersonDefinition)} /> : null}
+          {tab === 'people' ? <CastPanel person={person} material={material} onPick={(p) => selectPerson(structuredClone(p) as PersonDefinition)} /> : null}
           {tab === 'hair' ? <HairPanel person={person} edit={edit} /> : null}
           {tab === 'face' ? <FacePanel person={person} edit={edit} /> : null}
           {tab === 'outfit' ? <OutfitPanel person={person} edit={edit} /> : null}
           {tab === 'extras' ? <ExtrasPanel person={person} edit={edit} /> : null}
-          {tab === 'json' ? <JsonPanel person={person} json={json} edit={edit} onLoad={setPerson} onCopy={() => void copy(json, 'Couldn’t reach the clipboard.')} /> : null}
+          {tab === 'json' ? <JsonPanel person={person} json={json} edit={(change) => { setNameInput(''); edit(change); }} onLoad={selectPerson} onCopy={() => void copy(json, 'Couldn’t reach the clipboard.')} /> : null}
         </div>
         {tab === 'people' ? (
           <Swatches label="Skin tone" colors={SKINS} value={person.skin} onPick={(c) => edit((d) => void (d.skin = c))} />
@@ -233,66 +268,6 @@ export function People() {
 type Edit = (change: (draft: PersonDefinition) => void) => void;
 
 /* ------------------------------------------------------------------ panels */
-
-function TurnablePortrait(props: PersonAvatarProps) {
-  const [view, setView] = useState<ViewAngle>({ yaw: 0, pitch: 0 });
-  const [dragging, setDragging] = useState(false);
-  const portrait = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ id: number; x: number; y: number; start: ViewAngle } | null>(null);
-  const reset = () => setView({ yaw: 0, pitch: 0 });
-
-  useEffect(() => {
-    const el = portrait.current;
-    if (!el) return;
-    const wheel = (event: WheelEvent) => {
-      if (event.ctrlKey) return;
-      event.preventDefault();
-      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? el.clientHeight : 1;
-      const horizontal = event.shiftKey && !event.deltaX;
-      const dx = horizontal ? event.deltaY : event.deltaX;
-      const dy = horizontal ? 0 : event.deltaY;
-      setView((start) => dragView(start, dx * unit, dy * unit));
-    };
-    el.addEventListener('wheel', wheel, { passive: false });
-    return () => el.removeEventListener('wheel', wheel);
-  }, []);
-
-  return (
-    <>
-      <div ref={portrait} className="people-portrait" role="group" tabIndex={0}
-        aria-label={`${props.definition.name} preview. Use arrow keys to turn and tilt. Home resets the view.`}
-        aria-describedby="people-turn-help"
-        onPointerDown={(e) => {
-          if (!e.isPrimary || e.button !== 0) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          setDragging(true);
-          drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, start: view };
-        }}
-        onPointerMove={(e) => {
-          const start = drag.current;
-          if (start?.id === e.pointerId) setView(dragView(start.start, e.clientX - start.x, e.clientY - start.y));
-        }}
-        onLostPointerCapture={() => {
-          drag.current = null;
-          setDragging(false);
-        }}
-        onDoubleClick={reset}
-        onKeyDown={(e) => {
-          const step = e.shiftKey ? 0.6 : 0.2;
-          if (e.key === 'ArrowRight') setView({ ...view, yaw: wrapYaw(view.yaw + step) });
-          else if (e.key === 'ArrowLeft') setView({ ...view, yaw: wrapYaw(view.yaw - step) });
-          else if (e.key === 'ArrowUp') setView({ ...view, pitch: clampPitch(view.pitch + step) });
-          else if (e.key === 'ArrowDown') setView({ ...view, pitch: clampPitch(view.pitch - step) });
-          else if (['Home', 'End', 'Escape', '0'].includes(e.key)) reset();
-          else return;
-          e.preventDefault();
-        }}>
-        <PersonAvatar {...props} yaw={view.yaw} pitch={view.pitch} holdGaze={dragging} followPointer label="" />
-      </div>
-      <small id="people-turn-help">Drag to turn 360° or tilt up and down</small>
-    </>
-  );
-}
 
 function CastPanel({ person, material, onPick }: { person: PersonDefinition; material: PersonMaterial; onPick: (p: PersonDefinition) => void }) {
   return (
@@ -414,14 +389,14 @@ function OutfitPanel({ person, edit }: { person: PersonDefinition; edit: Edit })
 
 function ExtrasPanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
   const has = (kind: AccessoryKind) => person.accessories?.some((a) => a.kind === kind) ?? false;
-  const without = (group: AccessoryKind[]) => (person.accessories ?? []).filter((a) => !group.includes(a.kind));
-  const wear = (group: AccessoryKind[], kind: AccessoryKind | 'none') =>
+  const without = (group: readonly AccessoryKind[]) => (person.accessories ?? []).filter((a) => !group.includes(a.kind));
+  const wear = (group: readonly AccessoryKind[], kind: AccessoryKind | 'none') =>
     edit((d) => {
       const rest = (d.accessories ?? []).filter((a) => !group.includes(a.kind));
       d.accessories = kind === 'none' ? rest : [...rest, { kind }];
       if (!d.accessories.length) delete d.accessories;
     });
-  const recolor = (group: AccessoryKind[], color: string) =>
+  const recolor = (group: readonly AccessoryKind[], color: string) =>
     edit((d) => {
       d.accessories = (d.accessories ?? []).map((a) => (group.includes(a.kind) ? { ...a, color } : a));
     });
@@ -454,15 +429,32 @@ function ExtrasPanel({ person, edit }: { person: PersonDefinition; edit: Edit })
         variant={(kind) => ({ ...person, accessories: kind === 'none' ? without(GLASSES) : [...without(GLASSES), { kind: kind as AccessoryKind }] })}
         onPick={(kind) => wear(GLASSES, kind as AccessoryKind | 'none')}
       />
-      <h3 className="people-subhead">Also</h3>
-      <div className="people-toggles">
-        {(['headphones', 'earrings'] as const).map((kind) => (
-          <span key={kind} className="people-switch">
-            <Toggle on={has(kind)} label={nameOf(kind)} onChange={(on) => wear([kind], on ? kind : 'none')} />
-            {nameOf(kind)}
-          </span>
-        ))}
-      </div>
+      {([
+        { label: 'Face covering', options: FACE_COVERINGS, crop: CROP.face },
+        { label: 'Audio', options: AUDIO_ACCESSORIES, crop: CROP.head },
+      ] as const).map(({ label, options, crop }) => {
+        const selected = options.find(has) ?? 'none';
+        return (
+          <div key={label}>
+            <h3 className="people-subhead">{label}</h3>
+            <TileGrid<AccessoryKind | 'none'> label={label} crop={crop}
+              options={['none', ...options]} value={selected}
+              variant={(kind) => ({ ...person, accessories: kind === 'none' ? without(options) : [...without(options), { kind }] })}
+              onPick={(kind) => wear(options, kind)} />
+            {selected !== 'none' && (
+              <div className="people-row">
+                <span className="people-row-label">Color</span>
+                <MiniSwatches label={label + ' color'} colors={CLOTH} value={colorOf(selected) ?? ACCESSORY_COLORS[selected]} onPick={(c) => recolor(options, c)} />
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <h3 className="people-subhead">Jewelry</h3>
+      <span className="people-switch">
+        <Toggle on={has('earrings')} label="Earrings" onChange={(on) => wear(['earrings'], on ? 'earrings' : 'none')} />
+        Earrings
+      </span>
     </>
   );
 }

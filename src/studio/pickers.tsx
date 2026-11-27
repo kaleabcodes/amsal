@@ -5,13 +5,9 @@
  * toggle of faces in the other.
  */
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { AVATAR_MOODS } from "../core/types";
 import type { AvatarMood } from "../core";
 import type { Choice } from "./ui";
-
-export const MOODS: Choice<AvatarMood>[] = [
-  { value: "neutral", label: "Neutral", hint: "Plain eyes" },
-  { value: "happy", label: "Happy", hint: "Smiling arcs; hops when idle" },
-];
 
 /* A radio group: one stop in the tab order, arrow keys (and Home/End) move the choice. */
 
@@ -86,25 +82,15 @@ export function RadioGroup<T extends string>({ label, value, options, onChange, 
   );
 }
 
-/* The mood as a small toggle of eyes, laid over a corner of the preview. */
-
-function Eyes({ mood }: { mood: AvatarMood }) {
+export function EmotionPicker({ mood, onMood }: { mood: AvatarMood; onMood: (mood: AvatarMood) => void }) {
   return (
-    <svg className="eyes-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      {mood === "happy" ? (
-        <path d="M4.5 15c.9-4.6 5.1-4.6 6 0M13.5 15c.9-4.6 5.1-4.6 6 0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-      ) : (
-        <>
-          <rect x="6" y="6.5" width="3.8" height="11" rx="1.9" fill="currentColor" />
-          <rect x="14.2" y="6.5" width="3.8" height="11" rx="1.9" fill="currentColor" />
-        </>
-      )}
-    </svg>
+    <label className="emotion-picker">
+      Emotion
+      <select value={mood} onChange={(event) => onMood(event.currentTarget.value as AvatarMood)}>
+        {AVATAR_MOODS.map((value) => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}
+      </select>
+    </label>
   );
-}
-
-export function FaceToggle({ mood, onMood }: { mood: AvatarMood; onMood: (mood: AvatarMood) => void }) {
-  return <RadioGroup label="Mood" value={mood} options={MOODS} onChange={onMood} className="face-segmented" itemClassName="face-option" iconOnly render={(o) => <Eyes mood={o.value} />} />;
 }
 
 /* The material as a toggle of two faces: one smooth, one with fur standing off its edge. */

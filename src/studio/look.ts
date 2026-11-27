@@ -15,3 +15,6 @@ export const PALETTE = [
   { value: "#7a7a7a", name: "Gray" },
 ];
 
+export const SKINS = ['#fbe2d0', '#f6d5bd', '#f0c19c', '#e3a47c', '#c98a5e', '#a8714c', '#8a553a', '#6e412b', '#4f2f20'];
+export const HAIR_COLORS = ['#1c1a1f', '#3a2418', '#6b4428', '#a8562c', '#e0611c', '#c98a3a', '#e3c072', '#ecebe6', '#9a9590', '#ff8a9a', '#6f9bef', '#8a5cd6'];
+export const CLOTH = [...PALETTE.map((s) => s.value), '#f7f2e7', '#1f1f26'];

@@ -5,8 +5,8 @@ import { PERSON_MATERIALS, getPerson, isMood, isState, validatePerson, type Avat
  *
  *   ?person=mei              one of the cast, by id
  *   &pdef=…                  a whole person, as base64url JSON (raw JSON works too), validated
- *   &state=done              idle, thinking, working, waiting, blocked or done
- *   &mood=happy              neutral or happy
+ *   &state=done              any built-in avatar state
+ *   &mood=happy              any avatar emotion
  *   &material=fluffy         flat, fluffy or comic
  *   #/people
  *

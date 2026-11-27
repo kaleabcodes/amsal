@@ -23,6 +23,7 @@ describe('person definitions', () => {
       expect(ids.has(p.id)).toBe(false);
       ids.add(p.id);
     }
+    expect(people.some((p) => p.id === 'mei')).toBe(false);
     expect(getPerson('mei')?.name).toBe('Mei');
     expect(getPerson('nobody')).toBeUndefined();
   });
@@ -111,7 +112,9 @@ describe('renderPersonSvg', () => {
     }
     // A beard takes the finish.
     const bearded = renderPersonSvg({ ...base, face: { facialHair: 'beard' } }, { idPrefix: 'b-', material: 'fluffy' });
-    expect(bearded).toMatch(/filter="url\(#b-finish\)"><path d="M32\.8 50/);
+    expect(bearded).toContain('<g filter="url(#b-finish)"><clipPath id="b-whiskers">');
+    expect(bearded).toContain('<g clip-path="url(#b-headclip)"><g filter="url(#b-finish)">');
+    expect(bearded.indexOf('id="b-whiskers"')).toBeLessThan(bearded.indexOf('data-p="face"'));
   });
 
   it('shows each profile, hides the face at the back, and returns to the front after a full turn', () => {
@@ -144,6 +147,30 @@ describe('renderPersonSvg', () => {
     expect(left.hairOpening.d).not.toBe(front.hairOpening.d);
     expect(render(Math.PI).hairline.opacity).toBe('0');
     expect(renderPersonSvg(person, { yaw: 1 })).toContain('data-p="hairOpening"');
+  });
+
+  it('gives each new emotion a distinct face while reading with reduced motion', () => {
+    const moods = ['neutral', 'happy', 'sad', 'angry', 'worried', 'curious', 'shy', 'excited'] as const;
+    const expressions = moods.map((mood) => {
+      const frame = personFrame(base, { state: 'reading', mood, reducedMotion: true });
+      return JSON.stringify([frame.mouth, frame.browL, frame.browR, frame.eye0, frame.blush]);
+    });
+    expect(new Set(expressions).size).toBe(moods.length);
+  });
+
+  it('combines a face covering with audio gear and keeps their chosen colors', () => {
+    for (const mask of ['face-mask', 'bandana'] as const) {
+      for (const audio of ['headphones', 'headset', 'earbuds'] as const) {
+        const person = { ...base, accessories: [{ kind: mask, color: '#246888' }, { kind: audio, color: '#cc5544' }] };
+        expect(validatePerson(person).ok).toBe(true);
+        const svg = renderPersonSvg(person, { yaw: 0.3 });
+        expect(svg).toContain('#246888');
+        expect(svg).toContain('#cc5544');
+      }
+    }
+    for (const kinds of [['face-mask', 'bandana'], ['headphones', 'earbuds']]) {
+      expect(validatePerson({ ...base, accessories: kinds.map((kind) => ({ kind })) }).ok).toBe(false);
+    }
   });
 
   it('wears accessories', () => {

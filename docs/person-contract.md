@@ -18,7 +18,7 @@ A person is a head-and-shoulders character built from named parts. It has its ow
 
 - `kind` is always `"person"`. `id` is a lowercase slug and `name` is up to 48 characters.
 - Every color is `#rgb` or `#rrggbb`.
-- `hair.style`: `none`, `buzz`, `short`, `side-part`, `quiff`, `spiky`, `curly`, `afro`, `puffs`, `bun`, `ponytail`, `bob`, `wavy`, `long`, `bangs`, `mohawk`, `pixie`, `curtains`, `undercut`, `top-knot`, `slick-back`, `pigtails`, `braids`, `locs`, `shuruba` (Ethiopian cornrows braided back, with hanging braids). `tips` (optional) is the color the hair fades into toward its ends.
+- `hair.style`: `none`, `buzz`, `short`, `side-part`, `quiff`, `spiky`, `curly`, `afro`, `puffs`, `bun`, `ponytail`, `bob`, `wavy`, `long`, `bangs`, `mohawk`, `pixie`, `curtains`, `undercut`, `top-knot`, `slick-back`, `pigtails`, `braids`, `locs`, `shuruba` (Ethiopian cornrows braided back, with hanging braids), `taper-fade`, `high-top`, and `short-twists`. `tips` (optional) is the color the hair fades into toward its ends.
 - `face` (optional, and so is each of its fields):
   - `brows`: `soft`, `thick`, `arched` or `none`.
   - `nose`: `button`, `round` or `long`.
@@ -26,8 +26,8 @@ A person is a head-and-shoulders character built from named parts. It has its ow
   - `freckles`, `blush`: true or false.
   - `facialHair`: `none`, `stubble`, `mustache` or `beard`.
   - `facialHairColor`, `eyeColor`: colors.
-- `outfit.style`: `tee`, `collar`, `jacket`, `hoodie`, `sweater`, `habesha-kemis` (the Ethiopian cotton dress, a tibeb border round the neck and down the chest) or `netela` (a cotton shawl over both shoulders, its edges in tibeb). `accent` colors a jacket's inner shirt, a collar, a hoodie's strings, or the tibeb (green by default).
-- `accessories` (optional): `glasses-round`, `glasses-square`, `sunglasses`, `beanie`, `cap`, `headphones`, `earrings`, each with an optional `color`. A person can wear each kind once, one hat at a time and one pair of glasses at a time.
+- `outfit.style`: `tee`, `collar`, `jacket`, `hoodie`, `sweater`, `habesha-kemis` (the Ethiopian cotton dress, a tibeb border round the neck and down the chest) or `netela` (a cotton shawl over both shoulders, its edges in tibeb), `embroidered-tunic`, `kuta` (a wrap shown over one shoulder), and `gabi` (a thicker wrap drawn in folds). `accent` colors a jacket's inner shirt, a collar, a hoodie's strings, or the tibeb (green by default).
+- `accessories` (optional): `glasses-round`, `glasses-square`, `sunglasses`, `beanie`, `cap`, `headphones`, `headset`, `earbuds`, `face-mask`, `bandana`, `earrings`, each with an optional `color`. A person can wear each kind once, one hat, one pair of glasses, one audio accessory and one face covering at a time.
 - Unknown fields are rejected. Call `validatePerson` before rendering definitions you didn't write.
 
 ## Finishes
@@ -50,3 +50,11 @@ A finish is a render option, not part of the definition: `material` on `mountPer
 | `waiting` | Eyes narrow, the smile flattens. |
 | `blocked` | Brows knit, a frown, a red badge. |
 | `done` | Beams while a halo of ribbons sweeps round the crown and sparkles twinkle, then rests. |
+| `listening` | Tilts the head and nods gently. |
+| `reading` | Looks down and scans from left to right. |
+| `speaking` | Opens and closes the mouth at a conversational pace. |
+| `surprised` | Lifts the head and opens the mouth wide. |
+| `stretching` | Reaches upward and leans from side to side. |
+| `sleeping` | Closes the eyes and breathes slowly. |
+
+The emotion picker also supports sad, angry, worried, curious, shy, and excited. Expressions combine with any activity and persist in shared links.
