@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-/** The npm package: `amsal` (core), `amsal/dom`, `amsal/react`, `amsal/native`, `amsal/examples`, `amsal/element`, `amsal/voice` and `amsal/assistant`. */
+/** The npm package: `amsal-avatars` (core), `amsal-avatars/dom`, `amsal-avatars/react`, `amsal-avatars/native`, `amsal-avatars/examples`, `amsal-avatars/element`, `amsal-avatars/voice` and `amsal-avatars/assistant`. */
 export default defineConfig({
   plugins: [react()],
   build: {

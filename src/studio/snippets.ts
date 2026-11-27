@@ -48,11 +48,11 @@ export function snippet(target: SnippetTarget, person: PersonDefinition, look: L
   switch (target) {
     case 'react':
       return {
-        install: 'npm install amsal',
+        install: 'npm install amsal-avatars',
         file: `${name}Avatar.tsx`,
         code:
-          `import { PersonAvatar } from 'amsal/react';\n` +
-          `import type { PersonDefinition } from 'amsal';\n\n` +
+          `import { PersonAvatar } from 'amsal-avatars/react';\n` +
+          `import type { PersonDefinition } from 'amsal-avatars';\n\n` +
           `const ${name}: PersonDefinition = ${literal(person)};\n\n` +
           `export function ${name.charAt(0).toUpperCase() + name.slice(1)}Avatar() {\n` +
           `  return <PersonAvatar definition={${name}}${props(look, false)}${look.follow === false ? '' : ' followPointer'} size={160} />;\n` +
@@ -60,12 +60,12 @@ export function snippet(target: SnippetTarget, person: PersonDefinition, look: L
       };
     case 'next':
       return {
-        install: 'npm install amsal',
+        install: 'npm install amsal-avatars',
         file: `app/components/${name}-avatar.tsx`,
         code:
           `'use client';\n\n` +
-          `import { PersonAvatar } from 'amsal/react';\n` +
-          `import type { PersonDefinition } from 'amsal';\n\n` +
+          `import { PersonAvatar } from 'amsal-avatars/react';\n` +
+          `import type { PersonDefinition } from 'amsal-avatars';\n\n` +
           `const ${name}: PersonDefinition = ${literal(person)};\n\n` +
           `export function ${name.charAt(0).toUpperCase() + name.slice(1)}Avatar() {\n` +
           `  return <PersonAvatar definition={${name}}${props(look, false)}${look.follow === false ? '' : ' followPointer'} size={160} />;\n` +
@@ -77,14 +77,14 @@ export function snippet(target: SnippetTarget, person: PersonDefinition, look: L
         install: 'npx expo install amsal react-native-svg',
         file: `${name.charAt(0).toUpperCase() + name.slice(1)}Avatar.tsx`,
         code:
-          `import { PersonAvatar, type PersonDefinition } from 'amsal/native';\n\n` +
+          `import { PersonAvatar, type PersonDefinition } from 'amsal-avatars/native';\n\n` +
           `const ${name}: PersonDefinition = ${literal(person)};\n\n` +
           `export function ${name.charAt(0).toUpperCase() + name.slice(1)}Avatar() {\n` +
           `  return <PersonAvatar definition={${name}}${props(look, true)} size={120} />;\n` +
           `}\n`,
         note:
           (look.material !== 'flat' ? `The ${look.material} finish is web-only, so phones draw it flat. ` : '') +
-          'Not on Expo? Use npm install amsal react-native-svg, then pod install for iOS. To follow the finger, add followTouch and wrap the screen in <TouchGazeArea>.',
+          'Not on Expo? Use npm install amsal-avatars react-native-svg, then pod install for iOS. To follow the finger, add followTouch and wrap the screen in <TouchGazeArea>.',
       };
     case 'html': {
       const extra = [

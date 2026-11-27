@@ -3,7 +3,7 @@ import { copyText } from '../studio/files';
 import { href, type Route } from './router';
 
 export const REPO = 'https://github.com/kaleabcodes/amsal';
-export const NPM = 'https://www.npmjs.com/package/amsal';
+export const NPM = 'https://www.npmjs.com/package/amsal-avatars';
 
 /** The mark: a face in a lime disc, its smile the same arc as the ring around it. */
 export function Logo({ size = 28 }: { size?: number }) {

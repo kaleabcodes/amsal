@@ -45,7 +45,7 @@ export interface PersonOptions {
   material?: PersonMaterial;
   /**
    * The voice level, 0..1, that moves the mouth: a number, or a function read on every frame (a
-   * `Voice`'s `level` from `amsal/voice`), so speech animates without re-rendering anything.
+   * `Voice`'s `level` from `amsal-avatars/voice`), so speech animates without re-rendering anything.
    */
   speech?: number | (() => number);
 }

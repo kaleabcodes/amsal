@@ -1,6 +1,6 @@
 # Amsal on a phone (Expo)
 
-A small app for trying `amsal/native` on a real iPhone or Android phone: one big avatar to switch through every state and mood (touch anywhere and it looks at your finger), and the whole ready-made cast as live avatars to check that many stay smooth.
+A small app for trying `amsal-avatars/native` on a real iPhone or Android phone: one big avatar to switch through every state and mood (touch anywhere and it looks at your finger), and the whole ready-made cast as live avatars to check that many stay smooth.
 
 ## Run it
 

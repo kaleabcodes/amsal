@@ -28,7 +28,7 @@ const SCRIPT: { match: RegExp; reply: string }[] = [
   { match: /\b(cute|pretty|beautiful|smart|best|love you|amazing)\b/i, reply: '[mood:shy] Oh, stop it, you’re making me blush. Thank you!' },
   { match: /\b(thank|thanks|appreciate)\b/i, reply: '[mood:loving] You’re so welcome. I’m always happy to help.' },
   { match: /\b(how|work|works|ai|model|llm|mood)\b/i, reply: '[mood:curious] Your chat tells me where the conversation is, and the model starts each reply with a mood tag. [mood:excited] I show that feeling while I talk!' },
-  { match: /\b(install|npm|setup|use|react|next)\b/i, reply: '[mood:excited] Run npm install amsal, then add the useAvatarAssistant hook to your chat. Any AI provider works.' },
+  { match: /\b(install|npm|setup|use|react|next)\b/i, reply: '[mood:excited] Run npm install amsal-avatars, then add the useAvatarAssistant hook to your chat. Any AI provider works.' },
   { match: /\b(hi|hello|hey|selam|salam)\b/i, reply: '[mood:excited] Selam! I’m an Amsal avatar. Tell me some news, ask for a joke, or tell me how your day is going.' },
 ];
 const FALLBACK = '[mood:curious] Interesting! In a real app a model would answer here. Try one of the suggestions below.';

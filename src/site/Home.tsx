@@ -382,17 +382,17 @@ type Manager = 'npm' | 'pnpm' | 'yarn' | 'bun';
 type Target = 'react' | 'next' | 'native' | 'html';
 
 const INSTALL: Record<Manager, string> = {
-  npm: 'npm install amsal',
-  pnpm: 'pnpm add amsal',
-  yarn: 'yarn add amsal',
-  bun: 'bun add amsal',
+  npm: 'npm install amsal-avatars',
+  pnpm: 'pnpm add amsal-avatars',
+  yarn: 'yarn add amsal-avatars',
+  bun: 'bun add amsal-avatars',
 };
 
 const TARGET_CODE: Record<Target, { file: string; code: string }> = {
   react: {
     file: 'Greeter.tsx',
-    code: `import { PersonAvatar } from 'amsal/react';
-import { getPerson } from 'amsal/examples';
+    code: `import { PersonAvatar } from 'amsal-avatars/react';
+import { getPerson } from 'amsal-avatars/examples';
 
 export function Greeter() {
   return (
@@ -409,8 +409,8 @@ export function Greeter() {
   next: {
     file: 'app/page.tsx',
     code: `// amsal/react is 'use client' and renders a still SVG on the server.
-import { PersonAvatar } from 'amsal/react';
-import { getPerson } from 'amsal/examples';
+import { PersonAvatar } from 'amsal-avatars/react';
+import { getPerson } from 'amsal-avatars/examples';
 
 export default function Page() {
   return <PersonAvatar definition={getPerson('selam')!} state="working" followPointer size={200} />;
@@ -419,8 +419,8 @@ export default function Page() {
   native: {
     file: 'App.tsx',
     code: `// npx expo install amsal react-native-svg
-import { PersonAvatar } from 'amsal/native';
-import { getPerson } from 'amsal/examples';
+import { PersonAvatar } from 'amsal-avatars/native';
+import { getPerson } from 'amsal-avatars/examples';
 
 export default function App() {
   return <PersonAvatar definition={getPerson('kai')!} state="thinking" size={120} />;

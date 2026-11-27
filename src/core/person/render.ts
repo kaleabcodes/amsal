@@ -48,7 +48,7 @@ export interface PersonRenderOptions {
    */
   material?: PersonMaterial;
   /**
-   * How loud the person's voice is right now, 0..1 (see `amsal/voice`). When set, it opens the
+   * How loud the person's voice is right now, 0..1 (see `amsal-avatars/voice`). When set, it opens the
    * mouth to match, in place of the state's own talking loop, so the lips follow real speech.
    */
   speech?: number;

@@ -3,7 +3,7 @@ import { assistantLook, extractMood, moodSegments, speakable, speakingTime, type
 import type { AvatarMood, AvatarState } from './core/types.ts';
 import { canSay, createVoice, type SayOptions, type Voice, type VoiceOptions } from './voice.ts';
 
-/** A Voice for this component's lifetime (see `amsal/voice`). Null during server rendering. */
+/** A Voice for this component's lifetime (see `amsal-avatars/voice`). Null during server rendering. */
 export function useVoice(options?: VoiceOptions): Voice | null {
   const [voice, setVoice] = useState<Voice | null>(null);
   const opts = useRef(options);
@@ -69,7 +69,7 @@ export interface AvatarAssistant {
  *   const assistant = useAvatarAssistant({ status, reply: lastAssistantText(messages), voice });
  *   <PersonAvatar definition={selam} {...assistant.avatarProps} />
  *
- * Put `MOOD_INSTRUCTIONS` (from `amsal/assistant`) in the system prompt so the model picks moods.
+ * Put `MOOD_INSTRUCTIONS` (from `amsal-avatars/assistant`) in the system prompt so the model picks moods.
  */
 export function useAvatarAssistant(options: AvatarAssistantOptions): AvatarAssistant {
   const { status, reply = '', listening, voice, defaultMood = 'neutral', doneFor = 0 } = options;

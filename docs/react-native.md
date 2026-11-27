@@ -1,11 +1,11 @@
 # Amsal in React Native
 
-`amsal/native` draws a live, animated person with [react-native-svg](https://github.com/software-mansion/react-native-svg). It works in Expo and bare React Native apps, on iOS and Android.
+`amsal-avatars/native` draws a live, animated person with [react-native-svg](https://github.com/software-mansion/react-native-svg). It works in Expo and bare React Native apps, on iOS and Android.
 
 ## Install
 
 ```sh
-npm install amsal react-native-svg
+npm install amsal-avatars react-native-svg
 # Expo: npx expo install react-native-svg
 # Bare iOS: cd ios && pod install
 ```
@@ -13,8 +13,8 @@ npm install amsal react-native-svg
 ## Use
 
 ```tsx
-import { PersonAvatar, definePerson } from 'amsal/native';
-import { getPerson } from 'amsal/examples'; // the 48 ready-made people, only if you want them
+import { PersonAvatar, definePerson } from 'amsal-avatars/native';
+import { getPerson } from 'amsal-avatars/examples'; // the 48 ready-made people, only if you want them
 import kaiJson from './kai.json'; // a definition exported from the Amsal editor
 
 const kai = definePerson(kaiJson); // checked and typed as PersonDefinition
@@ -56,7 +56,7 @@ In TypeScript, you can export **TypeScript** from the editor instead of JSON: yo
 Wrap the screen (or the whole app) in `TouchGazeArea` and give avatars `followTouch`:
 
 ```tsx
-import { PersonAvatar, TouchGazeArea } from 'amsal/native';
+import { PersonAvatar, TouchGazeArea } from 'amsal-avatars/native';
 
 <TouchGazeArea style={{ flex: 1 }}>
   <PersonAvatar definition={kai} followTouch />

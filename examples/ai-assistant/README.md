@@ -13,7 +13,7 @@ npm run dev
 How it fits together:
 
 - `app/api/chat/route.ts` streams Claude's reply with the AI SDK. `MOOD_INSTRUCTIONS` from
-  `amsal/assistant` asks the model to start replies with a tag like `[mood:happy]`.
+  `amsal-avatars/assistant` asks the model to start replies with a tag like `[mood:happy]`.
 - `app/page.tsx` passes `useChat()`'s `status` and the latest reply to `useAvatarAssistant`,
   then spreads `avatarProps` onto `<PersonAvatar />`.
 - `useVoice()` reads replies with the browser's voice. For a natural voice, add a text-to-speech

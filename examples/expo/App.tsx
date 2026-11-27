@@ -5,8 +5,8 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { definePerson, PersonAvatar, TouchGazeArea, type AvatarMood, type AvatarState } from 'amsal/native';
-import { people } from 'amsal/examples';
+import { definePerson, PersonAvatar, TouchGazeArea, type AvatarMood, type AvatarState } from 'amsal-avatars/native';
+import { people } from 'amsal-avatars/examples';
 import kaiJson from './kai.json';
 
 const kai = definePerson(kaiJson);

@@ -103,8 +103,8 @@ export function Docs({ section }: { section?: string }) {
           <p><code>&lt;PersonAvatar /&gt;</code> mounts a live, animated person. Use a ready-made one from <code>amsal/examples</code>, or a definition from the studio.</p>
           <CodeBlock
             file="Avatar.tsx"
-            code={`import { PersonAvatar } from 'amsal/react';
-import { definePerson } from 'amsal';
+            code={`import { PersonAvatar } from 'amsal-avatars/react';
+import { definePerson } from 'amsal-avatars';
 import kai from './kai.json';
 
 const person = definePerson(kai); // checked and typed
@@ -131,8 +131,8 @@ export function Avatar({ busy }: { busy: boolean }) {
           </p>
           <CodeBlock
             file="app/page.tsx"
-            code={`import { PersonAvatar } from 'amsal/react';
-import { getPerson } from 'amsal/examples';
+            code={`import { PersonAvatar } from 'amsal-avatars/react';
+import { getPerson } from 'amsal-avatars/examples';
 
 export default function Page() {
   return <PersonAvatar definition={getPerson('selam')!} state="speaking" followPointer size={200} />;
@@ -145,8 +145,8 @@ export default function Page() {
           <Command command="npx expo install amsal react-native-svg" />
           <CodeBlock
             file="App.tsx"
-            code={`import { PersonAvatar, TouchGazeArea } from 'amsal/native';
-import { getPerson } from 'amsal/examples';
+            code={`import { PersonAvatar, TouchGazeArea } from 'amsal-avatars/native';
+import { getPerson } from 'amsal-avatars/examples';
 
 export default function App() {
   return (
@@ -156,7 +156,7 @@ export default function App() {
   );
 }`}
           />
-          <Callout>The <code>fluffy</code> and <code>comic</code> finishes are web-only; phones draw them flat. Not on Expo? Run <code>npm install amsal react-native-svg</code>, then <code>pod install</code>.</Callout>
+          <Callout>The <code>fluffy</code> and <code>comic</code> finishes are web-only; phones draw them flat. Not on Expo? Run <code>npm install amsal-avatars react-native-svg</code>, then <code>pod install</code>.</Callout>
         </Section>
 
         <Section id="html" title="HTML & web component">
@@ -177,8 +177,8 @@ export default function App() {
           <p>For any framework, mount a person into an element and update it later.</p>
           <CodeBlock
             file="avatar.ts"
-            code={`import { mountPerson } from 'amsal/dom';
-import { getPerson } from 'amsal/examples';
+            code={`import { mountPerson } from 'amsal-avatars/dom';
+import { getPerson } from 'amsal-avatars/examples';
 
 const avatar = mountPerson(document.querySelector('#avatar')!, {
   definition: getPerson('nova')!,
@@ -217,7 +217,7 @@ avatar.update({ state: 'done', mood: 'excited' });
             file="app/api/chat/route.ts"
             code={`import { anthropic } from '@ai-sdk/anthropic';
 import { convertToModelMessages, createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage } from 'ai';
-import { MOOD_INSTRUCTIONS } from 'amsal/assistant';
+import { MOOD_INSTRUCTIONS } from 'amsal-avatars/assistant';
 
 export async function POST(req: Request) {
   const { messages }: { messages: UIMessage[] } = await req.json();
@@ -234,8 +234,8 @@ export async function POST(req: Request) {
             file="app/page.tsx"
             code={`'use client';
 import { useChat } from '@ai-sdk/react';
-import { getPerson } from 'amsal/examples';
-import { PersonAvatar, useAvatarAssistant, useVoice } from 'amsal/react';
+import { getPerson } from 'amsal-avatars/examples';
+import { PersonAvatar, useAvatarAssistant, useVoice } from 'amsal-avatars/react';
 
 const textOf = (m: { parts: { type: string; text?: string }[] }) =>
   m.parts.map((p) => (p.type === 'text' ? p.text : '')).join('');
@@ -280,8 +280,8 @@ export default function Chat() {
           </p>
           <CodeBlock
             file="voice.ts"
-            code={`import { createVoice } from 'amsal/voice';
-import { mountPerson } from 'amsal/dom';
+            code={`import { createVoice } from 'amsal-avatars/voice';
+import { mountPerson } from 'amsal-avatars/dom';
 
 const voice = createVoice();
 const avatar = mountPerson(el, { definition, state: 'speaking', speech: voice.level });
@@ -369,14 +369,14 @@ const detach = voice.attachStream(remoteStream); // a live call, e.g. a realtime
           <Table
             head={['Import', 'For']}
             rows={[
-              ['amsal', 'Core: renderPersonSvg, personFrame, definePerson, validatePerson. No DOM, runs anywhere.'],
-              ['amsal/dom', 'mountPerson(element, options) for any web page or framework.'],
-              ['amsal/react', '<PersonAvatar /> for React and Next.js.'],
-              ['amsal/native', '<PersonAvatar /> and <TouchGazeArea> for React Native.'],
-              ['amsal/element', 'The <amsal-person> web component.'],
-              ['amsal/examples', 'The ready-made cast: people and getPerson(id).'],
-              ['amsal/voice', 'createVoice(): play or speak audio and measure it for lip-sync.'],
-              ['amsal/assistant', 'MOOD_INSTRUCTIONS, extractMood, assistantLook: AI conversations to avatar states.'],
+              ['amsal-avatars', 'Core: renderPersonSvg, personFrame, definePerson, validatePerson. No DOM, runs anywhere.'],
+              ['amsal-avatars/dom', 'mountPerson(element, options) for any web page or framework.'],
+              ['amsal-avatars/react', '<PersonAvatar /> for React and Next.js.'],
+              ['amsal-avatars/native', '<PersonAvatar /> and <TouchGazeArea> for React Native.'],
+              ['amsal-avatars/element', 'The <amsal-person> web component.'],
+              ['amsal-avatars/examples', 'The ready-made cast: people and getPerson(id).'],
+              ['amsal-avatars/voice', 'createVoice(): play or speak audio and measure it for lip-sync.'],
+              ['amsal-avatars/assistant', 'MOOD_INSTRUCTIONS, extractMood, assistantLook: AI conversations to avatar states.'],
             ]}
           />
           <Callout>
@@ -439,7 +439,7 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
 
 function InstallTabs() {
   const [m, setM] = useState<'npm' | 'pnpm' | 'yarn' | 'bun'>('npm');
-  const cmd = { npm: 'npm install amsal', pnpm: 'pnpm add amsal', yarn: 'yarn add amsal', bun: 'bun add amsal' }[m];
+  const cmd = { npm: 'npm install amsal-avatars', pnpm: 'pnpm add amsal-avatars', yarn: 'yarn add amsal-avatars', bun: 'bun add amsal-avatars' }[m];
   return (
     <div className="docs-install">
       <Tabs label="Package manager" value={m} options={(['npm', 'pnpm', 'yarn', 'bun'] as const).map((v) => ({ value: v, label: v }))} onChange={setM} />

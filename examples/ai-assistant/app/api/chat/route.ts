@@ -1,6 +1,6 @@
 import { google } from '@ai-sdk/google';
 import { convertToModelMessages, createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage } from 'ai';
-import { MOOD_INSTRUCTIONS } from 'amsal/assistant';
+import { MOOD_INSTRUCTIONS } from 'amsal-avatars/assistant';
 
 // The API key stays here on the server (GOOGLE_GENERATIVE_AI_API_KEY in .env.local).
 export async function POST(req: Request) {

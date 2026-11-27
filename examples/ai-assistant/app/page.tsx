@@ -1,8 +1,8 @@
 'use client';
 
 import { useChat } from '@ai-sdk/react';
-import { getPerson } from 'amsal/examples';
-import { PersonAvatar, useAvatarAssistant, useVoice } from 'amsal/react';
+import { getPerson } from 'amsal-avatars/examples';
+import { PersonAvatar, useAvatarAssistant, useVoice } from 'amsal-avatars/react';
 import { useState } from 'react';
 
 const selam = getPerson('selam')!;

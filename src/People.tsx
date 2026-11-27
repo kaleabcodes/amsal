@@ -131,7 +131,7 @@ export function People({ brand }: { brand?: ReactNode }) {
   }, [shared, setMaterial]);
 
   const json = useMemo(() => `${JSON.stringify(person, null, 2)}\n`, [person]);
-  const typescript = useMemo(() => `import type { PersonDefinition } from 'amsal';\n\nconst person: PersonDefinition = ${JSON.stringify(person, null, 2)};\n\nexport default person;\n`, [person]);
+  const typescript = useMemo(() => `import type { PersonDefinition } from 'amsal-avatars';\n\nconst person: PersonDefinition = ${JSON.stringify(person, null, 2)};\n\nexport default person;\n`, [person]);
   const edit: Edit = (change) =>
     setPerson((current) => {
       const draft = structuredClone(current) as PersonDefinition;
