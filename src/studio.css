@@ -1137,8 +1137,143 @@
       position: static;
     }
 
+    .people-stage {
+      gap: 10px;
+      padding: 4px 0 0;
+    }
+
     .people-portrait {
-      width: min(76vw, 340px);
+      width: min(64vw, 300px);
+      box-shadow:
+        0 0 0 6px color-mix(in srgb, var(--card) 70%, transparent),
+        0 24px 50px -24px rgba(20, 24, 20, 0.35);
+    }
+
+    .people-name {
+      margin-top: 6px;
+      font-size: 20px;
+    }
+
+    /* States: one row that swipes sideways, fading out at the edges. */
+    .state-dock {
+      width: calc(100% + 2 * clamp(12px, 2vw, 20px));
+      margin-inline: calc(-1 * clamp(12px, 2vw, 20px));
+      padding: 2px clamp(12px, 2vw, 20px) 6px;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+      mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+
+    .state-grid {
+      display: flex;
+      gap: 8px;
+      width: max-content;
+    }
+
+    .state-tile {
+      flex: none;
+      width: 78px;
+      padding: 12px 4px 10px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      scroll-snap-align: start;
+
+      &.is-on {
+        border-color: transparent;
+      }
+    }
+
+    /* The look controls: theme and follow side by side, then finish and emotion at full width. */
+    .studio-tools {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas:
+        "theme follow"
+        "finish finish"
+        "mood mood";
+      gap: 10px;
+    }
+
+    .tool-card {
+      padding: 10px;
+      border-radius: 18px;
+    }
+
+    .tool-theme {
+      grid-area: theme;
+      align-self: stretch;
+      align-items: center;
+    }
+
+    .tool-follow {
+      grid-area: follow;
+      display: flex;
+      align-items: center;
+
+      .people-switch {
+        width: 100%;
+        justify-content: space-between;
+        flex-direction: row-reverse;
+      }
+    }
+
+    .tool-card:nth-child(2) {
+      grid-area: finish;
+    }
+
+    .tool-card:last-child {
+      grid-area: mood;
+    }
+
+    .tool-label {
+      display: block;
+      margin: 0 4px 8px;
+    }
+
+    .face-segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .face-option {
+      justify-content: center;
+      padding: 9px 6px;
+
+      span {
+        display: inline;
+      }
+    }
+
+    .face-option[data-tip]::after {
+      display: none;
+    }
+
+    /* Editor tabs on one line that scrolls, never wrapping. */
+    .tablist {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+
+    .tab {
+      flex: 1 0 auto;
+      padding: 8px 12px;
     }
 
     .picker {
@@ -1167,16 +1302,17 @@
       padding: 0 11px;
     }
 
-    .state-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
     .people-row-label {
       width: 100%;
     }
 
-    .studio-tools .tool-card:last-child {
-      flex-basis: 100%;
+    .mood-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .mood-chip {
+      padding: 8px 2px;
+      font-size: 12.5px;
     }
   }
 
