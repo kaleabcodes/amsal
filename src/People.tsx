@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import {
   ACCESSORY_COLORS,
+  AGES,
   AUDIO_ACCESSORIES,
   FACE_COVERINGS,
   BROW_STYLES,
@@ -360,13 +361,17 @@ function FacePanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
       if (Object.keys(next).length) d.face = next;
       else delete d.face;
     });
-  const beard = face.facialHair !== undefined && face.facialHair !== 'none';
+  const beard = person.age !== 'child' && face.facialHair !== undefined && face.facialHair !== 'none';
   return (
     <div className="people-rows">
+      <PillRow label="Age" options={AGES} value={person.age ?? 'adult'} onChange={(v) => edit((d) => {
+        if (v === 'adult') delete d.age;
+        else d.age = v;
+      })} />
       <PillRow label="Mouth" options={MOUTH_STYLES} value={face.mouth ?? 'smile'} onChange={(v) => set('mouth', v === 'smile' ? undefined : v)} />
       <PillRow label="Brows" options={BROW_STYLES} value={face.brows ?? 'soft'} onChange={(v) => set('brows', v === 'soft' ? undefined : v)} />
       <PillRow label="Nose" options={NOSE_STYLES} value={face.nose ?? 'button'} onChange={(v) => set('nose', v === 'button' ? undefined : v)} />
-      <PillRow label="Facial hair" options={FACIAL_HAIR} value={face.facialHair ?? 'none'} onChange={(v) => set('facialHair', v === 'none' ? undefined : v)} />
+      {person.age === 'child' ? null : <PillRow label="Facial hair" options={FACIAL_HAIR} value={face.facialHair ?? 'none'} onChange={(v) => set('facialHair', v === 'none' ? undefined : v)} />}
       {beard ? (
         <div className="people-row">
           <span className="people-row-label">Beard color</span>

@@ -190,3 +190,37 @@ describe('definePerson', () => {
     expect(() => definePerson(null)).toThrow(/invalid person definition/);
   });
 });
+
+describe('age', () => {
+  it('is optional, and only the listed ages pass', () => {
+    expect(validatePerson({ ...base, age: 'senior' }).ok).toBe(true);
+    expect(validatePerson(base).ok).toBe(true);
+    const bad = validatePerson({ ...base, age: 'ancient' });
+    expect(!bad.ok && bad.errors.join()).toMatch(/age: expected one of child, teen, adult, middle-aged, senior/);
+  });
+
+  it('gives the young bigger eyes and narrower shoulders, and the old lines', () => {
+    const eyeScale = (age?: PersonDefinition['age']) => Number(/scale\(([\d.]+)/.exec(personFrame({ ...base, age }, { reducedMotion: true }).eye0.transform)![1]);
+    expect(eyeScale('child')).toBeGreaterThan(eyeScale('teen'));
+    expect(eyeScale('teen')).toBeGreaterThan(eyeScale());
+    expect(eyeScale('senior')).toBeLessThan(eyeScale());
+
+    const lines = (age?: PersonDefinition['age']) => (renderPersonSvg({ ...base, age }).match(/stroke-width="\.38"/g) ?? []).length;
+    expect(lines()).toBe(0);
+    expect(lines('child')).toBe(0);
+    expect(lines('middle-aged')).toBeGreaterThan(0);
+
+    const senior = renderPersonSvg({ ...base, age: 'senior' });
+    const adult = renderPersonSvg(base);
+    expect(senior.length).toBeGreaterThan(renderPersonSvg({ ...base, age: 'middle-aged' }).length);
+    expect(renderPersonSvg({ ...base, age: 'child' })).toContain('scale(0.82 1)');
+    expect(adult).not.toContain('scale(0.82 1)');
+  });
+
+  it("doesn't grow facial hair on a child", () => {
+    const bearded: PersonDefinition = { ...base, face: { facialHair: 'beard' } };
+    expect(renderPersonSvg(bearded)).toContain('whiskers');
+    expect(renderPersonSvg({ ...bearded, age: 'child' })).not.toContain('whiskers');
+    expect(renderPersonSvg({ ...bearded, age: 'teen' })).toContain('whiskers');
+  });
+});

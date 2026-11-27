@@ -9,6 +9,7 @@ A person is a head-and-shoulders character built from named parts. It has its ow
   "id": "kai",
   "name": "Kai",
   "skin": "#e8b48f",
+  "age": "adult",
   "hair": { "style": "spiky", "color": "#ff8a7a", "tips": "#3b6cf0" },
   "face": { "brows": "soft", "nose": "button", "mouth": "smile", "freckles": false, "blush": true, "facialHair": "none" },
   "outfit": { "style": "jacket", "color": "#2f5fd0", "accent": "#f4efe6" },
@@ -18,6 +19,7 @@ A person is a head-and-shoulders character built from named parts. It has its ow
 
 - `kind` is always `"person"`. `id` is a lowercase slug and `name` is up to 48 characters.
 - Every color is `#rgb` or `#rrggbb`.
+- `age` (optional): `child`, `teen`, `adult` (default), `middle-aged` or `senior`. Children and teens get bigger eyes, a smaller nose and mouth, narrower shoulders and rosier cheeks. Middle age adds crow's feet and smile lines, and seniors also get a lined forehead and bags under the eyes. Age doesn't recolor the hair: give a senior gray hair with `hair.color` if you want it. A child never shows facial hair, even if `face.facialHair` is set.
 - `hair.style`: `none`, `buzz`, `short`, `side-part`, `quiff`, `spiky`, `curly`, `afro`, `puffs`, `bun`, `ponytail`, `bob`, `wavy`, `long`, `bangs`, `mohawk`, `pixie`, `curtains`, `undercut`, `top-knot`, `slick-back`, `pigtails`, `braids`, `locs`, `shuruba` (Ethiopian cornrows braided back, with hanging braids), `taper-fade`, `high-top`, and `short-twists`. `tips` (optional) is the color the hair fades into toward its ends.
 - `face` (optional, and so is each of its fields):
   - `brows`: `soft`, `thick`, `arched` or `none`.

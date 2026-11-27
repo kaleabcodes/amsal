@@ -2,6 +2,7 @@
 import { parseHex } from '../color.ts';
 import {
   ACCESSORY_KINDS,
+  AGES,
   AUDIO_ACCESSORIES,
   FACE_COVERINGS,
   BROW_STYLES,
@@ -32,12 +33,13 @@ export function validatePerson(input: unknown): PersonValidationResult {
   };
 
   if (!isObject(input)) return { ok: false, errors: ['expected an object'] };
-  unknownKeys(input, ['version', 'kind', 'id', 'name', 'skin', 'hair', 'face', 'outfit', 'accessories'], '');
+  unknownKeys(input, ['version', 'kind', 'id', 'name', 'skin', 'age', 'hair', 'face', 'outfit', 'accessories'], '');
   if (input.version !== 1) errors.push('version: expected 1');
   if (input.kind !== 'person') errors.push('kind: expected "person"');
   if (typeof input.id !== 'string' || !SLUG.test(input.id) || input.id.length > 48) errors.push('id: expected a lowercase slug of up to 48 characters');
   if (typeof input.name !== 'string' || !input.name.trim() || input.name.length > 48) errors.push('name: expected a name of 1 to 48 characters');
   color(input.skin, 'skin');
+  oneOf(input.age, AGES, 'age', true);
 
   if (!isObject(input.hair)) errors.push('hair: expected an object');
   else {

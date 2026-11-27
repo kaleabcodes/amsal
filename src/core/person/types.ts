@@ -51,6 +51,10 @@ export type MouthStyle = (typeof MOUTH_STYLES)[number];
 export const FACIAL_HAIR = ['none', 'stubble', 'mustache', 'beard'] as const;
 export type FacialHair = (typeof FACIAL_HAIR)[number];
 
+/** How old the person looks: proportions for the young, lines for the older. Default `adult`. */
+export const AGES = ['child', 'teen', 'adult', 'middle-aged', 'senior'] as const;
+export type Age = (typeof AGES)[number];
+
 export const OUTFIT_STYLES = ['tee', 'collar', 'jacket', 'hoodie', 'sweater', 'habesha-kemis', 'netela', 'embroidered-tunic', 'kuta', 'gabi'] as const;
 export type OutfitStyle = (typeof OUTFIT_STYLES)[number];
 
@@ -111,6 +115,8 @@ export interface PersonDefinition {
   name: string;
   /** Skin tone, #rgb or #rrggbb. */
   skin: string;
+  /** Default `adult`. Hair keeps its own color: pick gray hair for gray hair. */
+  age?: Age;
   hair: PersonHair;
   face?: PersonFace;
   outfit: PersonOutfit;

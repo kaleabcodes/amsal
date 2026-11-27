@@ -16,7 +16,7 @@ import { BASE_PITCH, BASE_YAW, computePose, hashString, noise, type AvatarStateD
 import { ribbonPalette, runAt } from '../ribbons.ts';
 import type { AvatarMood, AvatarMotionBlend, AvatarState } from '../types.ts';
 import { AUDIO_ACCESSORIES, FACE_COVERINGS } from './types.ts';
-import type { AccessoryKind, HairStyle, MouthStyle, PersonDefinition } from './types.ts';
+import type { AccessoryKind, Age, HairStyle, MouthStyle, PersonDefinition } from './types.ts';
 
 export interface PersonRenderOptions {
   /** Horizontal viewing angle in radians. Zero faces forward. */
@@ -240,6 +240,57 @@ const HEAD = 'M50 20C62.5 20 69 29 69 42C69 48 67.5 50.7 66.5 54.6C65.4 58.5 65.
 
 /* ------------------------------------------------------------------ pose */
 
+/**
+ * What age changes. The young get bigger eyes, a smaller nose and mouth and narrower shoulders
+ * (so the head reads larger), and rosier cheeks; the old get lines: crow's feet and smile lines
+ * from middle age, then a lined forehead and bags under the eyes. Hair keeps its chosen color.
+ */
+interface AgeLook {
+  /** Eye size. */
+  eye: number;
+  nose: number;
+  /** Mouth width. */
+  mouth: number;
+  /** Shoulder and neck width (the height stays, so the shoulders still run off the bottom). */
+  body: number;
+  /** Added to the cheeks' blush. */
+  blush: number;
+  /** How deep the lines are, 0..1. */
+  lines: number;
+  /** Facial hair grows. */
+  facialHair: boolean;
+}
+const AGE_LOOKS: Record<Age, AgeLook> = {
+  child: { eye: 1.13, nose: 0.76, mouth: 0.8, body: 0.82, blush: 0.18, lines: 0, facialHair: false },
+  teen: { eye: 1.05, nose: 0.9, mouth: 0.92, body: 0.92, blush: 0.06, lines: 0, facialHair: true },
+  adult: { eye: 1, nose: 1, mouth: 1, body: 1, blush: 0, lines: 0, facialHair: true },
+  'middle-aged': { eye: 1, nose: 1.02, mouth: 1, body: 1, blush: -0.05, lines: 0.5, facialHair: true },
+  senior: { eye: 0.95, nose: 1.06, mouth: 0.96, body: 0.97, blush: -0.15, lines: 1, facialHair: true },
+};
+const ageOf = (def: PersonDefinition): AgeLook => AGE_LOOKS[def.age ?? 'adult'] ?? AGE_LOOKS.adult;
+
+/** The lines of age, drawn on the face (so they turn with it). */
+function ageLinesMarkup(look: AgeLook, pal: Palette): string {
+  if (!look.lines) return '';
+  const deep = look.lines >= 1;
+  const crease = toHex(shade(pal.skin, 0.42));
+  const feet = [-1, 1].map((side) => {
+    const x = (dx: number) => f(50 + side * dx);
+    return `M${x(12.6)} 45.4L${x(14.6)} 44.2M${x(12.9)} 47.1L${x(15)} 47.3` + (deep ? `M${x(12.6)} 48.7L${x(14.4)} 49.9` : '');
+  }).join('');
+  const smile = `M45 53.6Q42.6 56.6 42.9 60.4M55 53.6Q57.4 56.6 57.1 60.4`;
+  const bags = deep ? [-1, 1].map((side) => { const x = 50 + side * EYE_DX; return `M${f(x - 3.3)} 50.3Q${f(x)} 52 ${f(x + 3.3)} 50.3`; }).join('') : '';
+  const forehead = deep ? 'M41.6 33.2Q50 31.4 58.4 33.2M43.4 36Q50 34.8 56.6 36' : 'M43.4 34.6Q50 33.4 56.6 34.6';
+  return (
+    `<g fill="none" stroke="${crease}" stroke-linecap="round">` +
+    `<path d="${feet}" stroke-width=".38" opacity="${deep ? 0.6 : 0.4}"/>` +
+    `<path d="${smile}" stroke-width="${deep ? 0.5 : 0.38}" opacity="${deep ? 0.5 : 0.3}"/>` +
+    (bags ? `<path d="${bags}" stroke-width=".42" opacity=".45"/>` : '') +
+    `<path d="${forehead}" stroke-width=".42" opacity="${deep ? 0.42 : 0.22}"/>` +
+    `</g>`
+  );
+}
+
 const MOUTHS: Record<MouthStyle, { s: number; o: number }> = {
   smile: { s: 0.64, o: 0.23 },
   soft: { s: 0.3, o: 0 },
@@ -277,6 +328,7 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   const dots = mark('dots');
   const bang = mark('bang');
   const arc = Math.max(clamp(pose.eyes.arc, 0, 1), celebrating);
+  const age = ageOf(def);
   const slit = clamp(pose.eyes.slit, 0, 1);
 
   const head = `translate(${f(fx * 1.2)} ${f(pose.lift)}) rotate(${f(pose.roll * 0.6)} ${NECK.x} ${NECK.y}) translate(${NECK.x} ${NECK.y}) scale(${f(pose.sx)} ${f(pose.sy)}) translate(${-NECK.x} ${-NECK.y})`;
@@ -287,7 +339,7 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
     ears: { transform: `translate(${f(-fx * 1.4)} ${f(fy * 0.8)})` },
     face: { transform: `translate(${f(fx * 6)} ${f(fy * 5)})` },
     front: { transform: 'translate(0 0)' },
-    blush: { opacity: f(clamp(0.55 + 0.4 * arc + pose.blushBoost, 0, 1)) },
+    blush: { opacity: f(clamp(0.55 + 0.4 * arc + pose.blushBoost + age.blush, 0, 1)) },
   };
 
   if (options.yaw !== undefined || options.pitch !== undefined) {
@@ -392,10 +444,10 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   [-1, 1].forEach((side, i) => {
     const squint = i === 0 ? pose.squintL : pose.squintR;
     const open = Math.max(0.08, (1 - pose.blink * 0.92 - squint * 0.45 - slit * 0.75) * (1 - 0.92 * smoothstep(0, 0.7, arc)));
-    frame[`eye${i}`] = { transform: `translate(${f(50 + side * EYE_DX)} ${f(EYE_Y)}) scale(1 ${f(open)})` };
+    frame[`eye${i}`] = { transform: `translate(${f(50 + side * EYE_DX)} ${f(EYE_Y)}) scale(${f(age.eye)} ${f(age.eye * open)})` };
     frame[`iris${i}`] = { transform: `translate(${f(gx)} ${f(gy * 0.6)})` };
     frame[`pill${i}`] = { opacity: f(1 - smoothstep(0.55, 0.8, arc)) };
-    frame[`arc${i}`] = { opacity: f(smoothstep(0.45, 0.8, arc)), transform: `translate(${f(50 + side * EYE_DX)} ${f(EYE_Y + 0.6)})` };
+    frame[`arc${i}`] = { opacity: f(smoothstep(0.45, 0.8, arc)), transform: `translate(${f(50 + side * EYE_DX)} ${f(EYE_Y + 0.6)}) scale(${f(age.eye)})` };
   });
 
   // Brows: up when happy or thinking (one more than the other), knit when blocked.
@@ -417,7 +469,7 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   o = clamp(o, 0, 1);
   const narrow = lerp(1, 0.5, dots);
   const mx = 50 + 1.6 * dots;
-  const half = (4.3 + 1.95 * Math.max(s, 0) + 0.7 * o) * narrow;
+  const half = (4.3 + 1.95 * Math.max(s, 0) + 0.7 * o) * narrow * age.mouth;
   const cy = MOUTH_Y - s * 1.2;
   const top = cy + s * 3.4 - o * 1.1;
   const bottom = cy + s * 3.4 + o * 5.4;
@@ -1069,7 +1121,8 @@ export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOpti
     return `<path d="M36 53L30 47M36 59L30 50M64 53L70 47M64 59L70 50" fill="none" stroke="${seam}" stroke-width="1"/><path d="M34 52Q43 51 50 49Q57 51 66 52L64 60Q50 70 36 60Z" fill="${cloth}" stroke="${seam}" stroke-width=".7"/><path d="M38 54Q50 58 62 54M38 57Q50 61 62 57M40 60Q50 64 60 60" fill="none" stroke="${stitch}" stroke-width=".7"/>`;
   })() : '';
 
-  const facialHair = face.facialHair;
+  const age = ageOf(def);
+  const facialHair = age.facialHair ? face.facialHair : undefined;
   const jawHair = facialHair === 'beard' || facialHair === 'stubble'
     ? `<g clip-path="url(#${p}headclip)"><g${finishAttr}>${beardMarkup(facialHair, p, pal)}</g></g>`
     : '';
@@ -1081,8 +1134,10 @@ export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOpti
     `<g transform="translate(50 60) scale(1.1) translate(-50 -60)">` +
     `<g${A('back')}><g${finishAttr}><g${underHat}>${mantle ? `<use href="#${p}mantle"/>` : orbit ? `<g${A('backHair')}>${layers.back}</g>` : layers.back}</g></g></g>` +
     `<g${A('torso')}>` +
+    (age.body !== 1 ? `<g transform="translate(50 74) scale(${f(age.body)} 1) translate(-50 -74)">` : '') +
     `<g${skinAttr}><path d="M43.4 58H56.6V71Q56.6 76 60 78.5Q50 85 40 78.5Q43.4 76 43.4 71Z" fill="url(#${p}skinDeep)"/></g>` +
     `<g${finishAttr}><g transform="translate(0 -3)">${orbit ? `<path d="${SHOULDERS}" fill="url(#${p}outfit)"/><g${A('outfitFront')}>${outfitMarkup(def, p, pal, true)}</g>` : outfitMarkup(def, p, pal)}</g></g>` +
+    (age.body !== 1 ? '</g>' : '') +
     `</g>` +
     ribbons('ringBack') +
     `<g${A('head')}>` +
@@ -1102,9 +1157,10 @@ export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOpti
     (orbit ? jawHair : '') +
     (face.blush === false ? '' : `<g${A('blush')}><ellipse cx="39.4" cy="54.6" rx="4.4" ry="2.8" fill="url(#${p}blush)"/><ellipse cx="60.6" cy="54.6" rx="4.4" ry="2.8" fill="url(#${p}blush)"/></g>`) +
     (freckles ? `<g fill="${toHex(shade(pal.skin, 0.4))}" opacity=".6">${freckles}</g>` : '') +
+    ageLinesMarkup(age, pal) +
     eyes +
     `<g${orbit ? A('browSurface0') : ''}><g${A('browL')}>${brow}</g></g><g${orbit ? A('browSurface1') : ''}><g${A('browR')}>${brow}</g></g>` +
-    noseMarkup(face.nose ?? 'button', p, pal) +
+    (age.nose !== 1 ? `<g transform="translate(50 52) scale(${f(age.nose)}) translate(-50 -52)">${noseMarkup(face.nose ?? 'button', p, pal)}</g>` : noseMarkup(face.nose ?? 'button', p, pal)) +
     (facialHair === 'mustache' || facialHair === 'beard' ? `<g${finishAttr}>${mustacheMarkup(p)}</g>` : '') +
     `<path${A('upperLip')} fill="${toHex(lip)}"/><path${A('lowerLip')} fill="url(#${p}lipShade)"/><path${A('mouth')} fill="#58272b" stroke="${toHex(shade(lip,.18))}" stroke-width=".22" stroke-linejoin="round" stroke-linecap="round"/>` +
     `<g clip-path="url(#${p}mouthclip)"><ellipse${A('teeth')} fill="#fff"/><ellipse${A('tongue')} fill="#e86f7b"/></g>` +
