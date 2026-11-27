@@ -1,0 +1,116 @@
+/**
+ * Person definition contract v1 (see docs/person-contract.md).
+ *
+ * A person is a head-and-shoulders character assembled from named parts: a
+ * skin tone, a hairstyle, a face, an outfit and a few accessories, with its
+ * own colors. The runtime owns shading, gaze, blinking, expressions and
+ * motion.
+ */
+
+export const HAIR_STYLES = [
+  'none',
+  'buzz',
+  'short',
+  'side-part',
+  'quiff',
+  'spiky',
+  'curly',
+  'afro',
+  'puffs',
+  'bun',
+  'ponytail',
+  'bob',
+  'wavy',
+  'long',
+  'bangs',
+  'mohawk',
+  'pixie',
+  'curtains',
+  'undercut',
+  'top-knot',
+  'slick-back',
+  'pigtails',
+  'braids',
+  'locs',
+  'shuruba',
+] as const;
+export type HairStyle = (typeof HAIR_STYLES)[number];
+
+export const BROW_STYLES = ['soft', 'thick', 'arched', 'none'] as const;
+export type BrowStyle = (typeof BROW_STYLES)[number];
+
+export const NOSE_STYLES = ['button', 'round', 'long'] as const;
+export type NoseStyle = (typeof NOSE_STYLES)[number];
+
+export const MOUTH_STYLES = ['smile', 'soft', 'grin', 'open'] as const;
+export type MouthStyle = (typeof MOUTH_STYLES)[number];
+
+export const FACIAL_HAIR = ['none', 'stubble', 'mustache', 'beard'] as const;
+export type FacialHair = (typeof FACIAL_HAIR)[number];
+
+export const OUTFIT_STYLES = ['tee', 'collar', 'jacket', 'hoodie', 'sweater', 'habesha-kemis', 'netela'] as const;
+export type OutfitStyle = (typeof OUTFIT_STYLES)[number];
+
+export const ACCESSORY_KINDS = ['glasses-round', 'glasses-square', 'sunglasses', 'beanie', 'cap', 'headphones', 'earrings'] as const;
+export type AccessoryKind = (typeof ACCESSORY_KINDS)[number];
+
+export interface PersonHair {
+  style: HairStyle;
+  /** #rgb or #rrggbb. */
+  color: string;
+  /** Dyed tips the hair fades into toward its ends, #rgb or #rrggbb. */
+  tips?: string;
+}
+
+export interface PersonFace {
+  /** Default `soft`. */
+  brows?: BrowStyle;
+  /** Default `button`. */
+  nose?: NoseStyle;
+  /** The resting mouth; moods and states change it. Default `smile`. */
+  mouth?: MouthStyle;
+  /** Default false. */
+  freckles?: boolean;
+  /** Rosy cheeks. Default true. */
+  blush?: boolean;
+  /** Default `none`. */
+  facialHair?: FacialHair;
+  /** Defaults to the hair color. */
+  facialHairColor?: string;
+  /** Pupil color, default a soft near-black. */
+  eyeColor?: string;
+}
+
+export interface PersonOutfit {
+  style: OutfitStyle;
+  color: string;
+  /**
+   * The inner shirt of a jacket, a collar's trim, a hoodie's strings (default off-white), or the
+   * woven tibeb border of a habesha kemis or netela (default green).
+   */
+  accent?: string;
+}
+
+export interface PersonAccessory {
+  kind: AccessoryKind;
+  /** Frame, hat or headphone color. Each kind has its own default. */
+  color?: string;
+}
+
+export interface PersonDefinition {
+  version: 1;
+  kind: 'person';
+  /** Lowercase slug, e.g. "maya". */
+  id: string;
+  /** Display name. */
+  name: string;
+  /** Skin tone, #rgb or #rrggbb. */
+  skin: string;
+  hair: PersonHair;
+  face?: PersonFace;
+  outfit: PersonOutfit;
+  /** At most one of each kind. */
+  accessories?: PersonAccessory[];
+}
+
+export type PersonValidationResult = { ok: true; value: PersonDefinition } | { ok: false; errors: string[] };

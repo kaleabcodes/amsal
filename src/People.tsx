@@ -1,0 +1,614 @@
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  BROW_STYLES,
+  FACIAL_HAIR,
+  HAIR_STYLES,
+  MOUTH_STYLES,
+  NOSE_STYLES,
+  OUTFIT_STYLES,
+  PERSON_MATERIALS,
+  people,
+  renderPersonSvg,
+  validatePerson,
+  type AccessoryKind,
+  type AvatarMood,
+  type AvatarState,
+  type HairStyle,
+  type OutfitStyle,
+  type PersonDefinition,
+  type PersonMaterial,
+} from './core';
+import { PersonAvatar, type PersonAvatarProps } from './PersonAvatar';
+import { personLink, readPersonShare } from './peopleShare';
+import { copyText, downloadText } from './studio/files';
+import { useFlash, useStoredState } from './studio/hooks';
+import { PALETTE } from './studio/look';
+import { Face, FaceToggle, RadioGroup } from './studio/pickers';
+import { MenuButton, type Choice } from './studio/ui';
+import { clampPitch, dragView, wrapYaw, type ViewAngle } from './studio/view';
+import './people.css';
+
+/* What people can be made of, as the page offers it. */
+
+const SKINS = ['#fbe2d0', '#f6d5bd', '#f0c19c', '#e3a47c', '#c98a5e', '#a8714c', '#8a553a', '#6e412b', '#4f2f20'];
+const HAIR_COLORS = ['#1c1a1f', '#3a2418', '#6b4428', '#a8562c', '#e0611c', '#c98a3a', '#e3c072', '#ecebe6', '#9a9590', '#ff8a9a', '#6f9bef', '#8a5cd6'];
+const CLOTH = [...PALETTE.map((s) => s.value), '#f7f2e7', '#1f1f26'];
+const HATS: AccessoryKind[] = ['beanie', 'cap'];
+const GLASSES: AccessoryKind[] = ['glasses-round', 'glasses-square', 'sunglasses'];
+const TRADITIONAL: OutfitStyle[] = ['habesha-kemis', 'netela'];
+
+const STATES: Choice<AvatarState>[] = [
+  { value: 'idle', label: 'Idle', hint: 'Calm, blinking and looking around' },
+  { value: 'thinking', label: 'Thinking', hint: 'Looks up, a typing bubble' },
+  { value: 'working', label: 'Working', hint: 'Busy; now and then a halo of ribbons' },
+  { value: 'waiting', label: 'Waiting', hint: 'Eyes narrow, the smile flattens' },
+  { value: 'blocked', label: 'Blocked', hint: 'A frown and a red badge' },
+  { value: 'done', label: 'Done', hint: 'Beams under a halo of ribbons and sparkles' },
+];
+
+const FINISHES: Choice<PersonMaterial>[] = [
+  { value: 'flat', label: 'Flat', hint: 'Smooth clay' },
+  { value: 'fluffy', label: 'Fluffy', hint: 'Plush fur' },
+  { value: 'comic', label: 'Comic', hint: 'Cel-shaded, inked outlines' },
+];
+
+type Tab = 'people' | 'hair' | 'face' | 'outfit' | 'extras' | 'json';
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'people', label: 'People' },
+  { id: 'hair', label: 'Hair' },
+  { id: 'face', label: 'Face' },
+  { id: 'outfit', label: 'Outfit' },
+  { id: 'extras', label: 'Extras' },
+  { id: 'json', label: 'JSON' },
+];
+
+const NAMES: Partial<Record<string, string>> = {
+  'habesha-kemis': 'Habesha kemis',
+  'glasses-round': 'Round',
+  'glasses-square': 'Square',
+  sunglasses: 'Shades',
+  'side-part': 'Side part',
+  'top-knot': 'Top knot',
+  'slick-back': 'Slick back',
+};
+const nameOf = (s: string) => NAMES[s] ?? s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, ' ');
+const choices = <T extends string>(values: readonly T[]): Choice<T>[] => values.map((value) => ({ value, label: nameOf(value), hint: nameOf(value) }));
+
+/** The part of the portrait a tile shows, as a viewBox: the head for hair and hats, the eyes for glasses, the chest for clothes. */
+const CROP = { head: '14 2 72 72', face: '24 26 52 52', bust: '18 46 64 64' } as const;
+
+/** People: human avatars made of parts. */
+export function People() {
+  // A shared link (see peopleShare.ts) opens on its person, finish, state and mood.
+  const [shared] = useState(() => readPersonShare(window.location.search));
+  const [person, setPerson] = useState<PersonDefinition>(() => structuredClone(shared.definition ?? people[0]) as PersonDefinition);
+  const [state, setState] = useState<AvatarState>(shared.state ?? 'idle');
+  const [mood, setMood] = useState<AvatarMood>(shared.mood ?? 'neutral');
+  const [material, setMaterial] = useStoredState<PersonMaterial>('kinfigure:person-material', 'flat', (v) =>
+    (PERSON_MATERIALS as readonly unknown[]).includes(v) ? (v as PersonMaterial) : 'flat',
+  );
+  const [tab, setTab] = useState<Tab>('people');
+  const [copied, flashCopied] = useFlash();
+  const [problem, setProblem] = useState<string | null>(shared.problem ?? null);
+  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+
+  useEffect(() => {
+    if (shared.material) setMaterial(shared.material);
+    // Take the link once, then tidy the address so a reload doesn't undo later edits.
+    if (window.location.search) window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`);
+  }, [shared, setMaterial]);
+
+  const json = useMemo(() => `${JSON.stringify(person, null, 2)}\n`, [person]);
+  const edit: Edit = (change) =>
+    setPerson((current) => {
+      const draft = structuredClone(current) as PersonDefinition;
+      change(draft);
+      return draft;
+    });
+
+  const copy = async (text: string, fallback: string) => {
+    if (await copyText(text)) {
+      setProblem(null);
+      flashCopied();
+    } else setProblem(fallback);
+  };
+  const exportImage = () => {
+    try {
+      const svg = renderPersonSvg(person, { mood, material, size: 512, time: 0, reducedMotion: true, idPrefix: `${person.id}-` });
+      downloadText(`${person.id}.svg`, 'image/svg+xml', `<?xml version="1.0" encoding="UTF-8"?>\n${svg}`);
+      setProblem(null);
+    } catch (error) {
+      setProblem(`Couldn’t render ${person.name}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+
+  const onTabKey = (event: KeyboardEvent, index: number) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const next = TABS[(index + step + TABS.length) % TABS.length].id;
+    setTab(next);
+    tabRefs.current[next]?.focus();
+  };
+
+  return (
+    <main className="people-app">
+      <h1 className="sr-only">People</h1>
+
+      <section className="people-stage" aria-label={`${person.name} preview`}>
+        <div className="people-view">
+          <div className="stage-bar">
+            <FaceToggle mood={mood} onMood={setMood} />
+            <RadioGroup
+              label="Finish"
+              value={material}
+              options={FINISHES}
+              onChange={setMaterial}
+              className="face-segmented"
+              itemClassName="face-option"
+              iconOnly
+              render={(o) => <FinishGlyph material={o.value} />}
+            />
+          </div>
+          <TurnablePortrait definition={person} state={state} mood={mood} material={material} />
+        </div>
+        <p className="people-name">{person.name}</p>
+        <RadioGroup label="State" value={state} options={STATES} onChange={setState} className="pills pills-states" itemClassName="pill" tips />
+        <div className="actions-bar">
+          <div className="actions-row">
+            <MenuButton
+              icon="download"
+              label="Export"
+              items={[
+                { label: 'Image', hint: `SVG still, ${material}${mood === 'happy' ? ', happy' : ''}`, onSelect: exportImage },
+                { label: 'Definition', hint: 'JSON, the parts', onSelect: () => downloadText(`${person.id}.json`, 'application/json', json) },
+              ]}
+            />
+            <MenuButton
+              icon="copy"
+              label="Copy"
+              done={copied ? 'Copied' : undefined}
+              items={[
+                { label: 'JSON', hint: 'The definition', onSelect: () => void copy(json, 'Couldn’t reach the clipboard; use Export instead.') },
+                {
+                  label: 'Link',
+                  hint: 'Opens it in this finish, state and mood',
+                  onSelect: () => {
+                    const link = personLink(`${window.location.origin}${window.location.pathname}`, person, { state, mood, material });
+                    void copy(link, `Couldn’t reach the clipboard. The link: ${link}`);
+                  },
+                },
+              ]}
+            />
+          </div>
+          <span className="sr-only" role="status">{copied ? 'Copied' : ''}</span>
+          {problem ? <p className="note note-error" role="alert">{problem}</p> : null}
+        </div>
+      </section>
+
+      <section className="picker people-picker" aria-label="Person editor">
+        <div className="tabs">
+          <div role="tablist" aria-label="Editor sections" className="tablist">
+            {TABS.map((t, index) => (
+              <button
+                key={t.id}
+                ref={(el) => {
+                  tabRefs.current[t.id] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`ptab-${t.id}`}
+                aria-selected={tab === t.id}
+                aria-controls={`ptabpanel-${t.id}`}
+                tabIndex={tab === t.id ? 0 : -1}
+                className={tab === t.id ? 'tab is-on' : 'tab'}
+                onClick={() => setTab(t.id)}
+                onKeyDown={(e) => onTabKey(e, index)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="people-panel" role="tabpanel" id={`ptabpanel-${tab}`} aria-labelledby={`ptab-${tab}`}>
+          {tab === 'people' ? <CastPanel person={person} material={material} onPick={(p) => setPerson(structuredClone(p) as PersonDefinition)} /> : null}
+          {tab === 'hair' ? <HairPanel person={person} edit={edit} /> : null}
+          {tab === 'face' ? <FacePanel person={person} edit={edit} /> : null}
+          {tab === 'outfit' ? <OutfitPanel person={person} edit={edit} /> : null}
+          {tab === 'extras' ? <ExtrasPanel person={person} edit={edit} /> : null}
+          {tab === 'json' ? <JsonPanel person={person} json={json} edit={edit} onLoad={setPerson} onCopy={() => void copy(json, 'Couldn’t reach the clipboard.')} /> : null}
+        </div>
+        {tab === 'people' ? (
+          <Swatches label="Skin tone" colors={SKINS} value={person.skin} onPick={(c) => edit((d) => void (d.skin = c))} />
+        ) : tab === 'hair' ? (
+          <Swatches label="Hair color" colors={HAIR_COLORS} value={person.hair.color} onPick={(c) => edit((d) => void (d.hair.color = c))} />
+        ) : tab === 'outfit' ? (
+          <Swatches label="Outfit color" colors={CLOTH} value={person.outfit.color} onPick={(c) => edit((d) => void (d.outfit.color = c))} />
+        ) : null}
+      </section>
+    </main>
+  );
+}
+
+type Edit = (change: (draft: PersonDefinition) => void) => void;
+
+/* ------------------------------------------------------------------ panels */
+
+function TurnablePortrait(props: PersonAvatarProps) {
+  const [view, setView] = useState<ViewAngle>({ yaw: 0, pitch: 0 });
+  const [dragging, setDragging] = useState(false);
+  const portrait = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ id: number; x: number; y: number; start: ViewAngle } | null>(null);
+  const reset = () => setView({ yaw: 0, pitch: 0 });
+
+  useEffect(() => {
+    const el = portrait.current;
+    if (!el) return;
+    const wheel = (event: WheelEvent) => {
+      if (event.ctrlKey) return;
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? el.clientHeight : 1;
+      const horizontal = event.shiftKey && !event.deltaX;
+      const dx = horizontal ? event.deltaY : event.deltaX;
+      const dy = horizontal ? 0 : event.deltaY;
+      setView((start) => dragView(start, dx * unit, dy * unit));
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, []);
+
+  return (
+    <>
+      <div ref={portrait} className="people-portrait" role="group" tabIndex={0}
+        aria-label={`${props.definition.name} preview. Use arrow keys to turn and tilt. Home resets the view.`}
+        aria-describedby="people-turn-help"
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setDragging(true);
+          drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, start: view };
+        }}
+        onPointerMove={(e) => {
+          const start = drag.current;
+          if (start?.id === e.pointerId) setView(dragView(start.start, e.clientX - start.x, e.clientY - start.y));
+        }}
+        onLostPointerCapture={() => {
+          drag.current = null;
+          setDragging(false);
+        }}
+        onDoubleClick={reset}
+        onKeyDown={(e) => {
+          const step = e.shiftKey ? 0.6 : 0.2;
+          if (e.key === 'ArrowRight') setView({ ...view, yaw: wrapYaw(view.yaw + step) });
+          else if (e.key === 'ArrowLeft') setView({ ...view, yaw: wrapYaw(view.yaw - step) });
+          else if (e.key === 'ArrowUp') setView({ ...view, pitch: clampPitch(view.pitch + step) });
+          else if (e.key === 'ArrowDown') setView({ ...view, pitch: clampPitch(view.pitch - step) });
+          else if (['Home', 'End', 'Escape', '0'].includes(e.key)) reset();
+          else return;
+          e.preventDefault();
+        }}>
+        <PersonAvatar {...props} yaw={view.yaw} pitch={view.pitch} holdGaze={dragging} followPointer label="" />
+      </div>
+      <small id="people-turn-help">Drag to turn 360° or tilt up and down</small>
+    </>
+  );
+}
+
+function CastPanel({ person, material, onPick }: { person: PersonDefinition; material: PersonMaterial; onPick: (p: PersonDefinition) => void }) {
+  return (
+    <ul className="people-grid people-cast" aria-label="Cast">
+      {people.map((p) => (
+        <li key={p.id}>
+          <button type="button" className="people-tile" aria-pressed={person.id === p.id} aria-label={p.name} onClick={() => onPick(p)}>
+            <span className="people-tile-art">
+              <PersonAvatar definition={p} material={material} still label="" />
+            </span>
+            <span className="people-tile-name">{p.name}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function HairPanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
+  // Hats hide the hair: the tiles show each style bare.
+  const bare = { ...person, accessories: person.accessories?.filter((a) => !HATS.includes(a.kind)) };
+  return (
+    <>
+      <TileGrid
+        label="Hairstyle"
+        crop={CROP.head}
+        options={HAIR_STYLES}
+        value={person.hair.style}
+        variant={(style: HairStyle) => ({ ...bare, hair: { ...person.hair, style } })}
+        onPick={(style) => edit((d) => void (d.hair.style = style))}
+      />
+      <div className="people-row">
+        <span className="people-row-label">Dyed tips</span>
+        <Toggle
+          on={!!person.hair.tips}
+          label="Dyed tips"
+          onChange={(on) =>
+            edit((d) => {
+              if (on) d.hair.tips = '#3b6cf0';
+              else delete d.hair.tips;
+            })
+          }
+        />
+        {person.hair.tips ? (
+          <MiniSwatches label="Tips color" colors={[...HAIR_COLORS, '#3b6cf0', '#ff4fa3']} value={person.hair.tips} onPick={(c) => edit((d) => void (d.hair.tips = c))} />
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function FacePanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
+  const face = person.face ?? {};
+  const set = <K extends keyof NonNullable<PersonDefinition['face']>>(key: K, value: NonNullable<PersonDefinition['face']>[K] | undefined) =>
+    edit((d) => {
+      const next = { ...d.face, [key]: value };
+      if (value === undefined) delete next[key];
+      if (Object.keys(next).length) d.face = next;
+      else delete d.face;
+    });
+  const beard = face.facialHair !== undefined && face.facialHair !== 'none';
+  return (
+    <div className="people-rows">
+      <PillRow label="Mouth" options={MOUTH_STYLES} value={face.mouth ?? 'smile'} onChange={(v) => set('mouth', v === 'smile' ? undefined : v)} />
+      <PillRow label="Brows" options={BROW_STYLES} value={face.brows ?? 'soft'} onChange={(v) => set('brows', v === 'soft' ? undefined : v)} />
+      <PillRow label="Nose" options={NOSE_STYLES} value={face.nose ?? 'button'} onChange={(v) => set('nose', v === 'button' ? undefined : v)} />
+      <PillRow label="Facial hair" options={FACIAL_HAIR} value={face.facialHair ?? 'none'} onChange={(v) => set('facialHair', v === 'none' ? undefined : v)} />
+      {beard ? (
+        <div className="people-row">
+          <span className="people-row-label">Beard color</span>
+          <MiniSwatches label="Beard color" colors={HAIR_COLORS} value={face.facialHairColor ?? person.hair.color} onPick={(c) => set('facialHairColor', c)} />
+        </div>
+      ) : null}
+      <div className="people-row">
+        <span className="people-row-label">Details</span>
+        <div className="people-toggles">
+          <span className="people-switch">
+            <Toggle on={!!face.freckles} label="Freckles" onChange={(on) => set('freckles', on || undefined)} />
+            Freckles
+          </span>
+          <span className="people-switch">
+            <Toggle on={face.blush !== false} label="Blush" onChange={(on) => set('blush', on ? undefined : false)} />
+            Blush
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function OutfitPanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
+  const everyday = OUTFIT_STYLES.filter((s) => !TRADITIONAL.includes(s));
+  const variant = (style: OutfitStyle) => ({ ...person, outfit: { ...person.outfit, style } });
+  const traditional = TRADITIONAL.includes(person.outfit.style);
+  const pick = (style: OutfitStyle) =>
+    edit((d) => {
+      // Traditional cotton is white: switching to it from a coloured top starts from cream.
+      if (TRADITIONAL.includes(style) && !TRADITIONAL.includes(d.outfit.style)) d.outfit.color = '#f7f2e7';
+      d.outfit.style = style;
+    });
+  return (
+    <>
+      <h3 className="people-subhead">Everyday</h3>
+      <TileGrid label="Everyday" crop={CROP.bust} options={everyday} value={person.outfit.style} variant={variant} onPick={pick} />
+      <h3 className="people-subhead">Ethiopian traditional</h3>
+      <TileGrid label="Ethiopian traditional" crop={CROP.bust} options={TRADITIONAL} value={person.outfit.style} variant={variant} onPick={pick} />
+      <div className="people-row">
+        <span className="people-row-label">{traditional ? 'Tibeb' : 'Accent'}</span>
+        <MiniSwatches
+          label={traditional ? 'Tibeb color' : 'Accent color'}
+          colors={['#f6f3ec', '#2f8f5a', '#c8312f', '#6a3fb0', '#1f7cf2', '#e2b13c', '#1f1f26', '#ec4899']}
+          value={person.outfit.accent ?? (traditional ? '#2f8f5a' : '#f6f3ec')}
+          onPick={(c) => edit((d) => void (d.outfit.accent = c))}
+        />
+      </div>
+    </>
+  );
+}
+
+function ExtrasPanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
+  const has = (kind: AccessoryKind) => person.accessories?.some((a) => a.kind === kind) ?? false;
+  const without = (group: AccessoryKind[]) => (person.accessories ?? []).filter((a) => !group.includes(a.kind));
+  const wear = (group: AccessoryKind[], kind: AccessoryKind | 'none') =>
+    edit((d) => {
+      const rest = (d.accessories ?? []).filter((a) => !group.includes(a.kind));
+      d.accessories = kind === 'none' ? rest : [...rest, { kind }];
+      if (!d.accessories.length) delete d.accessories;
+    });
+  const recolor = (group: AccessoryKind[], color: string) =>
+    edit((d) => {
+      d.accessories = (d.accessories ?? []).map((a) => (group.includes(a.kind) ? { ...a, color } : a));
+    });
+  const hat = HATS.find(has) ?? 'none';
+  const glasses = GLASSES.find(has) ?? 'none';
+  const colorOf = (kind: string) => person.accessories?.find((a) => a.kind === kind)?.color;
+  return (
+    <>
+      <h3 className="people-subhead">Hat</h3>
+      <TileGrid
+        label="Hat"
+        crop={CROP.head}
+        options={['none', ...HATS]}
+        value={hat}
+        variant={(kind) => ({ ...person, accessories: kind === 'none' ? without(HATS) : [...without(HATS), { kind: kind as AccessoryKind }] })}
+        onPick={(kind) => wear(HATS, kind as AccessoryKind | 'none')}
+      />
+      {hat !== 'none' ? (
+        <div className="people-row">
+          <span className="people-row-label">Hat color</span>
+          <MiniSwatches label="Hat color" colors={CLOTH} value={colorOf(hat) ?? (hat === 'cap' ? '#2f6fde' : '#e0504a')} onPick={(c) => recolor(HATS, c)} />
+        </div>
+      ) : null}
+      <h3 className="people-subhead">Glasses</h3>
+      <TileGrid
+        label="Glasses"
+        crop={CROP.face}
+        options={['none', ...GLASSES]}
+        value={glasses}
+        variant={(kind) => ({ ...person, accessories: kind === 'none' ? without(GLASSES) : [...without(GLASSES), { kind: kind as AccessoryKind }] })}
+        onPick={(kind) => wear(GLASSES, kind as AccessoryKind | 'none')}
+      />
+      <h3 className="people-subhead">Also</h3>
+      <div className="people-toggles">
+        {(['headphones', 'earrings'] as const).map((kind) => (
+          <span key={kind} className="people-switch">
+            <Toggle on={has(kind)} label={nameOf(kind)} onChange={(on) => wear([kind], on ? kind : 'none')} />
+            {nameOf(kind)}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function JsonPanel({ person, json, edit, onLoad, onCopy }: { person: PersonDefinition; json: string; edit: Edit; onLoad: (p: PersonDefinition) => void; onCopy: () => void }) {
+  const [text, setText] = useState('');
+  const [errors, setErrors] = useState<string[] | null>(null);
+  const load = () => {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      setErrors(['That isn’t JSON.']);
+      return;
+    }
+    const result = validatePerson(raw);
+    if (!result.ok) {
+      setErrors(result.errors);
+      return;
+    }
+    setErrors(null);
+    setText('');
+    onLoad(result.value);
+  };
+  return (
+    <div className="people-json">
+      <label className="people-field">
+        <span>Name</span>
+        <input
+          value={person.name}
+          maxLength={48}
+          onChange={(e) =>
+            edit((d) => {
+              d.name = e.target.value || 'Person';
+              d.id = slug(d.name);
+            })
+          }
+        />
+      </label>
+      <div className="people-code">
+        <pre>
+          <code>{json}</code>
+        </pre>
+        <button type="button" className="btn btn-sm" onClick={onCopy}>
+          Copy
+        </button>
+      </div>
+      <label className="people-field people-field-stack">
+        <span>Import a person</span>
+        <textarea rows={4} value={text} placeholder='{ "version": 1, "kind": "person", … }' onChange={(e) => setText(e.target.value)} />
+      </label>
+      <div>
+        <button type="button" className="btn btn-sm" onClick={load} disabled={!text.trim()}>
+          Load
+        </button>
+      </div>
+      {errors ? (
+        <ul className="people-errors" role="alert">
+          {errors.map((e) => (
+            <li key={e}>{e}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ pieces */
+
+/** Choices shown as small portraits of the person wearing each one, cropped to the part that changes. */
+function TileGrid<T extends string>({ label, crop, options, value, variant, onPick }: { label: string; crop: string; options: readonly T[]; value: T; variant: (option: T) => PersonDefinition; onPick: (option: T) => void }) {
+  return (
+    <ul className="people-grid" aria-label={label}>
+      {options.map((option) => {
+        const svg = renderPersonSvg(variant(option), { reducedMotion: true, idPrefix: `t-${label.replace(/\W/g, '')}-${option}-` }).replace('viewBox="0 0 100 100"', `viewBox="${crop}"`);
+        return (
+          <li key={option}>
+            <button type="button" className="people-tile" aria-pressed={value === option} onClick={() => onPick(option)}>
+              <span className="people-tile-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
+              <span className="people-tile-name">{option === 'none' ? 'None' : nameOf(option)}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function PillRow<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T; onChange: (value: T) => void }) {
+  return (
+    <div className="people-row">
+      <span className="people-row-label">{label}</span>
+      <RadioGroup label={label} value={value} options={choices(options)} onChange={onChange} className="pills people-pills" itemClassName="pill" />
+    </div>
+  );
+}
+
+function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className={on ? 'people-toggle is-on' : 'people-toggle'} onClick={() => onChange(!on)}>
+      <span />
+    </button>
+  );
+}
+
+/** The editor's color bar: presets, then any color from the system picker. */
+function Swatches({ label, colors, value, onPick }: { label: string; colors: string[]; value: string; onPick: (color: string) => void }) {
+  const current = value.toLowerCase();
+  const custom = !colors.includes(current);
+  return (
+    <div className="swatches" role="group" aria-label={label}>
+      {colors.map((c) => (
+        <button key={c} type="button" className="swatch" style={{ '--swatch': c } as CSSProperties} aria-label={`${label} ${c}`} aria-pressed={current === c} onClick={() => onPick(c)} />
+      ))}
+      <label className={custom ? 'swatch swatch-custom is-on' : 'swatch swatch-custom'} style={custom ? ({ '--swatch': value } as CSSProperties) : undefined} data-tip={custom ? `Custom ${value}` : 'Custom color'}>
+        <input type="color" aria-label={`Custom ${label.toLowerCase()}`} value={fullHex(value)} onChange={(e) => onPick(e.target.value)} />
+      </label>
+    </div>
+  );
+}
+
+function MiniSwatches(props: { label: string; colors: string[]; value: string; onPick: (color: string) => void }) {
+  return (
+    <div className="people-mini">
+      <Swatches {...props} />
+    </div>
+  );
+}
+
+/** The editor's finish glyphs, and a comic one: a face in a bold ink outline, half in hard shadow. */
+function FinishGlyph({ material }: { material: PersonMaterial }): ReactNode {
+  if (material !== 'comic') return <Face material={material} />;
+  return (
+    <svg className="face-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" strokeWidth="2.4" />
+      <path d="M12 4.8a7.2 7.2 0 0 1 7.2 7.2H12Z" fill="currentColor" opacity=".45" />
+      <rect x="9" y="10.2" width="1.9" height="3.2" rx=".95" fill="currentColor" />
+      <rect x="13.1" y="10.2" width="1.9" height="3.2" rx=".95" fill="currentColor" />
+    </svg>
+  );
+}
+
+function fullHex(c: string): string {
+  return /^#[0-9a-f]{3}$/i.test(c) ? `#${c[1]}${c[1]}${c[2]}${c[2]}${c[3]}${c[3]}` : c;
+}
+
+function slug(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'person';
+}
