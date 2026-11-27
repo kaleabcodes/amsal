@@ -79,7 +79,7 @@ export interface MenuItem {
  * A button that opens a short menu of choices. Arrow keys move between them; choosing one closes
  * the menu. `done` swaps the button's icon and label for a moment (e.g. "Copied").
  */
-export function MenuButton({ icon, label, items, done, placement = "top" }: { icon: IconName; label: string; items: MenuItem[]; done?: string; placement?: "top" | "bottom" }) {
+export function MenuButton({ icon, label, items, done, placement = "top", primary }: { icon: IconName; label: string; items: MenuItem[]; done?: string; placement?: "top" | "bottom"; primary?: boolean }) {
   const { open, setOpen, root, trigger } = usePopover();
   const list = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -99,7 +99,7 @@ export function MenuButton({ icon, label, items, done, placement = "top" }: { ic
       <button
         ref={trigger}
         type="button"
-        className="btn btn-sm"
+        className={primary ? "btn btn-sm btn-primary" : "btn btn-sm"}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? id : undefined}

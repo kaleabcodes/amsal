@@ -17,6 +17,8 @@ export interface Look {
   state: AvatarState;
   mood: AvatarMood;
   material: PersonMaterial;
+  /** Eyes follow the pointer. Default true. */
+  follow?: boolean;
 }
 
 /** The definition as an indented object literal, continuing at `indent`. */
@@ -53,7 +55,7 @@ export function snippet(target: SnippetTarget, person: PersonDefinition, look: L
           `import type { PersonDefinition } from 'amsal';\n\n` +
           `const ${name}: PersonDefinition = ${literal(person)};\n\n` +
           `export function ${name.charAt(0).toUpperCase() + name.slice(1)}Avatar() {\n` +
-          `  return <PersonAvatar definition={${name}}${props(look, false)} followPointer size={160} />;\n` +
+          `  return <PersonAvatar definition={${name}}${props(look, false)}${look.follow === false ? '' : ' followPointer'} size={160} />;\n` +
           `}\n`,
       };
     case 'next':
@@ -66,7 +68,7 @@ export function snippet(target: SnippetTarget, person: PersonDefinition, look: L
           `import type { PersonDefinition } from 'amsal';\n\n` +
           `const ${name}: PersonDefinition = ${literal(person)};\n\n` +
           `export function ${name.charAt(0).toUpperCase() + name.slice(1)}Avatar() {\n` +
-          `  return <PersonAvatar definition={${name}}${props(look, false)} followPointer size={160} />;\n` +
+          `  return <PersonAvatar definition={${name}}${props(look, false)}${look.follow === false ? '' : ' followPointer'} size={160} />;\n` +
           `}\n`,
         note: 'Use it from any page, server components included. The server sends a still picture and it starts moving once the page loads.',
       };
@@ -95,7 +97,7 @@ export function snippet(target: SnippetTarget, person: PersonDefinition, look: L
         file: 'index.html',
         code:
           `<script type="module" src="https://unpkg.com/amsal/lib/element.js"></script>\n\n` +
-          `<amsal-person${extra} follow-pointer style="width: 160px"\n` +
+          `<amsal-person${extra}${look.follow === false ? '' : ' follow-pointer'} style="width: 160px"\n` +
           `  person='${attr(JSON.stringify(person))}'></amsal-person>\n`,
         note: 'Works in any page, WordPress and Vue, Svelte or Angular templates too. Or keep the JSON in a file and use src="/avatars/' + person.id + '.json".',
       };

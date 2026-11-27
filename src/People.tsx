@@ -21,6 +21,7 @@ import {
   type PersonDefinition,
   type PersonMaterial,
 } from './core';
+import { AVATAR_MOODS } from './core/types';
 import { people } from './examples';
 import { PersonAvatar } from './PersonAvatar';
 import { personLink, readPersonShare } from './peopleShare';
@@ -29,10 +30,10 @@ import { clipSeconds, exportGif, exportLottie, exportVideo, videoFormat } from '
 import { useFlash, useStoredState } from './studio/hooks';
 import { CLOTH, HAIR_COLORS, SKINS } from './studio/look';
 import { assignedAvatar } from './avatarAssignments';
-import { Face, EmotionPicker, RadioGroup } from './studio/pickers';
+import { Face, RadioGroup } from './studio/pickers';
 import { MenuButton, type Choice } from './studio/ui';
 import { snippet, type Look, type SnippetTarget } from './studio/snippets';
-import './people.css';
+import './studio.css';
 
 /* What people can be made of, as the page offers it. */
 
@@ -54,6 +55,24 @@ const STATES: Choice<AvatarState>[] = [
   { value: 'stretching', label: 'Stretching', hint: 'Reaches up and leans from side to side' },
   { value: 'sleeping', label: 'Sleeping', hint: 'Closes their eyes and breathes slowly' },
 ];
+
+/** A small line icon for each state, drawn on a 24-unit grid. */
+const STATE_ICONS: Record<AvatarState, string> = {
+  idle: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16ZM9 13.5c.8 1 1.8 1.5 3 1.5s2.2-.5 3-1.5M9.5 10h.01M14.5 10h.01',
+  thinking: 'M5 5.5h14v10h-8l-4.5 3.5v-3.5H5ZM9 10.5h.01M12 10.5h.01M15 10.5h.01',
+  working: 'M5 6h14v9.5H5ZM3 19h18',
+  waiting: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16ZM12 8v4.2l2.8 1.8',
+  blocked: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16ZM6.4 6.4l11.2 11.2',
+  done: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16ZM8.5 12.3l2.4 2.4 4.6-4.9',
+  listening: 'M5 15v-3a7 7 0 0 1 14 0v3M5 14.5h2.8v5H5ZM16.2 14.5H19v5h-2.8Z',
+  reading: 'M4 6.5c3-1.2 6-1 8 1 2-2 5-2.2 8-1v11.5c-3-1.2-6-1-8 1-2-2-5-2.2-8-1ZM12 7.5V19',
+  speaking: 'M12 3.5a3 3 0 0 1 3 3V11a3 3 0 0 1-6 0V6.5a3 3 0 0 1 3-3ZM6 11a6 6 0 0 0 12 0M12 17v3.5',
+  surprised: 'M12 4.5v9.5M12 18.8h.01',
+  stretching: 'M12 7.5a2 2 0 1 0 0-4a2 2 0 1 0 0 4ZM5 5l4.5 5h5L19 5M10 10v10M14 10v10',
+  sleeping: 'M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10ZM15 4h3.5l-3.5 4h3.5',
+};
+
+const MOODS: Choice<AvatarMood>[] = AVATAR_MOODS.map((value) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1), hint: value }));
 
 const FINISHES: Choice<PersonMaterial>[] = [
   { value: 'flat', label: 'Flat', hint: 'Smooth clay' },
@@ -88,7 +107,7 @@ const choices = <T extends string>(values: readonly T[]): Choice<T>[] => values.
 const CROP = { head: '14 2 72 72', face: '24 26 52 52', bust: '18 46 64 64' } as const;
 
 /** People: human avatars made of parts. */
-export function People() {
+export function People({ brand }: { brand?: ReactNode }) {
   // A shared link (see peopleShare.ts) opens on its person, finish, state and mood.
   const [shared] = useState(() => readPersonShare(window.location.search));
   const [person, setPerson] = useState<PersonDefinition>(() => structuredClone(shared.definition ?? people[0]) as PersonDefinition);
@@ -99,6 +118,8 @@ export function People() {
     (PERSON_MATERIALS as readonly unknown[]).includes(v) ? (v as PersonMaterial) : 'flat',
   );
   const [tab, setTab] = useState<Tab>('people');
+  const [follow, setFollow] = useStoredState<boolean>('amsal:follow-pointer', true, (v) => (typeof v === 'boolean' ? v : undefined));
+  const [theme, setTheme] = useStoredState<'light' | 'dark'>('amsal:studio-theme', 'light', (v) => (v === 'dark' || v === 'light' ? v : undefined));
   const [copied, flashCopied] = useFlash();
   const [problem, setProblem] = useState<string | null>(shared.problem ?? null);
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
@@ -186,19 +207,60 @@ export function People() {
     tabRefs.current[next]?.focus();
   };
 
-  return (
-    <main className="people-app">
-      <h1 className="sr-only">People</h1>
+  const exportItems = [
+    { label: 'Image', hint: `SVG still, ${material}${mood !== 'neutral' ? ', ' + mood : ''}`, onSelect: exportImage },
+    { label: 'GIF', hint: 'Animated, for email, chat and READMEs', onSelect: () => void exportClip('gif') },
+    ...(video ? [{ label: 'Video', hint: `Animated ${video.extension.toUpperCase()}, for social and slides`, onSelect: () => void exportClip('video') }] : []),
+    { label: 'Lottie', hint: 'Animated, for Flutter, iOS and Android apps', onSelect: () => void exportClip('lottie') },
+    { label: 'Definition', hint: 'JSON, the parts', onSelect: () => downloadText(`${person.id}.json`, 'application/json', json) },
+    { label: 'TypeScript', hint: 'Typed, for amsal', onSelect: () => downloadText(`${person.id}.ts`, 'text/typescript', typescript) },
+  ];
+  const copyItems = [
+    { label: 'JSON', hint: 'The definition', onSelect: () => void copy(json, 'Couldn’t reach the clipboard; use Export instead.') },
+    {
+      label: 'Link',
+      hint: 'Opens it in this finish, state and mood',
+      onSelect: () => {
+        const link = personLink(`${window.location.origin}${window.location.pathname}`, person, { state, mood, material });
+        void copy(link, `Couldn’t reach the clipboard. The link: ${link}`);
+      },
+    },
+  ];
 
-      <section className="people-stage" aria-label={`${person.name} preview`}>
-        <label className="people-field people-generator">
-          <span>Generate an avatar from your name</span>
-          <input type="text" autoComplete="given-name" placeholder="Enter your name" maxLength={48}
+  return (
+    <div className="studio" data-theme={theme}>
+      <header className="studio-top">
+        <div className="studio-top-left">
+          {brand}
+          <span className="studio-crumb" aria-hidden="true">/</span>
+          <span className="studio-title">Studio</span>
+        </div>
+        <label className="studio-generator">
+          <span className="sr-only">Generate an avatar from your name</span>
+          <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 13.9 10 20.5 12l-6.6 2L12 20.5 10.1 14 3.5 12l6.6-2Z" /></svg>
+          <input type="text" autoComplete="given-name" placeholder="Type a name to generate a person…" maxLength={48}
             value={nameInput} onChange={(event) => setNameInput(event.currentTarget.value)} />
         </label>
-        <div className="people-view">
-          <div className="stage-bar">
-            <EmotionPicker mood={mood} onMood={setMood} />
+        <div className="studio-top-right">
+          <MenuButton icon="copy" label="Copy" placement="bottom" done={copied ? 'Copied' : undefined} items={copyItems} />
+          <MenuButton icon="download" label="Export" placement="bottom" primary items={exportItems} />
+        </div>
+      </header>
+
+      <main className="people-app">
+        <h1 className="sr-only">Amsal Studio</h1>
+
+        <aside className="studio-tools" aria-label="Look">
+          <div className="tool-card tool-theme" role="group" aria-label="Theme">
+            <button type="button" aria-pressed={theme === 'dark'} aria-label="Dark theme" className={theme === 'dark' ? 'is-on' : ''} onClick={() => setTheme('dark')}>
+              <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
+            </button>
+            <button type="button" aria-pressed={theme === 'light'} aria-label="Light theme" className={theme === 'light' ? 'is-on' : ''} onClick={() => setTheme('light')}>
+              <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" /></svg>
+            </button>
+          </div>
+          <div className="tool-card">
+            <p className="tool-label">Finish</p>
             <RadioGroup
               label="Finish"
               value={material}
@@ -206,95 +268,100 @@ export function People() {
               onChange={setMaterial}
               className="face-segmented"
               itemClassName="face-option"
-              iconOnly
-              render={(o) => <FinishGlyph material={o.value} />}
+              tips
+              render={(o) => (
+                <>
+                  <FinishGlyph material={o.value} />
+                  <span>{o.label}</span>
+                </>
+              )}
             />
           </div>
+          <div className="tool-card tool-follow">
+            <label className="people-switch">
+              <Toggle on={follow} label="Eyes follow the cursor" onChange={setFollow} />
+              Follow cursor
+            </label>
+          </div>
+          <div className="tool-card">
+            <p className="tool-label">Emotion</p>
+            <RadioGroup label="Emotion" value={mood} options={MOODS} onChange={setMood} className="mood-grid" itemClassName="mood-chip" />
+          </div>
+        </aside>
+
+        <section className="people-stage" aria-label={`${person.name} preview`}>
           <div className="people-portrait">
-            <PersonAvatar definition={person} state={state} mood={mood} material={material} followPointer label={person.name} />
+            <PersonAvatar definition={person} state={state} mood={mood} material={material} followPointer={follow} label={person.name} />
           </div>
-        </div>
-        <p className="people-name">{person.name}</p>
-        <RadioGroup label="State" value={state} options={STATES} onChange={setState} className="pills pills-states" itemClassName="pill" tips />
-        <div className="actions-bar">
-          <div className="actions-row">
-            <MenuButton
-              icon="download"
-              label="Export"
-              items={[
-                { label: 'Image', hint: `SVG still, ${material}${mood !== 'neutral' ? ', ' + mood : ''}`, onSelect: exportImage },
-                { label: 'GIF', hint: 'Animated, for email, chat and READMEs', onSelect: () => void exportClip('gif') },
-                ...(video ? [{ label: 'Video', hint: `Animated ${video.extension.toUpperCase()}, for social and slides`, onSelect: () => void exportClip('video') }] : []),
-                { label: 'Lottie', hint: 'Animated, for Flutter, iOS and Android apps', onSelect: () => void exportClip('lottie') },
-                { label: 'Definition', hint: 'JSON, the parts', onSelect: () => downloadText(`${person.id}.json`, 'application/json', json) },
-                { label: 'TypeScript', hint: 'Typed, for amsal', onSelect: () => downloadText(`${person.id}.ts`, 'text/typescript', typescript) },
-              ]}
-            />
-            <MenuButton
-              icon="copy"
-              label="Copy"
-              done={copied ? 'Copied' : undefined}
-              items={[
-                { label: 'JSON', hint: 'The definition', onSelect: () => void copy(json, 'Couldn’t reach the clipboard; use Export instead.') },
-                {
-                  label: 'Link',
-                  hint: 'Opens it in this finish, state and mood',
-                  onSelect: () => {
-                    const link = personLink(`${window.location.origin}${window.location.pathname}`, person, { state, mood, material });
-                    void copy(link, `Couldn’t reach the clipboard. The link: ${link}`);
-                  },
-                },
-              ]}
+          <p className="people-name">
+            {person.name}
+            <small>{STATES.find((s) => s.value === state)?.hint}</small>
+          </p>
+          <div className="state-dock">
+            <RadioGroup
+              label="State"
+              value={state}
+              options={STATES}
+              onChange={setState}
+              className="state-grid"
+              itemClassName="state-tile"
+              tips
+              render={(o) => (
+                <>
+                  <svg className="state-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={STATE_ICONS[o.value]} /></svg>
+                  <span>{o.label}</span>
+                </>
+              )}
             />
           </div>
           <span className="sr-only" role="status">{copied ? 'Copied' : exporting ?? ''}</span>
-          {exporting ? <p className="note" aria-hidden="true">{exporting}</p> : null}
+          {exporting ? <p className="note note-busy" aria-hidden="true">{exporting}</p> : null}
           {problem ? <p className="note note-error" role="alert">{problem}</p> : null}
-        </div>
-      </section>
+        </section>
 
-      <section className="picker people-picker" aria-label="Person editor">
-        <div className="tabs">
-          <div role="tablist" aria-label="Editor sections" className="tablist">
-            {TABS.map((t, index) => (
-              <button
-                key={t.id}
-                ref={(el) => {
-                  tabRefs.current[t.id] = el;
-                }}
-                type="button"
-                role="tab"
-                id={`ptab-${t.id}`}
-                aria-selected={tab === t.id}
-                aria-controls={`ptabpanel-${t.id}`}
-                tabIndex={tab === t.id ? 0 : -1}
-                className={tab === t.id ? 'tab is-on' : 'tab'}
-                onClick={() => setTab(t.id)}
-                onKeyDown={(e) => onTabKey(e, index)}
-              >
-                {t.label}
-              </button>
-            ))}
+        <section className="picker people-picker" aria-label="Person editor">
+          <div className="tabs">
+            <div role="tablist" aria-label="Editor sections" className="tablist">
+              {TABS.map((t, index) => (
+                <button
+                  key={t.id}
+                  ref={(el) => {
+                    tabRefs.current[t.id] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`ptab-${t.id}`}
+                  aria-selected={tab === t.id}
+                  aria-controls={`ptabpanel-${t.id}`}
+                  tabIndex={tab === t.id ? 0 : -1}
+                  className={tab === t.id ? 'tab is-on' : 'tab'}
+                  onClick={() => setTab(t.id)}
+                  onKeyDown={(e) => onTabKey(e, index)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-        <div className="people-panel" role="tabpanel" id={`ptabpanel-${tab}`} aria-labelledby={`ptab-${tab}`}>
-          {tab === 'people' ? <CastPanel person={person} material={material} onPick={(p) => selectPerson(structuredClone(p) as PersonDefinition)} /> : null}
-          {tab === 'hair' ? <HairPanel person={person} edit={edit} /> : null}
-          {tab === 'face' ? <FacePanel person={person} edit={edit} /> : null}
-          {tab === 'outfit' ? <OutfitPanel person={person} edit={edit} /> : null}
-          {tab === 'extras' ? <ExtrasPanel person={person} edit={edit} /> : null}
-          {tab === 'code' ? <CodePanel person={person} look={{ state, mood, material }} onCopy={(text) => void copy(text, 'Couldn’t reach the clipboard; select the code and copy it.')} /> : null}
-          {tab === 'json' ? <JsonPanel person={person} json={json} edit={(change) => { setNameInput(''); edit(change); }} onLoad={selectPerson} onCopy={() => void copy(json, 'Couldn’t reach the clipboard.')} /> : null}
-        </div>
-        {tab === 'people' ? (
-          <Swatches label="Skin tone" colors={SKINS} value={person.skin} onPick={(c) => edit((d) => void (d.skin = c))} />
-        ) : tab === 'hair' ? (
-          <Swatches label="Hair color" colors={HAIR_COLORS} value={person.hair.color} onPick={(c) => edit((d) => void (d.hair.color = c))} />
-        ) : tab === 'outfit' ? (
-          <Swatches label="Outfit color" colors={CLOTH} value={person.outfit.color} onPick={(c) => edit((d) => void (d.outfit.color = c))} />
-        ) : null}
-      </section>
-    </main>
+          <div className="people-panel" role="tabpanel" id={`ptabpanel-${tab}`} aria-labelledby={`ptab-${tab}`}>
+            {tab === 'people' ? <CastPanel person={person} material={material} onPick={(p) => selectPerson(structuredClone(p) as PersonDefinition)} /> : null}
+            {tab === 'hair' ? <HairPanel person={person} edit={edit} /> : null}
+            {tab === 'face' ? <FacePanel person={person} edit={edit} /> : null}
+            {tab === 'outfit' ? <OutfitPanel person={person} edit={edit} /> : null}
+            {tab === 'extras' ? <ExtrasPanel person={person} edit={edit} /> : null}
+            {tab === 'code' ? <CodePanel person={person} look={{ state, mood, material, follow }} onCopy={(text) => void copy(text, 'Couldn’t reach the clipboard; select the code and copy it.')} /> : null}
+            {tab === 'json' ? <JsonPanel person={person} json={json} edit={(change) => { setNameInput(''); edit(change); }} onLoad={selectPerson} onCopy={() => void copy(json, 'Couldn’t reach the clipboard.')} /> : null}
+          </div>
+          {tab === 'people' ? (
+            <Swatches label="Skin tone" colors={SKINS} value={person.skin} onPick={(c) => edit((d) => void (d.skin = c))} />
+          ) : tab === 'hair' ? (
+            <Swatches label="Hair color" colors={HAIR_COLORS} value={person.hair.color} onPick={(c) => edit((d) => void (d.hair.color = c))} />
+          ) : tab === 'outfit' ? (
+            <Swatches label="Outfit color" colors={CLOTH} value={person.outfit.color} onPick={(c) => edit((d) => void (d.outfit.color = c))} />
+          ) : null}
+        </section>
+      </main>
+    </div>
   );
 }
 
