@@ -1,5 +1,6 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
-import { mountPerson, type MountedPerson, type PersonOptions } from './core/dom/person';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { mountPerson, type MountedPerson, type PersonOptions } from './core/dom/person.ts';
+import { renderPersonSvg } from './core/person/render.ts';
 
 export interface PersonAvatarProps extends PersonOptions {
   size?: number | string;
@@ -7,12 +8,36 @@ export interface PersonAvatarProps extends PersonOptions {
   style?: CSSProperties;
 }
 
-/** The site's React wrapper around mountPerson. */
+/**
+ * A live person for React and Next.js, the React wrapper around mountPerson.
+ *
+ * The first render (on the server too) draws the person as a still SVG, so the
+ * page shows them before any JavaScript runs; once mounted, mountPerson takes
+ * over and animates them. The still is drawn once, from the first props: later
+ * changes go to the live avatar, so React never rewrites the SVG under it.
+ */
 export function PersonAvatar({ size, className, style, ...options }: PersonAvatarProps) {
   const host = useRef<HTMLDivElement>(null);
   const person = useRef<MountedPerson | null>(null);
   const latest = useRef(options);
   latest.current = options;
+
+  const [still] = useState(() => {
+    try {
+      return renderPersonSvg(options.definition, {
+        state: typeof options.state === 'object' ? undefined : options.state,
+        mood: options.mood,
+        material: options.material,
+        yaw: options.yaw,
+        pitch: options.pitch,
+        gaze: options.lookAt ?? undefined,
+        time: 0,
+        reducedMotion: true,
+      });
+    } catch {
+      return '';
+    }
+  });
 
   useEffect(() => {
     if (!host.current) return;
@@ -24,10 +49,23 @@ export function PersonAvatar({ size, className, style, ...options }: PersonAvata
     };
   }, []);
 
-  const { definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, still, label, material } = options;
+  const { definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, still: holdStill, label, material } = options;
   useEffect(() => {
     person.current?.update(latest.current);
-  }, [definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, still, label, material]);
+  }, [definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, holdStill, label, material]);
 
-  return <div ref={host} className={className} style={{ aspectRatio: '1 / 1', width: size, ...style }} />;
+  // The same accessible name mountPerson gives the host, so server and client markup agree.
+  const decorative = label === '';
+  return (
+    <div
+      ref={host}
+      className={className}
+      style={{ aspectRatio: '1 / 1', width: size, position: 'relative', ...style }}
+      role={decorative ? undefined : 'img'}
+      aria-label={decorative ? undefined : (label ?? definition?.name ?? 'Avatar')}
+      aria-hidden={decorative ? true : undefined}
+      dangerouslySetInnerHTML={{ __html: still }}
+      suppressHydrationWarning
+    />
+  );
 }

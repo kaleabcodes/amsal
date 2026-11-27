@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rewriteRelativeImportExtensions": true,
+    "declarationDir": "lib/types",
+    "rootDir": "src",
+    "types": []
+  },
+  "include": [
+    "src/core",
+    "src/native",
+    "src/dom.ts",
+    "src/react.ts",
+    "src/PersonAvatar.tsx"
+  ]
+}

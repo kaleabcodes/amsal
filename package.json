@@ -1,31 +1,75 @@
 {
   "name": "amsal",
   "version": "0.1.0",
-  "private": true,
+  "description": "Animated, customizable human avatars for the web, React, Next.js and React Native.",
   "type": "module",
   "license": "MIT",
   "packageManager": "pnpm@12.16.1",
+  "sideEffects": false,
+  "files": [
+    "lib",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
+  "main": "./lib/index.js",
+  "module": "./lib/index.js",
+  "types": "./lib/types/core/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/core/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./dom": {
+      "types": "./lib/types/dom.d.ts",
+      "default": "./lib/dom.js"
+    },
+    "./react": {
+      "types": "./lib/types/react.d.ts",
+      "default": "./lib/react.js"
+    },
+    "./package.json": "./package.json"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:lib": "vite build -c vite.lib.config.ts && tsc -p tsconfig.lib.json && node scripts/fix-types.mjs",
+    "prepack": "pnpm build:lib"
   },
-  "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "@fontsource-variable/geist": "^5.3.0",
-    "@fontsource/geist-mono": "^5.3.0"
+  "peerDependencies": {
+    "react": ">=18",
+    "react-native": ">=0.72",
+    "react-native-svg": ">=15"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    },
+    "react-native-svg": {
+      "optional": true
+    }
   },
   "devDependencies": {
-    "typescript": "^7.0.2",
-    "vite": "^8.3.5",
-    "vitest": "^5.0.5",
-    "jsdom": "^30.1.3",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource/geist-mono": "^5.3.0",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2"
+    "@vitejs/plugin-react": "^6.1.2",
+    "gifenc": "^1.0.3",
+    "jsdom": "^30.1.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-native": "^0.88.1",
+    "react-native-svg": "^15.16.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5",
+    "vitest": "^5.0.5"
   }
 }
