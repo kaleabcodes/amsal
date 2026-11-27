@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "person",
+  "id": "kai",
+  "name": "Kai",
+  "skin": "#e8b48f",
+  "hair": { "style": "spiky", "color": "#ff8a7a", "tips": "#3b6cf0" },
+  "face": { "brows": "soft", "nose": "button", "mouth": "smile", "blush": true },
+  "outfit": { "style": "jacket", "color": "#2f5fd0", "accent": "#f4efe6" },
+  "accessories": [{ "kind": "headphones", "color": "#3a3f4b" }]
+}

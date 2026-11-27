@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Amsal",
+    "slug": "amsal-example",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": { "supportsTablet": true },
+    "android": { "edgeToEdgeEnabled": true }
+  }
+}
