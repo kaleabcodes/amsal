@@ -4,3 +4,6 @@ dist/
 *.tsbuildinfo
 *.local
 lib/
+.vercel
+.env*
+!.env.example
