@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Reads the pnpm version from packageManager in package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Build the editor
+        run: pnpm build
+      - name: Build the package
+        run: pnpm build:lib
+      - name: Check the package contents
+        run: |
+          pnpm pack --pack-destination "$RUNNER_TEMP"
+          tar -tzf "$RUNNER_TEMP"/amsal-*.tgz | tee "$RUNNER_TEMP/files.txt"
+          for f in index.js dom.js react.js native.js examples.js element.js types/core/index.d.ts types/native/index.d.ts; do
+            grep -q "package/lib/$f" "$RUNNER_TEMP/files.txt" || { echo "missing lib/$f"; exit 1; }
+          done
+          head -c 13 lib/react.js | grep -q "use client" || { echo "lib/react.js lost its 'use client'"; exit 1; }
