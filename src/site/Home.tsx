@@ -128,7 +128,7 @@ function Hero() {
           </li>
           <li>
             <span className="hero-point-icon"><Glyph name="bolt" /></span>
-            <strong>12 states, 8 moods</strong>
+            <strong>12 states, 14 moods</strong>
             <small>Thinking, speaking, done and more.</small>
           </li>
           <li>

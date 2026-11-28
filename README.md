@@ -1,57 +1,325 @@
-# Amsal
+<div align="center">
 
-A standalone React editor for customizable human avatars. Choose from 48 people, edit their appearance, choose an expression, and export SVG, an animated GIF, video or Lottie, JSON, or ready-to-paste code.
+<a href="https://amsal.kaleabcodes.dev">
+  <img src="https://amsal.kaleabcodes.dev/readme/banner.jpg" alt="Amsal: animated, customizable avatars for React, Next.js, React Native and the web" width="100%" />
+</a>
 
-## Run locally
+<h3>Faces that feel alive.</h3>
 
-Use Node.js 24 and pnpm 12.
+<p>Animated, customizable people that blink, follow the cursor, think, talk and react.<br />48 ready-made avatars, 12 states, 14 moods, and an AI-ready voice. Pure SVG, zero dependencies.</p>
+
+<p>
+  <a href="https://www.npmjs.com/package/amsal-avatars"><img src="https://img.shields.io/npm/v/amsal-avatars?style=flat-square&color=d4ff3a&labelColor=0a0a0b&label=npm" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/amsal-avatars"><img src="https://img.shields.io/npm/dm/amsal-avatars?style=flat-square&color=d4ff3a&labelColor=0a0a0b" alt="npm downloads" /></a>
+  <img src="https://img.shields.io/badge/types-TypeScript-d4ff3a?style=flat-square&labelColor=0a0a0b" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/dependencies-0-d4ff3a?style=flat-square&labelColor=0a0a0b" alt="Zero dependencies" />
+  <img src="https://img.shields.io/badge/license-proprietary-d4ff3a?style=flat-square&labelColor=0a0a0b" alt="Proprietary license" />
+</p>
+
+<p>
+  <a href="https://amsal.kaleabcodes.dev"><b>Website</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://amsal.kaleabcodes.dev/#/docs"><b>Documentation</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://amsal.kaleabcodes.dev/#/studio"><b>Studio</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://amsal.kaleabcodes.dev/#/home/assistant"><b>AI demo</b></a>
+</p>
+
+</div>
+
+<br />
+
+## Why Amsal
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h4>👀 Eyes that follow</h4>
+      One prop and they track the mouse, pen or finger anywhere on the page, or look wherever you point them.
+    </td>
+    <td width="33%" valign="top">
+      <h4>🎭 States for every moment</h4>
+      Thinking while your AI answers, working while it uploads, speaking, listening, done when it ships.
+    </td>
+    <td width="33%" valign="top">
+      <h4>🤖 A face for your AI</h4>
+      Connect any model. The avatar picks its own mood and talks with lips that follow the voice.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h4>⚡ Every platform</h4>
+      React, Next.js (server-rendered), React Native, a web component for plain HTML, and vanilla JS.
+    </td>
+    <td width="33%" valign="top">
+      <h4>🧩 Typed, validated JSON</h4>
+      A person is a small JSON definition. <code>definePerson</code> types it, <code>validatePerson</code> checks it.
+    </td>
+    <td width="33%" valign="top">
+      <h4>🎬 Export anywhere</h4>
+      The studio exports SVG, animated GIF, MP4 or WebM video, and Lottie for Flutter and native apps.
+    </td>
+  </tr>
+</table>
+
+## Installation
 
 ```sh
-pnpm install
-pnpm dev
+npm install amsal-avatars
 ```
 
-Run `pnpm test` for the renderer and sharing tests, `pnpm typecheck` for TypeScript, and `pnpm build` for the production site.
+<sub>Also works with <code>pnpm add</code>, <code>yarn add</code> and <code>bun add</code>. React, React Native and react-native-svg are optional peer dependencies: install only what your app uses.</sub>
 
-The avatar format is documented in [the person contract](docs/person-contract.md).
+## Quick start
 
-## Use the avatars in your app
+```tsx
+import { PersonAvatar } from 'amsal-avatars/react';
+import { getPerson } from 'amsal-avatars/examples';
 
-The editor exports a definition, as JSON or as a typed TypeScript file. The `amsal-avatars` package brings it to life. Wrap JSON in `definePerson(json)` to check it and type it as a `PersonDefinition`. The editor's **Code** tab gives a ready-to-paste snippet for React, Next.js, React Native and plain HTML.
+export function Greeter() {
+  return (
+    <PersonAvatar
+      definition={getPerson('selam')!}
+      state="speaking"
+      mood="happy"
+      followPointer
+      size={160}
+    />
+  );
+}
+```
+
+That's it: Selam blinks, breathes, follows the cursor and talks. Design your own person in the [Studio](https://amsal.kaleabcodes.dev/#/studio) and paste the code it gives you.
+
+## Frameworks
+
+<details>
+<summary><b>Next.js</b></summary>
+
+<br />
+
+`amsal-avatars/react` is marked `'use client'`, so you can use it straight from server components. On the server it renders a still SVG; the person starts moving once the page hydrates, with no layout shift.
+
+```tsx
+// app/page.tsx
+import { PersonAvatar } from 'amsal-avatars/react';
+import { getPerson } from 'amsal-avatars/examples';
+
+export default function Page() {
+  return <PersonAvatar definition={getPerson('selam')!} state="speaking" followPointer size={200} />;
+}
+```
+
+</details>
+
+<details>
+<summary><b>React Native</b></summary>
+
+<br />
+
+Uses react-native-svg. Works with Expo and bare React Native on iOS and Android.
+
+```sh
+npx expo install amsal-avatars react-native-svg
+```
+
+```tsx
+import { PersonAvatar, TouchGazeArea } from 'amsal-avatars/native';
+import { getPerson } from 'amsal-avatars/examples';
+
+export default function App() {
+  return (
+    <TouchGazeArea style={{ flex: 1 }}>
+      <PersonAvatar definition={getPerson('kai')!} state="thinking" followTouch size={120} />
+    </TouchGazeArea>
+  );
+}
+```
+
+The `porcelain` and `paper` finishes are web-only; phones draw them flat.
+
+</details>
+
+<details>
+<summary><b>HTML &amp; web component</b></summary>
+
+<br />
+
+No build step. The `<amsal-person>` element works in plain pages, WordPress, and Vue, Svelte or Angular templates.
+
+```html
+<script type="module" src="https://unpkg.com/amsal-avatars/lib/element.js"></script>
+
+<!-- One of the cast -->
+<amsal-person preset="dawit" state="working" mood="happy" follow-pointer style="width: 160px"></amsal-person>
+
+<!-- Your own, from a JSON file -->
+<amsal-person src="/avatars/kai.json"></amsal-person>
+```
+
+</details>
+
+<details>
+<summary><b>Vanilla JS</b></summary>
+
+<br />
+
+Mount a person into any element and update it later.
+
+```ts
+import { mountPerson } from 'amsal-avatars/dom';
+import { getPerson } from 'amsal-avatars/examples';
+
+const avatar = mountPerson(document.querySelector('#avatar')!, {
+  definition: getPerson('nova')!,
+  followPointer: true,
+});
+
+avatar.update({ state: 'done', mood: 'excited' });
+// later: avatar.destroy();
+```
+
+Need a plain image? `renderPersonSvg(definition, options)` from `amsal-avatars` returns an SVG string, on the server, in a worker or at build time.
+
+</details>
+
+## States & moods
+
+<img src="https://amsal.kaleabcodes.dev/readme/moods.jpg" alt="Six avatars in different states and moods: idle and loving, thinking and curious, speaking and excited, surprised and scared, listening and calm, done and proud" width="100%" />
+
+A **state** is what the person is doing; a **mood** is how they feel. They combine freely, and every change eases in smoothly.
+
+| | |
+| --- | --- |
+| **States** | `idle` `thinking` `working` `waiting` `blocked` `done` `listening` `reading` `speaking` `surprised` `stretching` `sleeping` |
+| **Moods** | `neutral` `happy` `sad` `angry` `worried` `curious` `shy` `excited` `surprised` `confused` `calm` `proud` `loving` `scared` |
+| **Finishes** | `flat` `porcelain` `paper` |
+
+Try every combination in the [playground](https://amsal.kaleabcodes.dev/#/home/playground).
+
+## Give your AI a face
+
+`useAvatarAssistant` connects an avatar to any chat. It listens while the user types, thinks while the request is out, speaks while the reply streams or is read aloud with lip-sync, and shows the mood the model chose. It never calls a model itself, so it works with any provider.
+
+**1. Ask the model for moods.** Add `MOOD_INSTRUCTIONS` to your system prompt. The model starts each reply with a tag like `[mood:happy]`, and adds another where its feeling changes.
+
+```ts
+import { MOOD_INSTRUCTIONS } from 'amsal-avatars/assistant';
+
+const result = streamText({
+  model,
+  instructions: `You are Selam, a warm, concise assistant.\n\n${MOOD_INSTRUCTIONS}`,
+  messages,
+});
+```
+
+**2. Connect the avatar.**
+
+```tsx
+'use client';
+import { useChat } from '@ai-sdk/react';
+import { getPerson } from 'amsal-avatars/examples';
+import { PersonAvatar, useAvatarAssistant, useVoice } from 'amsal-avatars/react';
+
+export default function Chat() {
+  const { messages, status } = useChat();
+  const voice = useVoice(); // omit for a silent assistant
+  const last = messages.at(-1);
+  const reply = last?.role === 'assistant' ? last.parts.map((p) => (p.type === 'text' ? p.text : '')).join('') : '';
+  const assistant = useAvatarAssistant({ status, reply, voice });
+
+  return <PersonAvatar definition={getPerson('selam')!} {...assistant.avatarProps} />;
+  // assistant.text is the reply without its mood tags.
+}
+```
+
+Replies are read aloud with the browser's voice by default. Pass `speak: (text, signal, mood) => fetch('/api/tts', …)` to use any text-to-speech service; the lips follow the real audio. See it live in the [AI demo](https://amsal.kaleabcodes.dev/#/home/assistant).
+
+## Options
+
+Shared by `<PersonAvatar />` and `mountPerson`. The React component also takes `size`, `className` and `style`.
+
+| Option | Type | Description |
+| --- | --- | --- |
+| `definition` | `PersonDefinition` | The person to draw. **Required.** |
+| `state` | `AvatarState` | What they are doing. Default `idle`. |
+| `mood` | `AvatarMood` | How they feel. Default `neutral`. |
+| `material` | `'flat' \| 'porcelain' \| 'paper'` | The finish. Default `flat`. |
+| `followPointer` | `boolean` | Look at the mouse, pen or finger anywhere on the page. |
+| `lookAt` | `{ x, y } \| null` | A fixed look direction, -1 to 1 per axis. Wins over the pointer. |
+| `speech` | `number \| () => number` | Voice level 0 to 1 that moves the mouth. Pass a Voice's `level` for lip-sync. |
+| `reducedMotion` | `boolean \| 'system'` | Force reduced motion on or off. Default follows the system setting. |
+| `still` | `boolean` | One fixed pose, no animation. |
+| `label` | `string` | Accessible name. Defaults to the person's name; `""` marks it decorative. |
+
+The full list is in the [documentation](https://amsal.kaleabcodes.dev/#/docs/options).
+
+## Package exports
 
 | Import | For |
 | --- | --- |
 | `amsal-avatars` | Core: `renderPersonSvg`, `personFrame`, `definePerson`, `validatePerson`. No DOM, runs anywhere. |
+| `amsal-avatars/react` | `<PersonAvatar />`, `useAvatarAssistant` and `useVoice` for React and Next.js. |
+| `amsal-avatars/native` | `<PersonAvatar />` and `<TouchGazeArea>` for React Native. |
 | `amsal-avatars/dom` | `mountPerson(element, options)` for any web page or framework. |
-| `amsal-avatars/react` | `<PersonAvatar />` for React and Next.js. It's marked `'use client'`, and on the server it renders a still SVG, so the person shows before JavaScript loads. |
-| `amsal-avatars/native` | `<PersonAvatar />` and `<TouchGazeArea>` for React Native, with react-native-svg. See [React Native](docs/react-native.md). |
-| `amsal-avatars/element` | The `<amsal-person>` web component for plain HTML, WordPress and any framework's templates. |
-| `amsal-avatars/voice` | `createVoice()`: play text-to-speech audio or the browser's voice, and measure it so the lips follow. |
-| `amsal-avatars/assistant` | `MOOD_INSTRUCTIONS`, `extractMood`, `assistantLook`: turn an AI conversation into avatar states and moods. |
-| `amsal-avatars/examples` | The 48 ready-made people (`people`, `getPerson`). Kept separate so apps that bring their own don't ship them. |
+| `amsal-avatars/element` | The `<amsal-person>` web component. |
+| `amsal-avatars/voice` | `createVoice()`: play or speak audio and measure it for lip-sync. |
+| `amsal-avatars/assistant` | `MOOD_INSTRUCTIONS`, `extractMood`, `assistantLook`: AI conversations to avatar states. |
+| `amsal-avatars/examples` | The 48 ready-made people (`people`, `getPerson`). Separate, so apps that bring their own don't ship them. |
 
-## Make an avatar the face of your AI
+## Your own people
 
-`useAvatarAssistant` (from `amsal-avatars/react`) connects an avatar to any chat: it listens while the user types, thinks while the request is out, speaks while the reply streams or is read aloud with lip-sync, and shows the mood the model chose. Put `MOOD_INSTRUCTIONS` in your system prompt so the model tags its replies (`[mood:happy]`).
+A person is plain JSON. Design one in the [Studio](https://amsal.kaleabcodes.dev/#/studio), or write it by hand:
 
-```tsx
-const { messages, sendMessage, status } = useChat(); // AI SDK, any provider
-const voice = useVoice();
-const assistant = useAvatarAssistant({ status, reply: lastAssistantText(messages), voice });
-
-<PersonAvatar definition={getPerson('selam')!} {...assistant.avatarProps} />
+```json
+{
+  "version": 1,
+  "kind": "person",
+  "id": "kai",
+  "name": "Kai",
+  "skin": "#e8b48f",
+  "age": "adult",
+  "hair": { "style": "spiky", "color": "#ff8a7a", "tips": "#3b6cf0" },
+  "face": { "brows": "soft", "nose": "button", "mouth": "smile", "freckles": false },
+  "outfit": { "style": "jacket", "color": "#2f5fd0", "accent": "#f4efe6" },
+  "accessories": [{ "kind": "headphones", "color": "#3a3f4b" }]
+}
 ```
 
-A complete Next.js app with Claude is in [examples/ai-assistant](examples/ai-assistant).
+```ts
+import { definePerson } from 'amsal-avatars';
+import kai from './kai.json';
 
-Plain HTML, no build step:
-
-```html
-<script type="module" src="https://unpkg.com/amsal/lib/element.js"></script>
-<amsal-person preset="dawit" state="working" mood="happy" follow-pointer style="width: 160px"></amsal-person>
-<amsal-person src="/avatars/kai.json"></amsal-person>
+const person = definePerson(kai); // checked and typed
 ```
 
-For places that can't run JavaScript, **Export** in the editor also makes an animated **GIF** (email, chat, READMEs), a **video** (MP4 or WebM, for social posts and slides) and a **Lottie** file (Flutter and native iOS/Android apps).
+Every field and value is listed in the [person format](https://amsal.kaleabcodes.dev/#/docs/contract) docs, and in [`docs/person-contract.md`](https://unpkg.com/amsal-avatars/docs/person-contract.md) inside the package.
 
-Run `pnpm build:lib` to build the package into `lib/`, or `pnpm pack` to make an installable tarball. CI (`.github/workflows/ci.yml`) runs the typecheck, tests and both builds on every push and pull request.
+For places that can't run JavaScript, the Studio's **Export** menu makes an animated **GIF** (email, chat, READMEs), a **video** (MP4 or WebM) and a **Lottie** file (Flutter and native iOS/Android apps).
+
+## Development
+
+For contributors with access to this repository. Use Node.js 24 and pnpm 12.
+
+```sh
+pnpm install
+pnpm dev          # the website and studio at localhost:5173
+pnpm test         # renderer, assistant and sharing tests
+pnpm typecheck
+pnpm build        # the production site
+pnpm build:lib    # the npm package, into lib/
+```
+
+The AI demo needs `GOOGLE_GENERATIVE_AI_API_KEY` in `.env.local` (see `.env.example`). Releases are published by pushing a version tag: `npm version patch && git push --follow-tags`.
+
+## License
+
+Copyright © 2026 kaleabcodes. All rights reserved.
+
+Amsal is proprietary software, free to install and use in your own websites and apps, including commercial ones. Copying, modifying, redistributing or reselling the source or the avatar designs is not permitted. See [LICENSE](https://unpkg.com/amsal-avatars/LICENSE) for the full terms.
+
+<div align="center">
+<br />
+<a href="https://amsal.kaleabcodes.dev"><img src="https://amsal.kaleabcodes.dev/favicon.svg" width="36" alt="Amsal" /></a>
+</div>
