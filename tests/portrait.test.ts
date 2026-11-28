@@ -20,7 +20,7 @@ describe('portrait identities', () => {
     const yaw = .55;
     const skull = (id: string) => personFrame(asPortrait(getPerson(id)!), { yaw }).skull.d;
     expect(new Set(['hirut','dawit','bontu','tesfaye'].map(skull)).size).toBe(4);
-    expect(renderPersonSvg({ ...hirut, face: { ...hirut.face, irisColor: '#749abc' } })).toContain('fill="#749abc"');
+    expect(renderPersonSvg({ ...hirut, face: { ...hirut.face, irisColor: '#749abc' } })).toContain('stop-color="#749abc"');
   });
   it('rejects malformed portrait settings', () => {
     for (const portrait of [{ preset: 'other' }, { preset: 'hirut', adjust: { width: 2 } }, { preset: 'hirut', adjust: { nose: 1 } }]) {
