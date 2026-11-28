@@ -202,6 +202,14 @@ A **state** is what the person is doing; a **mood** is how they feel. They combi
 
 Try every combination in the [playground](https://amsal.kaleabcodes.dev/#/home/playground).
 
+**Face controls.** For expressions the moods don't cover, set the face muscle by muscle. Each control is 0 to 1, adds to the mood, and uses Apple ARKit's blend-shape names (the same names face trackers like MediaPipe output):
+
+```tsx
+<PersonAvatar definition={getPerson('selam')!} mood="happy" expression={{ eyeBlinkRight: 1 }} /> // a happy wink
+```
+
+Controls: `browInnerUp` `browDownLeft` `browDownRight` `browOuterUpLeft` `browOuterUpRight` `eyeBlinkLeft` `eyeBlinkRight` `eyeSquintLeft` `eyeSquintRight` `eyeWideLeft` `eyeWideRight` `jawOpen` `mouthSmileLeft` `mouthSmileRight` `mouthFrownLeft` `mouthFrownRight` `mouthPucker`. Pass a function instead of an object to change it every frame without re-rendering.
+
 ## Give your AI a face
 
 `useAvatarAssistant` connects an avatar to any chat. It listens while the user types, thinks while the request is out, speaks while the reply streams or is read aloud with lip-sync, and shows the mood the model chose. It never calls a model itself, so it works with any provider.

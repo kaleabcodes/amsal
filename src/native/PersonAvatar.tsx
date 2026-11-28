@@ -17,6 +17,7 @@ import { currentPointer, subscribeMountFrames } from '../core/dom/clock.ts';
 import { pointerGaze } from '../core/follow.ts';
 import { lookOf, type AvatarStateDefinition } from '../core/motion.ts';
 import type { Viseme } from '../core/person/viseme.ts';
+import type { FaceExpression } from '../core/person/expression.ts';
 import { personFrame, renderFrameSvg, type PersonFrame, type PersonMaterial, type PersonRenderOptions } from '../core/person/render.ts';
 import type { PersonDefinition } from '../core/person/types.ts';
 import { parseSvg, type SvgNode } from '../core/svgTree.ts';
@@ -52,6 +53,8 @@ export interface PersonAvatarProps {
   fps?: number;
   viseme?: Viseme;
   speech?: number;
+  /** Face controls over the mood, 0..1 each, named as ARKit blend shapes (see `FACE_CONTROLS`). */
+  expression?: FaceExpression;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -179,6 +182,7 @@ export function PersonAvatar({
   fps = 30,
   viseme,
   speech,
+  expression,
   style,
 }: PersonAvatarProps) {
   const prefix = `kp${useId().replace(/[^A-Za-z0-9]/g, '')}-`;
@@ -191,7 +195,7 @@ export function PersonAvatar({
   const animator = useMemo(createAnimator, []);
   const view = useRef<ComponentRef<typeof View>>(null);
   const box = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
-  const props = { definition, state, mood, yaw, pitch, lookAt, holdGaze, followTouch, still, reducedMotion, active, fps, viseme, speech };
+  const props = { definition, state, mood, yaw, pitch, lookAt, holdGaze, followTouch, still, reducedMotion, active, fps, viseme, speech, expression };
   const latest = useRef(props);
   latest.current = props;
 
@@ -209,6 +213,7 @@ export function PersonAvatar({
         pitch: p.pitch,
         speech: p.speech,
         viseme: p.viseme,
+        expression: p.expression,
         time: p.still ? 0 : time,
         state: look.state,
         mood: look.mood,
@@ -285,7 +290,7 @@ export function PersonAvatar({
   // Any change of input wakes this avatar's frames.
   useEffect(() => {
     frames.current?.request();
-  }, [tree, active, fps, state, mood, yaw, pitch, lookAt?.x, lookAt?.y, holdGaze, followTouch, still, reducedMotion, speech, viseme]);
+  }, [tree, active, fps, state, mood, yaw, pitch, lookAt?.x, lookAt?.y, holdGaze, followTouch, still, reducedMotion, speech, viseme, expression && JSON.stringify(expression)]);
 
   const decorative = label === '';
   return (

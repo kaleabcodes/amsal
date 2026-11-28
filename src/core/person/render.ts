@@ -13,6 +13,7 @@
 import { mix, parseHex, shade, tint, toHex, toOklch, type Rgb } from '../color.ts';
 import type { Viseme } from './viseme.ts';
 import { portraitGeometry, portraitHead } from './portrait.ts';
+import { applyExpression, type FaceExpression } from './expression.ts';
 import { ribbonPieces, type Rim } from '../effects.ts';
 import { BASE_PITCH, BASE_YAW, computePose, hashString, noise, type AvatarStateDefinition } from '../motion.ts';
 import { ribbonPalette, runAt } from '../ribbons.ts';
@@ -54,6 +55,11 @@ export interface PersonRenderOptions {
    */
   speech?: number;
   viseme?: Viseme;
+  /**
+   * Face controls laid over the mood, 0..1 each, named as ARKit blend shapes (see
+   * `FACE_CONTROLS`): `{ eyeBlinkRight: 1 }` winks, `{ browInnerUp: .6, mouthFrownLeft: .4 }` worries.
+   */
+  expression?: FaceExpression;
 }
 
 /** The mouth opening for a voice level: quiet sounds barely part the lips, loud ones open wide. */
@@ -284,6 +290,7 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
     blend: options.motionBlend,
   });
   if (options.speech !== undefined) pose.mouthOpen = mouthForSpeech(options.speech, reducedMotion);
+  const extras = applyExpression(pose, options.expression);
 
   // The motion rests in a three-quarter turn; a person faces the viewer, and only the turn on top of the
   // resting one (toward a look target, a state's sway) shows, as parallax.
@@ -418,7 +425,8 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   const gy = pose.gazeY * 1.1;
   [-1, 1].forEach((side, i) => {
     const squint = i === 0 ? pose.squintL : pose.squintR;
-    const open = Math.max(0.08, (1 - pose.blink * 0.92 - squint * 0.45 - slit * 0.75) * (1 - 0.92 * smoothstep(0, 0.7, arc)));
+    const close = i === 0 ? extras.closeL : extras.closeR;
+    const open = Math.max(0.08, (1 - Math.min(1, pose.blink + close) * 0.92 - squint * 0.45 - slit * 0.75) * (1 - 0.92 * smoothstep(0, 0.7, arc)));
     frame[`eye${i}`] = { transform: `translate(${f(50 + side * eyeSpacing)} ${f(EYE_Y)}) scale(${f(age.eye)} ${f(age.eye * (geometry ? 1 : open))})` };
     if (geometry) {
       const aperture = (1 + .32 * geometry.lids) * open;
@@ -453,7 +461,9 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
     o = { closed: 0, round: .72, open: .98, wide: .35 }[shape];
     s *= .24;
   }
-  const narrow = lerp(1, 0.5, dots) * (shape === 'round' ? .55 : shape === 'wide' ? 1.19 : 1);
+  // A pucker pushes the lips forward into a small round mouth.
+  s *= 1 - .75 * extras.pucker;
+  const narrow = lerp(1, 0.5, dots) * (shape === 'round' ? .55 : shape === 'wide' ? 1.19 : 1) * (1 - .42 * extras.pucker);
   const mx = 50 + 1.6 * dots;
   const half = (4.3 + 1.95 * Math.max(s, 0) + 0.7 * o) * narrow * age.mouth;
   const cy = MOUTH_Y - s * 1.2;

@@ -14,6 +14,7 @@ import { createAnimator } from '../animator.ts';
 import { pointerGaze } from '../follow.ts';
 import { lookOf, type AvatarStateDefinition } from '../motion.ts';
 import { personFrame, renderFrameSvg, type PersonRenderOptions, type PersonFrame, type PersonMaterial } from '../person/render.ts';
+import type { FaceExpression } from '../person/expression.ts';
 import type { PersonDefinition } from '../person/types.ts';
 import type { AvatarMood, AvatarState } from '../types.ts';
 import { currentPointer, isHighRefresh, subscribeMountFrames } from './clock.ts';
@@ -50,6 +51,11 @@ export interface PersonOptions {
    */
   speech?: number | (() => number);
   viseme?: Viseme | (() => Viseme | undefined);
+  /**
+   * Face controls over the mood, 0..1 each (see `FACE_CONTROLS`): an object, or a function read on
+   * every frame, e.g. from a face tracker, so the face follows without re-rendering anything.
+   */
+  expression?: FaceExpression | (() => FaceExpression | undefined);
 }
 
 export interface MountedPerson {
@@ -164,11 +170,12 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
         reducedMotion,
         viseme: typeof p.viseme === 'function' ? p.viseme() : p.viseme,
         speech: typeof p.speech === 'function' ? safeLevel(p.speech) : p.speech,
+        expression: typeof p.expression === 'function' ? p.expression() : p.expression,
       };
       if (mountedFor !== p.definition || mountedMaterial !== p.material || mountedOrbit !== (p.yaw !== undefined || p.pitch !== undefined) || !host.firstElementChild) build(frameOptions);
       else apply(personFrame(p.definition, { ...frameOptions, idPrefix: prefix }));
       failed = false;
-      return !p.still && (!reducedMotion || step.moving || typeof p.speech === 'function' || typeof p.viseme === 'function');
+      return !p.still && (!reducedMotion || step.moving || typeof p.speech === 'function' || typeof p.viseme === 'function' || typeof p.expression === 'function');
     } catch (error) {
       if (!failed) {
         host.textContent = '';
@@ -195,7 +202,7 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
         return isHighRefresh() ? 1 / MAX_FPS : true;
       },
     },
-    () => opts.still || !visible || (!failed && !opts.followPointer && typeof opts.state !== 'object' && typeof opts.speech !== 'function' && typeof opts.viseme !== 'function'),
+    () => opts.still || !visible || (!failed && !opts.followPointer && typeof opts.state !== 'object' && typeof opts.speech !== 'function' && typeof opts.viseme !== 'function' && typeof opts.expression !== 'function'),
   );
   resize?.observe(host);
   intersect?.observe(host);

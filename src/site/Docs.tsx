@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AVATAR_MOODS } from '../core/types';
-import { HAIR_STYLES, OUTFIT_STYLES, ACCESSORY_KINDS, PORTRAITS, asPortrait, personImageUrl } from '../core';
+import { HAIR_STYLES, OUTFIT_STYLES, ACCESSORY_KINDS, PORTRAITS, asPortrait, personImageUrl, FACE_CONTROLS } from '../core';
 import { getPerson } from '../examples';
 import { version } from '../../package.json';
 import { personImage } from './art';
@@ -430,6 +430,7 @@ audio.addEventListener('ended', () => {
               ['still', 'boolean', 'One fixed pose, no animation.'],
               ['label', 'string', 'Accessible name. Defaults to the person’s name; "" marks it decorative.'],
               ['speech', 'number | () => number', 'Voice level 0 to 1 that moves the mouth. Pass a Voice’s level for lip-sync.'],
+              ['expression', 'FaceExpression | () => FaceExpression', 'Face controls over the mood, 0 to 1 each, e.g. { eyeBlinkRight: 1 } to wink. See States & moods.'],
             ]}
           />
         </Section>
@@ -442,6 +443,25 @@ audio.addEventListener('ended', () => {
           <div className="docs-tags">{AVATAR_MOODS.map((m) => <code key={m}>{m}</code>)}</div>
           <p>
             Try every combination in the <a href={href('home', 'playground')}>playground</a>.
+          </p>
+          <h3>Face controls</h3>
+          <p>
+            For expressions the moods don’t cover, set the face muscle by muscle with <code>expression</code>. Each control
+            is 0 to 1 and adds to the state and mood, so <code>mood="happy"</code> with <code>{'{ eyeBlinkRight: 1 }'}</code> is
+            a happy wink. The names are Apple ARKit’s blend shapes, the same names face trackers such as MediaPipe output,
+            and left and right are the person’s own.
+          </p>
+          <CodeBlock
+            file="Wink.tsx"
+            code={`<PersonAvatar definition={getPerson('selam')!} mood="happy" expression={{ eyeBlinkRight: 1 }} />
+
+// Change it every frame without re-rendering: pass a function.
+<PersonAvatar definition={person} expression={() => tracker.latest()} />`}
+          />
+          <div className="docs-tags">{FACE_CONTROLS.map((c) => <code key={c}>{c}</code>)}</div>
+          <p>
+            Check expressions from outside your code, such as JSON from a model, with <code>validateExpression</code>. In
+            plain HTML, use the attribute: <code>{`<amsal-person preset="kai" expression='{"browInnerUp":0.6}'>`}</code>.
           </p>
         </Section>
 

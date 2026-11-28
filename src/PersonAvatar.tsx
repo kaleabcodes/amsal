@@ -35,6 +35,7 @@ export function PersonAvatar({ size, className, style, ...options }: PersonAvata
         gaze: options.lookAt ?? undefined,
         viseme: typeof options.viseme === 'string' ? options.viseme : undefined,
         speech: typeof options.speech === 'number' ? options.speech : undefined,
+        expression: typeof options.expression === 'object' ? options.expression : undefined,
         time: 0,
         reducedMotion: true,
       });
@@ -53,10 +54,12 @@ export function PersonAvatar({ size, className, style, ...options }: PersonAvata
     };
   }, []);
 
-  const { definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, still: holdStill, label, material, speech, viseme } = options;
+  const { definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, still: holdStill, label, material, speech, viseme, expression } = options;
+  // An inline expression object is new on every render: compare what it says, not which object it is.
+  const expressionKey = typeof expression === 'object' ? JSON.stringify(expression) : expression;
   useEffect(() => {
     person.current?.update(latest.current);
-  }, [definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, holdStill, label, material, speech, viseme]);
+  }, [definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, holdStill, label, material, speech, viseme, expressionKey]);
 
   // The same accessible name mountPerson gives the host, so server and client markup agree.
   const decorative = label === '';
