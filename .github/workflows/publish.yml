@@ -48,8 +48,11 @@ jobs:
             echo "$name@$version is already on npm, nothing to publish."
             exit 0
           fi
-          # prepack builds lib/ first. Add --provenance (and the id-token: write
-          # permission) once the repository is public: npm rejects it from private ones.
-          npm publish --access public
+          # Publish a staged copy whose package.json has no dev dependencies or build
+          # scripts, so npm lists only what users install. Add --provenance (and the
+          # id-token: write permission) once the repository is public.
+          pnpm build:lib
+          node scripts/stage-package.mjs
+          npm publish ./.npm-package --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

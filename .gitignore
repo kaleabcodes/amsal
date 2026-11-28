@@ -7,3 +7,4 @@ lib/
 .vercel
 .env*
 !.env.example
+.npm-package/
