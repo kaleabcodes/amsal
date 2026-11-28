@@ -55,8 +55,8 @@ const STATES: { value: AvatarState; label: string }[] = [
 
 const FINISHES: { value: PersonMaterial; label: string; blurb: string }[] = [
   { value: 'flat', label: 'Flat', blurb: 'Smooth, soft-lit clay. The default, crisp at any size.' },
-  { value: 'fluffy', label: 'Fluffy', blurb: 'Plush fur with fuzzy edges and velvet skin.' },
-  { value: 'comic', label: 'Comic', blurb: 'Cel-shaded light bands and a bold ink outline.' },
+  { value: 'porcelain', label: 'Porcelain', blurb: 'Warm satin shading and a painted leaf motif.' },
+  { value: 'paper', label: 'Cut Paper', blurb: 'Matte cutouts stacked in shallow relief.' },
 ];
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -176,8 +176,8 @@ function CastWall() {
     const third = Math.ceil(people.length / 3);
     return [
       { people: people.slice(0, third), material: 'flat' as const, tone: 'plum', label: 'Flat' },
-      { people: people.slice(third, third * 2), material: 'comic' as const, tone: 'ocean', label: 'Comic' },
-      { people: people.slice(third * 2), material: 'fluffy' as const, tone: 'forest', label: 'Fluffy' },
+      { people: people.slice(third, third * 2), material: 'paper' as const, tone: 'ocean', label: 'Cut Paper' },
+      { people: people.slice(third * 2), material: 'porcelain' as const, tone: 'forest', label: 'Porcelain' },
     ];
   }, []);
   return (

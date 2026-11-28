@@ -39,8 +39,8 @@ A finish is a render option, not part of the definition: `material` on `mountPer
 | | |
 | --- | --- |
 | `flat` | Smooth clay (default). |
-| `fluffy` | Plush fur with fuzzy edges; skin is short, soft velvet. |
-| `comic` | Cel-shaded: hard light and shadow bands and a bold ink outline. |
+| `porcelain` | Warm satin ceramic with painted sprigs beneath the garment trim. |
+| `paper` | Matte paper layers with a soft cast shadow at each cut edge. |
 
 ## How states and moods show
 

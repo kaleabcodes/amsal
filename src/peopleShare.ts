@@ -8,7 +8,7 @@ import { getPerson } from "./examples";
  *   &pdef=…                  a whole person, as base64url JSON (raw JSON works too), validated
  *   &state=done              any built-in avatar state
  *   &mood=happy              any avatar emotion
- *   &material=fluffy         flat, fluffy or comic
+ *   &material=porcelain         flat, porcelain or paper
  *   #/people
  *
  * `pdef` and `person` are their own names, so a link to the editor and a link to a person never
@@ -70,6 +70,8 @@ export function readPersonShare(search: string): SharedPerson {
   if (isMood(mood)) shared.mood = mood;
   const material = params.get("material")?.trim().toLowerCase();
   if ((PERSON_MATERIALS as readonly string[]).includes(material ?? "")) shared.material = material as PersonMaterial;
+  if (material === "fluffy") shared.material = "porcelain";
+  if (material === "comic") shared.material = "paper";
   return shared;
 }
 

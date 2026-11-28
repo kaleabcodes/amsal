@@ -56,7 +56,7 @@ describe('native PersonAvatar', () => {
     host = document.createElement('div');
     document.body.append(host);
     const root = createRoot(host);
-    await act(async () => root.render(<PersonAvatar definition={people[0]} state="speaking" material="fluffy" size={80} />));
+    await act(async () => root.render(<PersonAvatar definition={people[0]} state="speaking" material="porcelain" size={80} />));
 
     expect(host.querySelector('rn-view')?.getAttribute('aria-label')).toBe(people[0].name);
     expect(host.querySelector('rn-svg')?.getAttribute('width')).toBe('80');

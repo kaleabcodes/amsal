@@ -6,11 +6,11 @@ const base = "https://example.test/amsal/";
 
 describe("person links", () => {
   it("links a cast member by id and keeps only what differs from the defaults", () => {
-    const link = personLink(base, getPerson("mei")!, { state: "done", mood: "neutral", material: "fluffy" });
-    expect(link).toBe(`${base}?person=mei&state=done&material=fluffy#/people`);
+    const link = personLink(base, getPerson("mei")!, { state: "done", mood: "neutral", material: "porcelain" });
+    expect(link).toBe(`${base}?person=mei&state=done&material=porcelain#/people`);
     const read = readPersonShare(new URL(link).search);
     expect(read.definition?.id).toBe("mei");
-    expect(read).toMatchObject({ state: "done", material: "fluffy" });
+    expect(read).toMatchObject({ state: "done", material: "porcelain" });
     expect(read.mood).toBeUndefined();
   });
 
@@ -26,7 +26,8 @@ describe("person links", () => {
   });
 
   it("opens every finish", () => {
-    for (const material of ["flat", "fluffy", "comic"] as const) expect(readPersonShare(`?person=mei&material=${material}`).material).toBe(material);
+    expect(readPersonShare("?person=mei&material=fluffy").material).toBe("porcelain");
+    for (const material of ["flat", "porcelain", "paper"] as const) expect(readPersonShare(`?person=mei&material=${material}`).material).toBe(material);
   });
 
   it("explains links it cannot open and ignores unknown values", () => {

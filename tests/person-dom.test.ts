@@ -25,15 +25,15 @@ describe('mountPerson', () => {
     expect(el.querySelector('svg')).toBe(svg);
     expect(el.querySelector('[data-p="arc0"]')?.getAttribute('opacity')).toBe('1');
 
-    person.update({ material: 'fluffy' });
+    person.update({ material: 'porcelain' });
     await frame();
-    expect(el.querySelector('filter')).not.toBeNull();
-    const fluffySvg = el.querySelector('svg');
+    expect(el.querySelector('pattern')).not.toBeNull();
+    const porcelainSvg = el.querySelector('svg');
 
     person.update({ definition: people[1], label: '', material: undefined });
     await frame();
-    expect(el.querySelector('svg')).not.toBe(fluffySvg);
-    expect(el.querySelector('filter')).toBeNull();
+    expect(el.querySelector('svg')).not.toBe(porcelainSvg);
+    expect(el.querySelector('pattern')).toBeNull();
     expect(el.getAttribute('aria-hidden')).toBe('true');
 
     person.destroy();

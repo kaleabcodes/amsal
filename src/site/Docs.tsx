@@ -156,7 +156,7 @@ export default function App() {
   );
 }`}
           />
-          <Callout>The <code>fluffy</code> and <code>comic</code> finishes are web-only; phones draw them flat. Not on Expo? Run <code>npm install amsal-avatars react-native-svg</code>, then <code>pod install</code>.</Callout>
+          <Callout>The <code>porcelain</code> and <code>paper</code> finishes are web-only; phones draw them flat. Not on Expo? Run <code>npm install amsal-avatars react-native-svg</code>, then <code>pod install</code>.</Callout>
         </Section>
 
         <Section id="html" title="HTML & web component">
@@ -305,7 +305,7 @@ const detach = voice.attachStream(remoteStream); // a live call, e.g. a realtime
               ['definition', 'PersonDefinition', 'The person to draw. Required.'],
               ['state', 'AvatarState', 'What they are doing. Default idle.'],
               ['mood', 'AvatarMood', 'How they feel. Default neutral.'],
-              ['material', "'flat' | 'fluffy' | 'comic'", 'The finish. Default flat.'],
+              ['material', "'flat' | 'porcelain' | 'paper'", 'The finish. Default flat.'],
               ['followPointer', 'boolean', 'Look at the mouse, pen or finger anywhere on the page.'],
               ['lookAt', '{ x, y } | null', 'A fixed look direction, -1 to 1 per axis. Wins over the pointer.'],
               ['holdGaze', 'boolean', 'Keep the current look as it is.'],

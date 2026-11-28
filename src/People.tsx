@@ -76,8 +76,8 @@ const MOODS: Choice<AvatarMood>[] = AVATAR_MOODS.map((value) => ({ value, label:
 
 const FINISHES: Choice<PersonMaterial>[] = [
   { value: 'flat', label: 'Flat', hint: 'Smooth clay' },
-  { value: 'fluffy', label: 'Fluffy', hint: 'Plush fur' },
-  { value: 'comic', label: 'Comic', hint: 'Cel-shaded, inked outlines' },
+  { value: 'porcelain', label: 'Porcelain', hint: 'Satin ceramic with painted leaves' },
+  { value: 'paper', label: 'Cut Paper', hint: 'Layered matte cutouts' },
 ];
 
 type Tab = 'people' | 'hair' | 'face' | 'outfit' | 'extras' | 'json' | 'code';
@@ -113,6 +113,7 @@ export function People({ brand }: { brand?: ReactNode }) {
   const [person, setPerson] = useState<PersonDefinition>(() => structuredClone(shared.definition ?? people[0]) as PersonDefinition);
   const [nameInput, setNameInput] = useState('');
   const [state, setState] = useState<AvatarState>(shared.state ?? 'idle');
+  const activeState = STATES.find((option) => option.value === state)!;
   const [mood, setMood] = useState<AvatarMood>(shared.mood ?? 'neutral');
   const [material, setMaterial] = useStoredState<PersonMaterial>('amsal:person-material', 'flat', (v) =>
     (PERSON_MATERIALS as readonly unknown[]).includes(v) ? (v as PersonMaterial) : 'flat',
@@ -295,21 +296,22 @@ export function People({ brand }: { brand?: ReactNode }) {
           </div>
           <p className="people-name">
             {person.name}
-            <small>{STATES.find((s) => s.value === state)?.hint}</small>
+            <small>{activeState.hint}</small>
           </p>
           <div className="state-dock">
             <RadioGroup
-              label="State"
+              label="Animation state"
               value={state}
               options={STATES}
               onChange={setState}
-              className="state-grid"
-              itemClassName="state-tile"
-              tips
-              render={(o) => (
+              className="state-nav"
+              itemClassName="state-item"
+              render={(option) => (
                 <>
-                  <svg className="state-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={STATE_ICONS[o.value]} /></svg>
-                  <span>{o.label}</span>
+                  <span className="state-symbol" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d={STATE_ICONS[option.value]} /></svg>
+                  </span>
+                  {option.label}
                 </>
               )}
             />
@@ -728,15 +730,12 @@ function MiniSwatches(props: { label: string; colors: string[]; value: string; o
   );
 }
 
-/** The editor's finish glyphs, and a comic one: a face in a bold ink outline, half in hard shadow. */
 function FinishGlyph({ material }: { material: PersonMaterial }): ReactNode {
-  if (material !== 'comic') return <Face material={material} />;
+  if (material !== 'paper') return <Face material={material} />;
   return (
     <svg className="face-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" strokeWidth="2.4" />
-      <path d="M12 4.8a7.2 7.2 0 0 1 7.2 7.2H12Z" fill="currentColor" opacity=".45" />
-      <rect x="9" y="10.2" width="1.9" height="3.2" rx=".95" fill="currentColor" />
-      <rect x="13.1" y="10.2" width="1.9" height="3.2" rx=".95" fill="currentColor" />
+      <path d="m4 10 8-5 8 5-8 5Z" fill="currentColor" />
+      <path d="m4 13 8 5 8-5m-16 3 8 5 8-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
     </svg>
   );
 }

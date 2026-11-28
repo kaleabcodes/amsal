@@ -43,8 +43,7 @@ export interface PersonRenderOptions {
   idPrefix?: string;
   /**
    * The finish of skin, hair, beard, outfit and hats (eyes, brows, mouth and glasses always stay
-   * crisp): `flat` (default) smooth clay; `fluffy` plush fur with short
-   * velvet on skin; `comic` cel-shaded with bold outlines.
+   * crisp): `flat` (default) smooth clay; `porcelain` glazed ceramic; `paper` layered matte cutouts.
    */
   material?: PersonMaterial;
   /**
@@ -61,69 +60,12 @@ export function mouthForSpeech(level: number, reducedMotion = false): number {
   return reducedMotion ? open * 0.5 : open;
 }
 
-export const PERSON_MATERIALS = ['flat', 'fluffy', 'comic'] as const;
+export const PERSON_MATERIALS = ['flat', 'porcelain', 'paper'] as const;
 export type PersonMaterial = (typeof PERSON_MATERIALS)[number];
 
-/** Comic: a bold ink outline round each part (its shading turns to hard bands, see celGradient). */
-function comicFilter(id: string): string {
-  return (
-    `<filter id="${id}" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">` +
-    `<feMorphology in="SourceAlpha" operator="dilate" radius=".85" result="grown"/>` +
-    `<feFlood flood-color="#231a20"/><feComposite in2="grown" operator="in" result="ink"/>` +
-    `<feMerge><feMergeNode in="ink"/><feMergeNode in="SourceGraphic"/></feMerge>` +
-    `</filter>`
-  );
-}
-
-/** Fluffy skin: short, soft velvet rather than long fur, so a face reads as a plush doll's. */
-function velvetFilter(id: string): string {
-  return (
-    `<filter id="${id}" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">` +
-    `<feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="2" seed="6" result="fuzz"/>` +
-    `<feDisplacementMap in="SourceGraphic" in2="fuzz" scale="1.1" xChannelSelector="R" yChannelSelector="G" result="furred"/>` +
-    `<feGaussianBlur in="furred" stdDeviation=".35" result="blur"/>` +
-    `<feComponentTransfer in="blur" result="halo"><feFuncA type="linear" slope=".5"/></feComponentTransfer>` +
-    `<feTurbulence type="fractalNoise" baseFrequency="2.4 1.6" numOctaves="2" seed="11" result="grain"/>` +
-    `<feGaussianBlur in="grain" stdDeviation=".18" result="soft"/>` +
-    `<feColorMatrix in="soft" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -.45 0 0 0 .25" result="dark"/>` +
-    `<feColorMatrix in="soft" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .4 0 0 0 -.24" result="light"/>` +
-    `<feComposite in="dark" in2="furred" operator="in" result="darkFur"/>` +
-    `<feComposite in="light" in2="furred" operator="in" result="lightFur"/>` +
-    `<feMerge><feMergeNode in="halo"/><feMergeNode in="furred"/><feMergeNode in="darkFur"/><feMergeNode in="lightFur"/></feMerge>` +
-    `</filter>`
-  );
-}
-
-/** Each finish's filter for hair, beard, outfit and hats, and for skin where it differs. */
-const FINISHES: Record<Exclude<PersonMaterial, 'flat'>, { parts: (id: string) => string; skin?: (id: string) => string }> = {
-  fluffy: { parts: (id) => fluffFilter(id), skin: velvetFilter },
-  comic: { parts: comicFilter },
-};
-
-/**
- * The fluffy finish as one SVG filter: fine noise roughens every edge into fuzz, and a finer
- * grain darkens the surface in specks, like fur seen up close. Its noise lives in each part's own
- * coordinates, so the fur moves with the part instead of swimming over it.
- */
-function fluffFilter(id: string): string {
-  return (
-    `<filter id="${id}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">` +
-    // Fibers: fine, stretched noise pushes the outline out into hairs.
-    `<feTurbulence type="fractalNoise" baseFrequency="2.4 1.7" numOctaves="3" seed="4" result="fuzz"/>` +
-    `<feDisplacementMap in="SourceGraphic" in2="fuzz" scale="3.1" xChannelSelector="R" yChannelSelector="G" result="furred"/>` +
-    // A soft halo of fuzz round each part, under it.
-    `<feGaussianBlur in="furred" stdDeviation=".6" result="blur"/>` +
-    `<feComponentTransfer in="blur" result="halo"><feFuncA type="linear" slope=".55"/></feComponentTransfer>` +
-    // Velvet: short, soft strands of light and shade, low in contrast.
-    `<feTurbulence type="fractalNoise" baseFrequency="3.6 .9" numOctaves="2" seed="9" result="grain"/>` +
-    `<feGaussianBlur in="grain" stdDeviation=".14 .05" result="strands"/>` +
-    `<feColorMatrix in="strands" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -.8 0 0 0 .44" result="dark"/>` +
-    `<feColorMatrix in="strands" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .7 0 0 0 -.43" result="light"/>` +
-    `<feComposite in="dark" in2="furred" operator="in" result="darkFur"/>` +
-    `<feComposite in="light" in2="furred" operator="in" result="lightFur"/>` +
-    `<feMerge><feMergeNode in="halo"/><feMergeNode in="furred"/><feMergeNode in="darkFur"/><feMergeNode in="lightFur"/></feMerge>` +
-    `</filter>`
-  );
+/** Shallow relief where one cutout overlaps the next. */
+function paperFilter(id: string): string {
+  return `<filter id="${id}" x="-15%" y="-15%" width="135%" height="140%" color-interpolation-filters="sRGB"><feDropShadow dx=".65" dy="1.1" stdDeviation=".35" flood-color="#352031" flood-opacity=".32"/></filter>`;
 }
 
 /**
@@ -546,13 +488,17 @@ function paletteOf(def: PersonDefinition): Palette {
   };
 }
 
-/** A soft clay ball light: bright up and to the left, deeper toward the far edge. */
-/** Comic shading: the same light as clay(), in three hard bands. */
-function celGradient(id: string, c: Rgb, light = 0.16, dark = 0.24, at = { cx: 0.38, cy: 0.3, r: 0.8 }) {
-  const hi = toHex(tint(c, light * 0.9)), base = toHex(c), lo = toHex(shade(c, dark * 0.85));
-  return `<radialGradient id="${id}" cx="${at.cx}" cy="${at.cy}" r="${at.r}"><stop offset="0" stop-color="${hi}"/><stop offset=".3" stop-color="${hi}"/><stop offset=".3" stop-color="${base}"/><stop offset=".74" stop-color="${base}"/><stop offset=".74" stop-color="${lo}"/><stop offset="1" stop-color="${lo}"/></radialGradient>`;
+function porcelainGradient(id: string, c: Rgb, light = .16, dark = .24) {
+  const lit = toHex(mix(c, [255, 224, 189], light * .64));
+  const shadow = toHex(mix(shade(c, dark * .66), [87, 57, 66], .09));
+  return `<linearGradient id="${id}" x1="24%" y1="0%" x2="70%" y2="100%"><stop stop-color="${lit}"/><stop offset=".48" stop-color="${toHex(c)}"/><stop offset="1" stop-color="${shadow}"/></linearGradient>`;
 }
 
+function paperGradient(id: string, c: Rgb, light = 0.16, dark = 0.24) {
+  return `<linearGradient id="${id}" x2="42%" y2="100%"><stop stop-color="${toHex(tint(c, light * .65))}"/><stop offset="1" stop-color="${toHex(shade(c, dark * .32))}"/></linearGradient>`;
+}
+
+/** A soft clay ball light: bright up and to the left, deeper toward the far edge. */
 function clay(id: string, c: Rgb, light = 0.16, dark = 0.24, at = { cx: 0.38, cy: 0.3, r: 0.8 }) {
   return `<radialGradient id="${id}" cx="${at.cx}" cy="${at.cy}" r="${at.r}"><stop offset="0" stop-color="${toHex(tint(c, light))}"/><stop offset=".55" stop-color="${toHex(c)}"/><stop offset="1" stop-color="${toHex(shade(c, dark))}"/></radialGradient>`;
 }
@@ -786,13 +732,11 @@ function hairLayers(style: HairStyle, seed: number, fill: string, dark: string):
 
 const SHOULDERS = 'M10 104L10 98C10 88 20 81.5 36 80C40 79.6 44 79.5 50 79.5C56 79.5 60 79.6 64 80C80 81.5 90 88 90 98L90 104Z';
 
-function outfitMarkup(def: PersonDefinition, p: string, pal: Palette, detailsOnly = false): string {
-  const fill = `url(#${p}outfit)`;
+function outfitMarkup(def: PersonDefinition, p: string, pal: Palette, torso: string): string {
   const dark = toHex(shade(pal.outfit, 0.3));
   const light = toHex(tint(pal.outfit, 0.14));
   const accent = toHex(pal.accent);
   const accentDark = toHex(shade(pal.accent, 0.18));
-  const torso = detailsOnly ? '' : `<path d="${SHOULDERS}" fill="${fill}"/>`;
   const neckline = (color: string) =>
     `<path d="M42.4 79.4C43.4 85.2 56.6 85.2 57.6 79.4Z" fill="url(#${p}skinDeep)"/><path d="M42.4 79.4C43.4 85.2 56.6 85.2 57.6 79.4" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round"/>`;
   switch (def.outfit.style) {
@@ -1030,7 +974,7 @@ export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOpti
   const style = def.hair?.style ?? 'short';
   const seed = hashString(def.id);
 
-  const shading = options.material === 'comic' ? celGradient : clay;
+  const shading = { flat: clay, porcelain: porcelainGradient, paper: paperGradient }[options.material ?? 'flat'] ?? clay;
   const hairEnd = HAIR_END[style] ?? 44;
   const hairFill = `url(#${p}hair)`;
   const hairDark = toHex(shade(pal.hair, 0.35));
@@ -1044,7 +988,11 @@ export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOpti
     : shading(`${p}hair`, pal.hair, 0.22, 0.38, { cx: 0.4, cy: 0.25, r: 0.9 });
   const hatColor = hat ? accessories.get(hat)! : NEAR_BLACK;
 
-  const finish = options.material && options.material !== 'flat' ? FINISHES[options.material] : undefined;
+  const porcelain = options.material === 'porcelain';
+  const paper = options.material === 'paper';
+  const finishAttr = paper ? ` filter="url(#${p}finish)"` : '';
+  const torso = `<path d="${SHOULDERS}" fill="url(#${p}outfit)"/>` +
+    (porcelain ? `<path d="${SHOULDERS}" fill="url(#${p}sprigs)"/>` : '');
   const orbit = options.yaw !== undefined || options.pitch !== undefined;
   const skull = orbit ? `<use href="#${p}skull"/>` : `<path d="${HEAD}"/>`;
   const mantle = orbit && (style === 'bangs' || style === 'long');
@@ -1053,7 +1001,7 @@ export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOpti
     `<defs>` +
     shading(`${p}skin`, pal.skin, 0.22, 0.34, { cx: 0.4, cy: 0.32, r: 0.78 }) +
     `<linearGradient id="${p}skinDeep" x1="0" y1="0" x2="0%" y2="100%"><stop offset="0" stop-color="${toHex(shade(pal.skin,.49))}"/><stop offset="1" stop-color="${toHex(shade(pal.skin, 0.16))}"/></linearGradient>` +
-    `<radialGradient id="${p}faceLight"><stop stop-color="${toHex(tint(pal.skin,.52))}" stop-opacity=".4"/><stop offset="1" stop-color="${toHex(tint(pal.skin,.28))}" stop-opacity="0"/></radialGradient>
+    `<radialGradient id="${p}faceLight"><stop stop-color="${toHex(tint(pal.skin,.52))}" stop-opacity="${porcelain ? .12 : .4}"/><stop offset="1" stop-color="${toHex(tint(pal.skin,.28))}" stop-opacity="0"/></radialGradient>
     <radialGradient id="${p}socket"><stop stop-color="${toHex(shade(pal.skin,.48))}" stop-opacity=".7"/><stop offset="1" stop-color="${toHex(skinDeep)}" stop-opacity="0"/></radialGradient>
     <radialGradient id="${p}noseTip" cx=".45" cy=".34" r=".63"><stop stop-color="${toHex(tint(pal.skin,.36))}"/><stop offset="1" stop-color="${toHex(pal.skin)}" stop-opacity="0"/></radialGradient>
     <linearGradient id="${p}beardShade" x2="0%" y2="100%"><stop stop-color="${toHex(pal.beard)}" stop-opacity=".48"/><stop offset=".5" stop-color="${toHex(pal.beard)}" stop-opacity=".76"/><stop offset="1" stop-color="${toHex(shade(pal.beard,.3))}"/></linearGradient>
@@ -1070,10 +1018,9 @@ export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOpti
     `<clipPath id="${p}headclip">${skull}</clipPath>` +
     `<clipPath id="${p}mouthclip"><path${A('mouthclip')}/></clipPath>` +
     (hat ? `<clipPath id="${p}underhat"><rect x="0" y="${hat === 'cap' ? 36 : 37}" width="100" height="100"/></clipPath>` : '') +
-    (finish ? finish.parts(`${p}finish`) + (finish.skin ? finish.skin(`${p}skinfinish`) : '') : '') +
+    (paper ? paperFilter(`${p}finish`) : '') +
+    (porcelain ? `<pattern id="${p}sprigs" patternUnits="userSpaceOnUse" width="12" height="12" patternTransform="rotate(-18)"><g fill="${toHex(mix(pal.accent, [48, 71, 94], .4))}" opacity=".55"><path d="M4 8Q4.6 5.6 7 3.5M5.1 6.3Q2.7 6.1 3 4.2Q5 4.4 5.1 6.3ZM5.9 5.1Q6.2 2.8 8.2 2.8Q8 4.6 5.9 5.1ZM4.4 7.5Q6 5.8 7.4 6.4Q6.3 8.1 4.4 7.5Z" stroke="currentColor" stroke-width=".16" color="${toHex(pal.accent)}"/><circle cx="10" cy="10" r=".36"/></g></pattern>` : '') +
     `</defs>`;
-  const finishAttr = finish ? ` filter="url(#${p}finish)"` : '';
-  const skinAttr = finish ? ` filter="url(#${p}${finish.skin ? 'skinfinish' : 'finish'})"` : '';
   const underHat = hat ? ` clip-path="url(#${p}underhat)"` : '';
 
   const ribbons = (part: string) =>
@@ -1148,14 +1095,14 @@ export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOpti
     `<g${A('back')}><g${finishAttr}><g${underHat}>${mantle ? `<use href="#${p}mantle"/>` : orbit ? `<g${A('backHair')}>${layers.back}</g>` : layers.back}</g></g></g>` +
     `<g${A('torso')}>` +
     (age.body !== 1 ? `<g transform="translate(50 74) scale(${f(age.body)} 1) translate(-50 -74)">` : '') +
-    `<g${skinAttr}><path d="M43.4 58H56.6V71Q56.6 76 60 78.5Q50 85 40 78.5Q43.4 76 43.4 71Z" fill="url(#${p}skinDeep)"/></g>` +
-    `<g${finishAttr}><g transform="translate(0 -3)">${orbit ? `<path d="${SHOULDERS}" fill="url(#${p}outfit)"/><g${A('outfitFront')}>${outfitMarkup(def, p, pal, true)}</g>` : outfitMarkup(def, p, pal)}</g></g>` +
+    `<g${finishAttr}><path d="M43.4 58H56.6V71Q56.6 76 60 78.5Q50 85 40 78.5Q43.4 76 43.4 71Z" fill="url(#${p}skinDeep)"/></g>` +
+    `<g${finishAttr}><g transform="translate(0 -3)">${orbit ? `${torso}<g${A('outfitFront')}>${outfitMarkup(def, p, pal, '')}</g>` : outfitMarkup(def, p, pal, torso)}</g></g>` +
     (age.body !== 1 ? '</g>' : '') +
     `</g>` +
     ribbons('ringBack') +
     `<g${A('head')}>` +
     (layers.side && !orbit ? `<g${finishAttr}>${layers.side}</g>` : '') +
-    `<g${skinAttr}>` +
+    `<g${finishAttr}>` +
     `<g${A('ears')}><g${orbit ? A('outerEars') : ''}>${ears}</g></g>` +
     (orbit && style !== 'none' && !hasBackCurtain ? `<g fill="${hairFill}">${skull}</g>` : '') +
     (orbit && !mantle && style !== 'none' ? `<g clip-path="url(#${p}skinWindow)">` : '') +
@@ -1184,7 +1131,7 @@ export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOpti
     (orbit && !mantle && style !== 'none' ? `<g${underHat}><g${finishAttr}><g${A('rearLocks')}>${layers.back}${layers.side}</g></g></g>` : '') +
     `<g${A('front')}><g${finishAttr}>` +
     (mantle ? `<g${underHat}><use href="#${p}mantle" mask="url(#${p}opening)"/><g${A('hairline')}><path d="M37.4 23Q44 17.8 52.6 18.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".22"/></g></g>` :
-      `<g${underHat}${orbit ? A('hairline') : ''}>${layers.front}${layers.shadow && SHINY.has(style) ? `<path d="M37.4 23Q44 17.8 52.6 18.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".22"/>` : ''}</g>`) +
+      `<g${underHat}${orbit ? A('hairline') : ''}>${layers.front}${!porcelain && layers.shadow && SHINY.has(style) ? `<path d="M37.4 23Q44 17.8 52.6 18.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".22"/>` : ''}</g>`) +
     (orbit && !mantle && layers.side ? ['leftLocks', 'rightLocks'].map((clip, i) =>
       `<g${A(`lock${i}`)}><g clip-path="url(#${p}${clip})"><use href="#${p}locks"/></g></g>`).join('') : '') +
     (orbit ? `<g${A('nearEars')}>${nearEars}</g>` : '') +

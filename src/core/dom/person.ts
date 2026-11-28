@@ -41,7 +41,7 @@ export interface PersonOptions {
   still?: boolean;
   /** Accessible name; defaults to the definition's name. "" marks it decorative. */
   label?: string;
-  /** `flat` (default), `fluffy` or `comic` (see PersonRenderOptions.material). */
+  /** `flat` (default), `porcelain` or `paper` (see PersonRenderOptions.material). */
   material?: PersonMaterial;
   /**
    * The voice level, 0..1, that moves the mouth: a number, or a function read on every frame (a

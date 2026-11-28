@@ -78,7 +78,7 @@ describe('<amsal-person>', () => {
 });
 
 describe('code snippets', () => {
-  const look = { state: 'working', mood: 'happy', material: 'comic' } as const;
+  const look = { state: 'working', mood: 'happy', material: 'paper' } as const;
   it('carries the person and look into each target', () => {
     const tricky = { ...people[0], name: `Ama 'A' <b>` };
     for (const target of ['react', 'next', 'native', 'html'] as SnippetTarget[]) {
@@ -88,9 +88,9 @@ describe('code snippets', () => {
       expect(s.install).toBeTruthy();
     }
     expect(snippet('next', tricky, look).code.startsWith(`'use client';`)).toBe(true);
-    expect(snippet('react', tricky, look).code).toContain('material="comic"');
+    expect(snippet('react', tricky, look).code).toContain('material="paper"');
     expect(snippet('native', tricky, look).code).not.toContain('material=');
-    expect(snippet('native', tricky, look).note).toContain('comic finish is web-only');
+    expect(snippet('native', tricky, look).note).toContain('paper finish is web-only');
 
     const html = snippet('html', tricky, look).code;
     const attr = /person='([^']*)'/.exec(html)![1];

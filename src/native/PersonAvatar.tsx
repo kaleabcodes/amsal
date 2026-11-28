@@ -5,8 +5,8 @@
  *
  * Same idea as mountPerson on the web: the SVG is built once per definition,
  * then every frame only the moving parts (the elements marked data-p) re-render
- * with the attributes personFrame gives them. The fluffy and comic finishes
- * rely on SVG filters react-native-svg can't draw, so here they fall back to
+ * with the attributes personFrame gives them. The porcelain and paper finishes
+ * use patterns or filters outside this renderer, so here they fall back to
  * the flat finish.
  */
 import { createElement, memo, type ComponentRef, type ComponentType, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -43,7 +43,7 @@ export interface PersonAvatarProps {
   still?: boolean;
   /** Accessible name; defaults to the definition's name. "" marks it decorative. */
   label?: string;
-  /** Only `flat` is drawn on native; `fluffy` and `comic` fall back to it. */
+  /** Only `flat` is drawn on native; `porcelain` and `paper` fall back to it. */
   material?: PersonMaterial;
   /** Width and height in points (default 96). */
   size?: number;

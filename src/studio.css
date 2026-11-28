@@ -468,71 +468,70 @@
   }
 
   .state-dock {
-    width: min(100%, 600px);
+    width: min(100%, 610px);
+    container-type: inline-size;
     padding: 6px;
-    border-radius: 24px;
+    border: 1px solid var(--line-strong);
+    border-radius: 20px;
     background: var(--card);
-    border: 1px solid var(--line);
     box-shadow: var(--shadow);
   }
 
-  .state-grid {
+  .state-nav {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 4px;
+    gap: 3px 2px;
   }
 
-  .state-tile {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    min-width: 0;
-    padding: 10px 4px 9px;
-    border-radius: 16px;
-    font-size: 12.5px;
+  .state-item {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    min-height: 58px;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.25;
     font-weight: 500;
     color: var(--muted);
-    transition: background 140ms ease, color 140ms ease, transform 140ms ease;
 
-    span {
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    &:hover {
-      background: var(--hover);
-      color: var(--text);
-    }
-
-    &:hover .state-icon {
-      transform: translateY(-1px);
-    }
-
-    &:active {
-      transform: scale(0.96);
-    }
+    &:hover { color: var(--text); background: var(--hover); }
 
     &.is-on {
-      background: var(--accent);
-      color: var(--accent-ink);
+      color: var(--text);
       font-weight: 650;
-      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+
+      .state-symbol {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
     }
   }
 
-  .state-icon {
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    transition: transform 160ms ease;
+  .state-symbol {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 25px;
+    border-radius: 999px;
+
+    svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  @container (max-width: 420px) {
+    .state-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
+  @container (max-width: 280px) {
+    .state-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 
   .pills {
@@ -1031,8 +1030,7 @@
       transition: opacity 120ms ease 500ms, transform 120ms ease 500ms, visibility 0s linear 500ms;
     }
 
-    .swatch[data-tip]::after,
-    .state-dock [data-tip]::after {
+    .swatch[data-tip]::after {
       top: auto;
       bottom: calc(100% + 8px);
     }
@@ -1152,46 +1150,6 @@
     .people-name {
       margin-top: 6px;
       font-size: 20px;
-    }
-
-    /* States: one row that swipes sideways, fading out at the edges. */
-    .state-dock {
-      width: calc(100% + 2 * clamp(12px, 2vw, 20px));
-      margin-inline: calc(-1 * clamp(12px, 2vw, 20px));
-      padding: 2px clamp(12px, 2vw, 20px) 6px;
-      border: 0;
-      border-radius: 0;
-      background: none;
-      box-shadow: none;
-      overflow-x: auto;
-      scroll-snap-type: x proximity;
-      scrollbar-width: none;
-      mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-
-      &::-webkit-scrollbar {
-        display: none;
-      }
-    }
-
-    .state-grid {
-      display: flex;
-      gap: 8px;
-      width: max-content;
-    }
-
-    .state-tile {
-      flex: none;
-      width: 78px;
-      padding: 12px 4px 10px;
-      background: var(--card);
-      border: 1px solid var(--line);
-      box-shadow: var(--shadow);
-      scroll-snap-align: start;
-
-      &.is-on {
-        border-color: transparent;
-      }
     }
 
     /* The look controls: theme and follow side by side, then finish and emotion at full width. */

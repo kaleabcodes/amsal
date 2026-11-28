@@ -996,12 +996,12 @@ svg {
   }
 }
 
-.finish-fluffy .finish-art {
-  background: #6d5bd0;
+.finish-porcelain .finish-art {
+  background: #a5c7cc;
 }
 
-.finish-comic .finish-art {
-  background: var(--lime);
+.finish-paper .finish-art {
+  background: #eedab7;
 }
 
 .finish-copy {

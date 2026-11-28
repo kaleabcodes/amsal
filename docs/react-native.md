@@ -76,5 +76,5 @@ All avatars share one animation loop, the same one the web version uses. Each fr
 
 ## Differences from the web
 
-- **Finishes:** only `flat` is drawn. `fluffy` and `comic` need SVG filters react-native-svg doesn't support, so they fall back to `flat`.
+- **Finishes:** only `flat` is drawn. `porcelain` and `paper` use SVG patterns or filters outside the native renderer, so they fall back to `flat`.
 - **Pointer:** phones have no mouse, so `followPointer` becomes `followTouch` (above).

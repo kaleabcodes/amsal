@@ -96,22 +96,15 @@ describe('renderPersonSvg', () => {
     expect(shift(left)).toBeLessThan(0);
   });
 
-  it('has a fluffy finish that keeps the face crisp', () => {
+  it('has a porcelain finish that keeps the face crisp', () => {
     const flat = renderPersonSvg(base, { idPrefix: 'a-' });
-    const fluffy = renderPersonSvg(base, { idPrefix: 'a-', material: 'fluffy' });
+    const porcelain = renderPersonSvg(base, { idPrefix: 'a-', material: 'porcelain' });
     expect(flat).not.toContain('filter');
-    expect(fluffy).toContain('<filter id="a-finish"');
-    expect(fluffy).toContain('a-skinfinish');
-    expect(renderPersonSvg(base, { material: 'comic' })).toContain('feMorphology');
-    // The face's group (eyes, mouth) is never inside a filtered group.
-    const face = fluffy.indexOf('data-p="face"');
-    for (const id of ['a-finish', 'a-skinfinish']) {
-      const open = fluffy.lastIndexOf(`filter="url(#${id})"`, face);
-      const between = fluffy.slice(open, face);
-      expect(between.split('<g').length - 1).toBeLessThanOrEqual(between.split('</g>').length - 1);
-    }
+    expect(porcelain).not.toContain('<filter');
+    expect(porcelain).toContain('fill="url(#a-sprigs)"');
+    expect(renderPersonSvg(base, { material: 'paper' })).toContain('feDropShadow');
     // A beard takes the finish.
-    const bearded = renderPersonSvg({ ...base, face: { facialHair: 'beard' } }, { idPrefix: 'b-', material: 'fluffy' });
+    const bearded = renderPersonSvg({ ...base, face: { facialHair: 'beard' } }, { idPrefix: 'b-', material: 'paper' });
     expect(bearded).toContain('<g filter="url(#b-finish)"><clipPath id="b-whiskers">');
     expect(bearded).toContain('<g clip-path="url(#b-headclip)"><g filter="url(#b-finish)">');
     expect(bearded.indexOf('id="b-whiskers"')).toBeLessThan(bearded.indexOf('data-p="face"'));
