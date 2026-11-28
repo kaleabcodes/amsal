@@ -71,6 +71,10 @@ npm install amsal-avatars
 
 <sub>Also works with <code>pnpm add</code>, <code>yarn add</code> and <code>bun add</code>. React, React Native and react-native-svg are optional peer dependencies: install only what your app uses.</sub>
 
+## AI skill for Codex
+
+Install the [Amsal skill](public/skills/amsal-avatars/SKILL.md) in your project as `.agents/skills/amsal-avatars/SKILL.md`. Then ask Codex: `Use $amsal-avatars to add Hirut to my save form and animate her while it saves.` The [AI skill guide](https://amsal.kaleabcodes.dev/#/docs/ai-skill) includes a copyable install command.
+
 ## Quick start
 
 ```tsx

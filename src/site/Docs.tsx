@@ -11,6 +11,7 @@ import { href } from './router';
 const SECTIONS: { id: string; label: string; group: string; keys: string }[] = [
   { id: 'intro', label: 'Introduction', group: 'Getting started', keys: 'overview about what svg' },
   { id: 'install', label: 'Installation', group: 'Getting started', keys: 'npm pnpm yarn bun setup quick start' },
+  { id: 'ai-skill', label: 'AI skill', group: 'Getting started', keys: 'codex coding agent install skill prompt SKILL.md' },
   { id: 'react', label: 'React', group: 'Frameworks', keys: 'personavatar component jsx tsx' },
   { id: 'next', label: 'Next.js', group: 'Frameworks', keys: 'nextjs server components ssr app router' },
   { id: 'native', label: 'React Native', group: 'Frameworks', keys: 'expo ios android mobile touch' },
@@ -126,6 +127,12 @@ export function Docs({ section }: { section?: string }) {
               <span>Install and render a person in a minute.</span>
               <Glyph name="arrow" size={16} />
             </a>
+            <a href={href('docs', 'ai-skill')} className="docs-card">
+              <span className="docs-card-icon"><Glyph name="code" /></span>
+              <strong>Install the AI skill</strong>
+              <span>Use Codex to add Amsal avatars to your app.</span>
+              <Glyph name="arrow" size={16} />
+            </a>
             <a href={href('studio')} className="docs-card">
               <span className="docs-card-icon"><Glyph name="wand" /></span>
               <strong>Design in the Studio</strong>
@@ -147,6 +154,18 @@ export function Docs({ section }: { section?: string }) {
           <Callout>
             The core (<code>amsal-avatars</code>) has no dependencies and no DOM requirement, so you can render SVG strings on a server, in a worker or at build time.
           </Callout>
+        </Section>
+
+        <Section id="ai-skill" title="AI skill">
+          <p>Give Codex the Amsal integration skill to help it choose a renderer, customize a character, and connect animations to events in your app.</p>
+          <h3>Install in your project</h3>
+          <p>Run this from your project root. It installs the skill for Codex in this project.</p>
+          <CodeBlock lang="Shell" code={`mkdir -p .agents/skills/amsal-avatars
+curl -fsSL https://amsal.kaleabcodes.dev/skills/amsal-avatars/SKILL.md -o .agents/skills/amsal-avatars/SKILL.md`} />
+          <p>You can also <a href={`${import.meta.env.BASE_URL}skills/amsal-avatars/SKILL.md`} download="SKILL.md">download SKILL.md</a> and save it in <code>.agents/skills/amsal-avatars/</code>.</p>
+          <h3>Use the skill</h3>
+          <p>Open Codex in that project and mention <code>$amsal-avatars</code> in a prompt. For example, try this in a React app with a save form.</p>
+          <CodeBlock lang="Prompt" code="Use $amsal-avatars to add Hirut beside my save button. Show working while the save is pending, done on success, and blocked on error." />
         </Section>
 
         <Section id="react" title="React">
