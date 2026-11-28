@@ -1,0 +1,17 @@
+{
+  "name": "amsal-portrait-recipes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "vite",
+    "check:browsers": "node check-browsers.mjs",
+    "amsal": "node ../../scripts/pack-example.mjs"
+  },
+  "dependencies": {
+    "amsal-avatars": "file:./amsal-avatars.tgz"
+  },
+  "devDependencies": {
+    "vite": "^8.3.5",
+    "playwright": "1.65.1"
+  }
+}

@@ -327,3 +327,11 @@ Amsal is proprietary software, free to install and use in your own websites and 
 <br />
 <a href="https://amsal.kaleabcodes.dev"><img src="https://amsal.kaleabcodes.dev/favicon.svg" width="36" alt="Amsal" /></a>
 </div>
+
+## Portrait identities
+
+Use `asPortrait(getPerson('hirut')!)` for an authored face, or `asPortrait(personFromId(accountId, displayName))` for a stable account avatar. In Studio, open **Face → Face shape** to choose a preset and tune six facial landmarks. Existing definitions retain their classic appearance.
+
+Run the [portrait recipes](examples/portraits/README.md) to try a team directory, a working save form, matched front and three-quarter studies, and the recognition exercise. See the [person contract](docs/person-contract.md) for the portable JSON settings.
+
+[Android performance measurements](docs/portrait-benchmarks.md) cover one speaking portrait and galleries of twelve and forty-eight avatars.

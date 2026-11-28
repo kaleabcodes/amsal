@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amsal portrait examples</title>
+<style>
+body{max-width:860px;margin:auto;padding:24px;background:#f4f2ed;color:#292921;font:16px/1.5 system-ui}section{margin:2rem 0}ul,.studies{display:flex;flex-wrap:wrap;gap:12px;padding:0}li,figure{list-style:none;text-align:center;margin:0}button,input{font:inherit}button{padding:6px 12px}figure svg{aspect-ratio:1;height:auto!important;min-width:0}#save-face{width:96px}section label{display:block}
+</style>
+<h1>Amsal portrait examples</h1>
+<section><h2>Team directory</h2><ul id="team"></ul></section>
+<section><h2>Save a display name</h2><div id="save-face"></div><form><label>Display name <input required maxlength="48" value="Hirut"></label><button>Save</button> <label><input type="checkbox" id="offline">Simulate an offline save</label></form><p role="status" id="status">Idle</p></section>
+<section><h2>Portrait studies</h2><label><input type="checkbox" id="neutral">Match hair, skin and clothing</label><label><input type="checkbox" id="angle">Three-quarter view</label><div class="studies" id="studies"></div></section>
+<section><h2>Two faces at 96 px</h2><div class="studies" id="motion-study"></div><button type="button" id="turn-study">Play turn and blink</button></section>
+<section><h2>Recognition check</h2><p>Study the four named portraits above, then match the faces below. Each face turns and smiles with the same hair, clothing and skin tone.</p><button id="start-trial">Start a round</button><div id="trial" class="studies"></div><p id="score" role="status"></p></section>
+<script type="module" src="./main.js"></script>
+</html>

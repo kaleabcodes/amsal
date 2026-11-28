@@ -71,7 +71,16 @@ export interface PersonHair {
   tips?: string;
 }
 
+export const PORTRAIT_FEATURES = ['width', 'jaw', 'spacing', 'lids', 'bridge', 'lips'] as const;
+export type PortraitFeature = (typeof PORTRAIT_FEATURES)[number];
+export interface Portrait {
+  preset: 'hirut' | 'dawit' | 'bontu' | 'tesfaye';
+  adjust?: Partial<Record<PortraitFeature, number>>;
+}
+
 export interface PersonFace {
+  portrait?: Portrait;
+  irisColor?: string;
   /** Default `soft`. */
   brows?: BrowStyle;
   /** Default `button`. */
@@ -86,7 +95,7 @@ export interface PersonFace {
   facialHair?: FacialHair;
   /** Defaults to the hair color. */
   facialHairColor?: string;
-  /** Pupil color, default a soft near-black. */
+  /** Expression ink, default a soft near-black. Use irisColor for the iris. */
   eyeColor?: string;
 }
 

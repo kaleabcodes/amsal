@@ -18,6 +18,12 @@ afterEach(() => {
 });
 
 describe('React PersonAvatar on the server', () => {
+  it('gives repeated portraits independent SVG clip and gradient IDs before hydration', () => {
+    const markup = renderToString(<><PersonAvatar definition={people[0]} /><PersonAvatar definition={people[0]} /></>);
+    const ids = [...new DOMParser().parseFromString(markup, 'text/html').querySelectorAll('[id]')].map(node => node.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it('sends a still picture, then hydrates without complaint and animates', async () => {
     const html = renderToString(<PersonAvatar definition={people[2]} state="speaking" mood="happy" />);
     expect(html).toContain('<svg');

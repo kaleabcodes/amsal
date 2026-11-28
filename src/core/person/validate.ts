@@ -1,4 +1,5 @@
 /** Validation for person definitions (see types.ts). Unknown fields are rejected. */
+import { PORTRAITS } from './portrait.ts';
 import { parseHex } from '../color.ts';
 import {
   ACCESSORY_KINDS,
@@ -10,6 +11,7 @@ import {
   HAIR_STYLES,
   MOUTH_STYLES,
   NOSE_STYLES,
+  PORTRAIT_FEATURES,
   OUTFIT_STYLES,
   type PersonDefinition,
   type PersonValidationResult,
@@ -53,7 +55,7 @@ export function validatePerson(input: unknown): PersonValidationResult {
     if (!isObject(input.face)) errors.push('face: expected an object');
     else {
       const f = input.face;
-      unknownKeys(f, ['brows', 'nose', 'mouth', 'freckles', 'blush', 'facialHair', 'facialHairColor', 'eyeColor'], 'face.');
+      unknownKeys(f, ['brows', 'nose', 'mouth', 'freckles', 'blush', 'facialHair', 'facialHairColor', 'eyeColor', 'portrait', 'irisColor'], 'face.');
       oneOf(f.brows, BROW_STYLES, 'face.brows', true);
       oneOf(f.nose, NOSE_STYLES, 'face.nose', true);
       oneOf(f.mouth, MOUTH_STYLES, 'face.mouth', true);
@@ -62,6 +64,25 @@ export function validatePerson(input: unknown): PersonValidationResult {
         if (f[key] !== undefined && typeof f[key] !== 'boolean') errors.push(`face.${key}: expected true or false`);
       }
       color(f.facialHairColor, 'face.facialHairColor', true);
+      color(f.irisColor, 'face.irisColor', true);
+      if (f.portrait !== undefined) {
+        if (!isObject(f.portrait)) errors.push('face.portrait: expected an object');
+        else {
+          unknownKeys(f.portrait, ['preset', 'adjust'], 'face.portrait.');
+          oneOf(f.portrait.preset, Object.keys(PORTRAITS), 'face.portrait.preset');
+          const adjust = f.portrait.adjust;
+          if (adjust !== undefined) {
+            if (!isObject(adjust)) errors.push('face.portrait.adjust: expected an object');
+            else {
+              unknownKeys(adjust, [...PORTRAIT_FEATURES], 'face.portrait.adjust.');
+              for (const [key, value] of Object.entries(adjust)) {
+                if (typeof value !== 'number' || !Number.isFinite(value) || Math.abs(value) > 1)
+                  errors.push(`face.portrait.adjust.${key}: expected a number between -1 and 1`);
+              }
+            }
+          }
+        }
+      }
       color(f.eyeColor, 'face.eyeColor', true);
     }
   }

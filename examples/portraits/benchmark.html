@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amsal rendering benchmark</title><style>body{margin:0}#cast{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}main{min-height:400vh}</style>
+<main><div id="cast"></div></main>
+<script type="module">
+import { asPortrait, personImageUrl } from 'amsal-avatars';
+import { people } from 'amsal-avatars/examples';
+import { mountPerson } from 'amsal-avatars/dom';
+
+window.sample = async (count, portrait, still = false) => {
+  const cast = document.querySelector('#cast');
+  const avatars = [];
+  scrollTo(0, 0);
+  const start = performance.now();
+  for (let i=0; i<count; i++) {
+    const node = document.createElement('div');
+    node.style.width = count === 1 ? '256px' : '48px';
+    cast.append(node);
+    const definition = portrait ? asPortrait(people[i]) : people[i];
+    if (still) {
+      const image = new Image(48,48);
+      image.alt = '';
+      image.src = personImageUrl(definition);
+      node.append(image);
+    } else {
+      avatars.push(mountPerson(node, { definition, state: count === 1 ? 'speaking' : 'idle' }));
+    }
+  }
+  const tick = () => new Promise(resolve=>requestAnimationFrame(resolve));
+  if (still) await Promise.all([...cast.querySelectorAll('img')].map(image=>image.decode()));
+  await tick(); await tick();
+  const initialMs = performance.now() - start;
+  const intervals = [];
+  let last = performance.now();
+  for (let i=0; i<60; i++) {
+    await tick();
+    if (count === 48 && i % 6 === 0) scrollTo(0, i * 8);
+    const now = performance.now(); intervals.push(now-last); last=now;
+  }
+  scrollTo(0, document.body.scrollHeight);
+  await new Promise(resolve=>setTimeout(resolve, 300));
+  let hiddenWrites = 0;
+  const observer = new MutationObserver(records=>hiddenWrites += records.length);
+  observer.observe(cast, {subtree:true, attributes:true, childList:true});
+  await new Promise(resolve=>setTimeout(resolve, 500));
+  observer.disconnect();
+  avatars.forEach(avatar=>avatar.destroy());
+  cast.replaceChildren();
+  return {count, portrait, still, initialMs, p95FrameMs: intervals.sort((a,b)=>a-b)[56], over33ms: intervals.filter(ms=>ms>33).length, offscreenWrites: hiddenWrites};
+};
+</script></html>

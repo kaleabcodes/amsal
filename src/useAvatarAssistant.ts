@@ -87,6 +87,7 @@ export function useAvatarAssistant(options: AvatarAssistantOptions): AvatarAssis
   const [justFinished, setJustFinished] = useState(false);
   const previous = useRef<ChatStatus>(status);
   const spoken = useRef<string | null>(null);
+  const interrupted = useRef(false);
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -163,6 +164,7 @@ export function useAvatarAssistant(options: AvatarAssistantOptions): AvatarAssis
     previous.current = status;
     if (status === was) return;
     if (status === 'submitted') {
+      interrupted.current = false;
       // A new question: whatever was being said stops, and the old mood fades.
       abort.current?.abort();
       voice?.stop();
@@ -171,15 +173,17 @@ export function useAvatarAssistant(options: AvatarAssistantOptions): AvatarAssis
       spoken.current = null;
       return;
     }
-    if (status !== 'ready' || (was !== 'streaming' && was !== 'submitted')) return;
+    if (interrupted.current || status !== 'ready' || (was !== 'streaming' && was !== 'submitted')) return;
     const raw = latest.current.reply ?? '';
     const text = extractMood(raw).text;
     // StrictMode runs effects twice: read each reply once.
     if (spoken.current === text) return;
     spoken.current = text;
     if (voice && speak && speakable(text)) {
-      void sayNow(raw).then(() => {
-        if (previous.current === 'ready' && doneFor > 0) setJustFinished(true);
+      const playback = sayNow(raw);
+      const controller = abort.current;
+      void playback.then(() => {
+        if (abort.current === controller && !controller?.signal.aborted && previous.current === 'ready' && doneFor > 0) setJustFinished(true);
       });
     } else if (doneFor > 0) setJustFinished(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -203,6 +207,8 @@ export function useAvatarAssistant(options: AvatarAssistantOptions): AvatarAssis
     text: extracted.text,
     speaking: speaking || mouthing,
     stop: () => {
+      interrupted.current = true;
+      setJustFinished(false);
       abort.current?.abort();
       voice?.stop();
     },

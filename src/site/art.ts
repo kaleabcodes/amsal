@@ -5,7 +5,7 @@ import { renderPersonSvg, type AvatarMood, type AvatarState, type PersonDefiniti
  * repeat each row); an <img> of a cached data URL costs far less than that many inline SVGs, and
  * needs no unique ids.
  */
-const cache = new Map<string, string>();
+const cache = new WeakMap<PersonDefinition, Map<string, string>>();
 
 export interface StillLook {
   material?: PersonMaterial;
@@ -16,8 +16,13 @@ export interface StillLook {
 }
 
 export function personImage(person: PersonDefinition, look: StillLook = {}): string {
-  const key = `${person.id}|${look.material ?? 'flat'}|${look.mood ?? 'excited'}|${look.state ?? 'idle'}|${look.crop ?? ''}`;
-  const hit = cache.get(key);
+  let images = cache.get(person);
+  if (!images) {
+    images = new Map();
+    cache.set(person, images);
+  }
+  const key = `${look.material ?? 'flat'}|${look.mood ?? 'excited'}|${look.state ?? 'idle'}|${look.crop ?? ''}`;
+  const hit = images.get(key);
   if (hit) return hit;
   let svg = renderPersonSvg(person, {
     material: look.material ?? 'flat',
@@ -30,6 +35,6 @@ export function personImage(person: PersonDefinition, look: StillLook = {}): str
   });
   if (look.crop) svg = svg.replace('viewBox="0 0 100 100"', `viewBox="${look.crop}"`);
   const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  cache.set(key, url);
+  images.set(key, url);
   return url;
 }

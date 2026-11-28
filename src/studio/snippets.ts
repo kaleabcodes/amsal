@@ -74,7 +74,7 @@ export function snippet(target: SnippetTarget, person: PersonDefinition, look: L
       };
     case 'native':
       return {
-        install: 'npx expo install amsal react-native-svg',
+        install: 'npx expo install amsal-avatars react-native-svg',
         file: `${name.charAt(0).toUpperCase() + name.slice(1)}Avatar.tsx`,
         code:
           `import { PersonAvatar, type PersonDefinition } from 'amsal-avatars/native';\n\n` +
@@ -96,7 +96,7 @@ export function snippet(target: SnippetTarget, person: PersonDefinition, look: L
         install: 'No install: the script loads it.',
         file: 'index.html',
         code:
-          `<script type="module" src="https://unpkg.com/amsal/lib/element.js"></script>\n\n` +
+          `<script type="module" src="https://unpkg.com/amsal-avatars/lib/element.js"></script>\n\n` +
           `<amsal-person${extra}${look.follow === false ? '' : ' follow-pointer'} style="width: 160px"\n` +
           `  person='${attr(JSON.stringify(person))}'></amsal-person>\n`,
         note: 'Works in any page, WordPress and Vue, Svelte or Angular templates too. Or keep the JSON in a file and use src="/avatars/' + person.id + '.json".',

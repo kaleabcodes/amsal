@@ -1,7 +1,7 @@
 /**
  * `<amsal-person>`: a live person in any HTML page, no framework or build step.
  *
- *   <script type="module" src="https://unpkg.com/amsal/lib/element.js"></script>
+ *   <script type="module" src="https://unpkg.com/amsal-avatars/lib/element.js"></script>
  *   <amsal-person preset="dawit" state="working" mood="happy" follow-pointer style="width: 160px"></amsal-person>
  *   <amsal-person src="/avatars/kai.json"></amsal-person>
  *   <amsal-person person='{"version":1,"kind":"person",…}'></amsal-person>

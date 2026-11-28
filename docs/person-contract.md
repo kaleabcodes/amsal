@@ -60,3 +60,9 @@ A finish is a render option, not part of the definition: `material` on `mountPer
 | `sleeping` | Closes the eyes and breathes slowly. |
 
 The emotion picker also supports sad, angry, worried, curious, shy, excited, surprised (brows up, a small open "oh"), confused (one brow up, a puzzled tilt), calm (soft half-lidded eyes), proud (a confident grin), loving (rosy cheeks, a fond tilt) and scared (brows pulled up, a grimace). Expressions combine with any activity and persist in shared links.
+
+## Portrait geometry
+
+Set `face.portrait.preset` to `hirut`, `dawit`, `bontu`, or `tesfaye` to enable sculpted cheeks and jaws, shaped nose wings and independent eyelids. Omit the field for the original artwork. Optional `face.portrait.adjust` entries override the preset with numbers from −1 to 1. The keys are `width`, `jaw`, `spacing`, `lids`, `bridge`, and `lips`. Delete an override to restore that feature’s preset value. Use `face.irisColor` for the visible iris. The older `eyeColor` field retains its existing ink behavior.
+
+`asPortrait(definition)` returns an opt-in portrait for any existing definition. Its four named cast members have authored proportions and other identities get deterministic variations. `personFromId(accountId, displayName)` creates a version-one generated identity from a case-sensitive account ID. The display name can change independently. Store the returned JSON to preserve a permanent snapshot.

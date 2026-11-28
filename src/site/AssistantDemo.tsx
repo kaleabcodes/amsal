@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AvatarMood } from '../core/types';
 import type { ChatStatus } from '../assistant';
+import { asPortrait } from '../core';
 import { getPerson } from '../examples';
 import { PersonAvatar } from '../PersonAvatar';
 import { canSay } from '../voice';
@@ -8,7 +9,7 @@ import { useAvatarAssistant, useVoice } from '../useAvatarAssistant';
 import { CodeBlock, Glyph } from './parts';
 import { href } from './router';
 
-const selam = getPerson('selam')!;
+const selam = asPortrait(getPerson('selam')!);
 /** Selam looks straight out at the person talking to her, not at the cursor. */
 const LOOK_AHEAD = { x: 0, y: 0 };
 
@@ -261,7 +262,7 @@ export function AssistantDemo() {
 const voice = useVoice();
 const assistant = useAvatarAssistant({ status, reply: lastReply(messages), voice });
 
-<PersonAvatar definition={getPerson('selam')!} {...assistant.avatarProps} />`}
+<PersonAvatar definition={asPortrait(getPerson('selam')!)} {...assistant.avatarProps} />`}
         />
       </div>
     </section>

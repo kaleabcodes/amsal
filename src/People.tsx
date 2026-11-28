@@ -26,6 +26,8 @@ import {
   NOSE_STYLES,
   OUTFIT_STYLES,
   PERSON_MATERIALS,
+  PORTRAITS, PORTRAIT_FEATURES, asPortrait,
+  type Portrait, type PortraitFeature,
   renderPersonSvg,
   validatePerson,
   type AccessoryKind,
@@ -37,11 +39,11 @@ import {
   type PersonMaterial,
 } from './core';
 import { AVATAR_MOODS } from './core/types';
-import { people } from './examples';
+import { getPerson, people } from './examples';
 import { PersonAvatar } from './PersonAvatar';
 import { personLink, readPersonShare } from './peopleShare';
 import { copyText, downloadBlob, downloadText } from './studio/files';
-import { clipSeconds, exportGif, exportLottie, exportVideo, videoFormat } from './studio/animatedExport';
+import { clipSeconds, estimateClipSizes, exportGif, exportLottie, exportVideo, videoFormat } from './studio/animatedExport';
 import { useFlash, useStoredState } from './studio/hooks';
 import { CLOTH, HAIR_COLORS, SKINS } from './studio/look';
 import { assignedAvatar } from './avatarAssignments';
@@ -134,6 +136,7 @@ export function People({ brand }: { brand?: ReactNode }) {
     (PERSON_MATERIALS as readonly unknown[]).includes(v) ? (v as PersonMaterial) : 'flat',
   );
   const [tab, setTab] = useState<Tab>('people');
+  const [paused, setPaused] = useState(false);
   const [follow, setFollow] = useStoredState<boolean>('amsal:follow-pointer', true, (v) => (typeof v === 'boolean' ? v : undefined));
   const [theme, setTheme] = useStoredState<'light' | 'dark'>('amsal:studio-theme', 'light', (v) => (v === 'dark' || v === 'light' ? v : undefined));
   const [copied, flashCopied] = useFlash();
@@ -223,11 +226,24 @@ export function People({ brand }: { brand?: ReactNode }) {
     tabRefs.current[next]?.focus();
   };
 
+  const estimateKey = JSON.stringify([person, state, mood, material]);
+  const [estimate, setEstimate] = useState<{key: string; sizes: Awaited<ReturnType<typeof estimateClipSizes>>} | null>(null);
+  const estimateRequest = useRef(0);
+  const estimateExports = async () => {
+    if (estimate?.key === estimateKey) return;
+    const request = ++estimateRequest.current;
+    try {
+      const sizes = await estimateClipSizes(person, {state, mood, material}, clipSeconds(state));
+      if (request === estimateRequest.current) setEstimate({key: estimateKey, sizes});
+    } catch { /* Encoding support varies. The export action reports any failure. */ }
+  };
+  const sizeHint = (kind: 'gif' | 'lottie' | 'video') => estimate?.key === estimateKey
+    ? ` · about ${(estimate.sizes[kind] / 1_000_000).toFixed(1)} MB` : '';
   const exportItems = [
     { label: 'Image', hint: `SVG still, ${material}${mood !== 'neutral' ? ', ' + mood : ''}`, onSelect: exportImage },
-    { label: 'GIF', hint: 'Animated, for email, chat and READMEs', onSelect: () => void exportClip('gif') },
-    ...(video ? [{ label: 'Video', hint: `Animated ${video.extension.toUpperCase()}, for social and slides`, onSelect: () => void exportClip('video') }] : []),
-    { label: 'Lottie', hint: 'Animated, for Flutter, iOS and Android apps', onSelect: () => void exportClip('lottie') },
+    { label: 'GIF', hint: 'Animated GIF' + sizeHint('gif'), onSelect: () => void exportClip('gif') },
+    ...(video ? [{ label: 'Video', hint: `Animated ${video.extension.toUpperCase()}, for social and slides` + sizeHint('video'), onSelect: () => void exportClip('video') }] : []),
+    { label: 'Lottie', hint: 'Frame-based Lottie with embedded PNGs' + sizeHint('lottie'), onSelect: () => void exportClip('lottie') },
     { label: 'Definition', hint: 'JSON, the parts', onSelect: () => downloadText(`${person.id}.json`, 'application/json', json) },
     { label: 'TypeScript', hint: 'Typed, for amsal', onSelect: () => downloadText(`${person.id}.ts`, 'text/typescript', typescript) },
   ];
@@ -259,7 +275,7 @@ export function People({ brand }: { brand?: ReactNode }) {
         </label>
         <div className="studio-top-right">
           <MenuButton icon="copy" label="Copy" placement="bottom" done={copied ? 'Copied' : undefined} items={copyItems} />
-          <MenuButton icon="download" label="Export" placement="bottom" primary items={exportItems} />
+          <MenuButton icon="download" label="Export" placement="bottom" primary items={exportItems} onOpen={() => void estimateExports()} />
         </div>
       </header>
 
@@ -307,12 +323,15 @@ export function People({ brand }: { brand?: ReactNode }) {
 
         <section className="people-stage" aria-label={`${person.name} preview`}>
           <div className="people-portrait">
-            <PersonAvatar definition={person} state={state} mood={mood} material={material} followPointer={follow} label={person.name} />
+            <PersonAvatar definition={person} state={state} mood={mood} material={material} followPointer={follow} still={paused} label={person.name} />
           </div>
           <p className="people-name">
             {person.name}
             <small>{activeState.hint}</small>
           </p>
+          <button className="preview-pause" type="button" aria-pressed={paused} onClick={() => setPaused(!paused)}>
+            {paused ? 'Resume preview' : 'Pause preview'}
+          </button>
           <div className="state-dock">
             <RadioGroup
               label="Animation state"
@@ -436,6 +455,23 @@ function HairPanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
   );
 }
 
+const portraitChoices: Choice<'classic' | Portrait['preset']>[] = [
+  { value: 'classic', label: 'Classic', hint: 'Original face proportions' },
+  ...Object.keys(PORTRAITS).map(key => ({
+    value: key as Portrait['preset'], label: getPerson(key)!.name, hint: `Use ${getPerson(key)!.name}’s proportions`,
+  })),
+];
+const portraitSamples = new Map(portraitChoices.map(({value}) => {
+  const base = getPerson(value === 'classic' ? 'hirut' : value)!;
+  const definition = value === 'classic' ? base : asPortrait(base);
+  const sample: PersonDefinition = {
+    ...definition, hair: { style: 'none', color: '#47352c' }, skin: '#976448',
+    face: { ...definition.face, facialHair: 'none', freckles: false }, accessories: [],
+    outfit: {style: 'tee', color: '#66776b'},
+  };
+  return [value, renderPersonSvg(sample, { reducedMotion: true, idPrefix: `face-sample-${value}-` })];
+}));
+
 function FacePanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
   const face = person.face ?? {};
   const set = <K extends keyof NonNullable<PersonDefinition['face']>>(key: K, value: NonNullable<PersonDefinition['face']>[K] | undefined) =>
@@ -445,9 +481,57 @@ function FacePanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
       if (Object.keys(next).length) d.face = next;
       else delete d.face;
     });
+  const [previewSize, setPreviewSize] = useState('96');
+  const portrait = face.portrait;
+  const featureLabels: Record<PortraitFeature, string> = {
+    width: 'Face width', jaw: 'Jaw angle', spacing: 'Eye spacing', lids: 'Lid opening', bridge: 'Nose width', lips: 'Lip fullness',
+  };
   const beard = person.age !== 'child' && face.facialHair !== undefined && face.facialHair !== 'none';
   return (
     <div className="people-rows">
+      <div className="people-row">
+        <span className="people-row-label">Face shape</span>
+        <RadioGroup label="Face shape" value={portrait?.preset ?? 'classic'} options={portraitChoices}
+          onChange={value => {
+            if (value !== (portrait?.preset ?? 'classic')) set('portrait', value === 'classic' ? undefined : {preset: value});
+          }}
+          className="portrait-presets" itemClassName="portrait-preset"
+          render={option => <><span aria-hidden="true" dangerouslySetInnerHTML={{ __html: portraitSamples.get(option.value)! }} />{option.label}</>}
+        />
+        {!portrait && <button className="pill" onClick={() => set('portrait', asPortrait(person).face!.portrait)}>Use suggested portrait</button>}
+      </div>
+      {portrait && <div className="portrait-controls">
+        {PORTRAIT_FEATURES.map(key => {
+          const value = portrait.adjust?.[key] ?? PORTRAITS[portrait.preset][key];
+          return <div className="portrait-slider" key={key}>
+            <label htmlFor={`feature-${key}`}>{featureLabels[key]}</label>
+            <input id={`feature-${key}`} type="range" min="-1" max="1" step=".01" value={value} onChange={event =>
+              set('portrait', { ...portrait, adjust: { ...portrait.adjust, [key]: Number(event.target.value) } })} />
+            <button disabled={portrait.adjust?.[key] === undefined} aria-label={`Reset ${featureLabels[key]}`} onClick={() => {
+              const adjust = { ...portrait.adjust };
+              delete adjust[key];
+              set('portrait', { ...portrait, adjust });
+            }}>Reset</button>
+          </div>;
+        })}
+        {Object.keys(portrait.adjust ?? {}).length > 0 && (
+          <button className="pill" onClick={() => set('portrait', { preset: portrait.preset })}>
+            Restore {getPerson(portrait.preset)!.name}’s proportions
+          </button>
+        )}
+        <PillRow label="Preview size" options={['32', '96', '256']} value={previewSize} onChange={setPreviewSize} />
+        <div className="portrait-angles">
+          {[0, .55].map(yaw => <figure key={yaw}>
+            <PersonAvatar definition={person} yaw={yaw} still size={Number(previewSize)} label="" />
+            <figcaption>{yaw ? 'Three-quarter' : 'Front'}</figcaption>
+          </figure>)}
+        </div>
+      </div>}
+      <div className="people-row">
+        <span className="people-row-label">Iris color</span>
+        <MiniSwatches label="Iris color" colors={['#835e40','#4f382c','#74805c','#768b99','#a07843']} value={face.irisColor ?? '#835e40'} onPick={value => set('irisColor', value)} />
+        {face.irisColor && <button className="pill" onClick={() => set('irisColor', undefined)}>Reset</button>}
+      </div>
       <PillRow label="Age" options={AGES} value={person.age ?? 'adult'} onChange={(v) => edit((d) => {
         if (v === 'adult') delete d.age;
         else d.age = v;

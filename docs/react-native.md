@@ -78,3 +78,7 @@ All avatars share one animation loop, the same one the web version uses. Each fr
 
 - **Finishes:** only `flat` is drawn. `porcelain` and `paper` use SVG patterns or filters outside the native renderer, so they fall back to `flat`.
 - **Pointer:** phones have no mouse, so `followPointer` becomes `followTouch` (above).
+
+## Portable portraits and speech
+
+The native component accepts the same `asPortrait(definition)`, `face.portrait`, and `face.irisColor` as the web renderer. Drive `viseme` with the current cue shape when the audio player reports a boundary, and clear it when paused or stopped. Pass a numeric `speech` level for amplitude-only playback. Use `still` in a directory of small avatars and animate the selected person for a smoother scroll.

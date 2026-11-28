@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { mountPerson, type MountedPerson, type PersonOptions } from './core/dom/person.ts';
 import { renderPersonSvg } from './core/person/render.ts';
 
@@ -22,15 +22,19 @@ export function PersonAvatar({ size, className, style, ...options }: PersonAvata
   const latest = useRef(options);
   latest.current = options;
 
+  const serverPrefix = `amsal-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}-`;
   const [still] = useState(() => {
     try {
       return renderPersonSvg(options.definition, {
+        idPrefix: serverPrefix,
         state: typeof options.state === 'object' ? undefined : options.state,
         mood: options.mood,
         material: options.material,
         yaw: options.yaw,
         pitch: options.pitch,
         gaze: options.lookAt ?? undefined,
+        viseme: typeof options.viseme === 'string' ? options.viseme : undefined,
+        speech: typeof options.speech === 'number' ? options.speech : undefined,
         time: 0,
         reducedMotion: true,
       });
@@ -49,10 +53,10 @@ export function PersonAvatar({ size, className, style, ...options }: PersonAvata
     };
   }, []);
 
-  const { definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, still: holdStill, label, material, speech } = options;
+  const { definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, still: holdStill, label, material, speech, viseme } = options;
   useEffect(() => {
     person.current?.update(latest.current);
-  }, [definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, holdStill, label, material, speech]);
+  }, [definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, holdStill, label, material, speech, viseme]);
 
   // The same accessible name mountPerson gives the host, so server and client markup agree.
   const decorative = label === '';

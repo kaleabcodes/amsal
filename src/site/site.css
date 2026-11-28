@@ -1898,6 +1898,28 @@ svg {
   }
 }
 
+.docs-portraits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%), 1fr));
+  gap: 8px;
+  margin: 0 0 20px;
+}
+
+.docs-portraits a {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--ink-2);
+  text-decoration: none;
+}
+
+.docs-portraits img { max-width: 100%; height: auto; }
+.docs-portraits span { color: var(--text); }
+.docs-portraits a:is(:hover, :focus-visible) { border-color: var(--lime); }
+
 .docs-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

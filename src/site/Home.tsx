@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AVATAR_MOODS } from '../core/types';
 import type { AvatarMood, AvatarState, PersonDefinition, PersonMaterial } from '../core';
+import { asPortrait } from '../core';
+import { personLink } from '../peopleShare';
 import { people, getPerson } from '../examples';
 import { PersonAvatar } from '../PersonAvatar';
 import { AssistantDemo } from './AssistantDemo';
@@ -219,20 +221,22 @@ function CastWall() {
 
 /* ------------------------------------------------------------------ playground */
 
-const PLAY_CAST = pick('dawit', 'senait', 'kai', 'almaz', 'kofi', 'ruby', 'tesfaye', 'nova');
+const PLAY_CAST = pick('dawit', 'hirut', 'bontu', 'tesfaye', 'senait', 'kai', 'almaz', 'kofi', 'ruby', 'nova');
+const PLAY_PORTRAITS = PLAY_CAST.map(asPortrait);
 
 function Playground() {
-  const [who, setWho] = useState<PersonDefinition>(PLAY_CAST[0]);
+  const [selected, setSelected] = useState(0);
+  const [shape, setShape] = useState<'classic' | 'portrait'>('portrait');
+  const cast = shape === 'portrait' ? PLAY_PORTRAITS : PLAY_CAST;
+  const who = cast[selected];
   const [state, setState] = useState<AvatarState>('idle');
   const [mood, setMood] = useState<AvatarMood>('excited');
   const [material, setMaterial] = useState<PersonMaterial>('flat');
   const extra = [state !== 'idle' && `state="${state}"`, mood !== 'neutral' && `mood="${mood}"`, material !== 'flat' && `material="${material}"`].filter(Boolean).join(' ');
-  const code = `<PersonAvatar\n  definition={getPerson('${who.id}')}\n  ${extra ? extra + '\n  ' : ''}followPointer\n/>`;
-  const share = studioLink(who.id, {
-    ...(state !== 'idle' ? { state } : {}),
-    ...(mood !== 'neutral' ? { mood } : {}),
-    ...(material !== 'flat' ? { material } : {}),
-  });
+  const castLookup = `getPerson('${who.id}')!`;
+  const definition = shape === 'portrait' ? `asPortrait(${castLookup})` : castLookup;
+  const code = `<PersonAvatar\n  definition={${definition}}\n  ${extra ? extra + '\n  ' : ''}followPointer\n/>`;
+  const share = personLink('', who, { state, mood, material });
 
   return (
     <section className="section" id="playground" aria-labelledby="play-title">
@@ -259,12 +263,16 @@ function Playground() {
           <div className="play-group">
             <h3>Person</h3>
             <div className="play-people" role="radiogroup" aria-label="Person">
-              {PLAY_CAST.map((p) => (
-                <button key={p.id} type="button" role="radio" aria-checked={who.id === p.id} aria-label={p.name} className="play-person" onClick={() => setWho(p)}>
+              {cast.map((p, index) => (
+                <button key={p.id} type="button" role="radio" aria-checked={who.id === p.id} aria-label={p.name} className="play-person" onClick={() => setSelected(index)}>
                   <img src={personImage(p, { crop: '14 4 72 72' })} alt="" width={44} height={44} />
                 </button>
               ))}
             </div>
+          </div>
+          <div className="play-group">
+            <h3>Face</h3>
+            <Tabs label="Face" value={shape} options={[{ value: 'portrait', label: 'Portrait' }, { value: 'classic', label: 'Classic' }]} onChange={setShape} />
           </div>
           <div className="play-group">
             <h3>State</h3>
@@ -410,7 +418,7 @@ export default function Page() {
   },
   native: {
     file: 'App.tsx',
-    code: `// npx expo install amsal react-native-svg
+    code: `// npx expo install amsal-avatars react-native-svg
 import { PersonAvatar } from 'amsal-avatars/native';
 import { getPerson } from 'amsal-avatars/examples';
 
@@ -420,7 +428,7 @@ export default function App() {
   },
   html: {
     file: 'index.html',
-    code: `<script type="module" src="https://unpkg.com/amsal/lib/element.js"></script>
+    code: `<script type="module" src="https://unpkg.com/amsal-avatars/lib/element.js"></script>
 
 <amsal-person preset="dawit" state="working" mood="happy"
   follow-pointer style="width: 160px"></amsal-person>`,

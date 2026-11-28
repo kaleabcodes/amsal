@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AVATAR_MOODS } from '../core/types';
-import { HAIR_STYLES, OUTFIT_STYLES, ACCESSORY_KINDS } from '../core';
+import { HAIR_STYLES, OUTFIT_STYLES, ACCESSORY_KINDS, PORTRAITS, asPortrait, personImageUrl } from '../core';
 import { getPerson } from '../examples';
 import { version } from '../../package.json';
 import { personImage } from './art';
 import { CodeBlock, Command, Glyph, InstallCommand, NPM } from './parts';
+import { personLink } from '../peopleShare';
 import { href } from './router';
 
 /** Every section, in page order. `keys` are extra words the search matches. */
 const SECTIONS: { id: string; label: string; group: string; keys: string }[] = [
   { id: 'intro', label: 'Introduction', group: 'Getting started', keys: 'overview about what svg' },
   { id: 'install', label: 'Installation', group: 'Getting started', keys: 'npm pnpm yarn bun setup quick start' },
+  { id: 'portraits', label: 'Portraits & recipes', group: 'Getting started', keys: 'geometry iris stable identity gallery face shape team save viseme compatibility' },
   { id: 'ai-skill', label: 'AI skill', group: 'Getting started', keys: 'codex coding agent install skill prompt SKILL.md' },
   { id: 'react', label: 'React', group: 'Frameworks', keys: 'personavatar component jsx tsx' },
   { id: 'next', label: 'Next.js', group: 'Frameworks', keys: 'nextjs server components ssr app router' },
@@ -27,6 +29,15 @@ const SECTIONS: { id: string; label: string; group: string; keys: string }[] = [
 ];
 const GROUPS = [...new Set(SECTIONS.map((s) => s.group))];
 const FACES = ['selam', 'tesfaye', 'almaz'].map((id) => getPerson(id)!).filter(Boolean);
+
+const portraitLinks = Object.keys(PORTRAITS).map(id => {
+  const person = asPortrait(getPerson(id)!);
+  return {
+    name: person.name,
+    image: personImageUrl(person),
+    href: personLink('', person, { state: 'idle', mood: 'neutral', material: 'flat' }),
+  };
+});
 
 const STATES = ['idle', 'thinking', 'working', 'waiting', 'blocked', 'done', 'listening', 'reading', 'speaking', 'surprised', 'stretching', 'sleeping'];
 
@@ -154,6 +165,32 @@ export function Docs({ section }: { section?: string }) {
           <Callout>
             The core (<code>amsal-avatars</code>) has no dependencies and no DOM requirement, so you can render SVG strings on a server, in a worker or at build time.
           </Callout>
+        </Section>
+
+        <Section id="portraits" title="Portraits & recipes">
+          <p>Choose a portrait under Studio → Face, or use <code>asPortrait</code> with a cast member or saved definition. Use a stable account ID when the person’s display name may change.</p>
+          <nav className="docs-portraits" aria-label="Edit a portrait in Studio">
+            {portraitLinks.map(portrait => (
+              <a key={portrait.name} href={portrait.href} aria-label={`Edit ${portrait.name} in Studio`}>
+                <img src={portrait.image} width="96" height="96" loading="lazy" alt="" />
+                <span>{portrait.name}</span>
+              </a>
+            ))}
+          </nav>
+          <CodeBlock file="TeamMember.tsx" code={`import { asPortrait, personFromId, personImageUrl } from 'amsal-avatars';
+
+const member = asPortrait(personFromId('account-42', 'Hirut'));
+const image = personImageUrl(member);
+export function TeamMember() {
+  return <span><img src={image} alt="" width={48} height={48} /> {member.name}</span>;
+}`} />
+          <p>Try the <a href="https://github.com/kaleabcodes/amsal/tree/main/examples/portraits">team directory and save-form example</a>, or run the <a href="https://github.com/kaleabcodes/amsal/tree/main/examples/ai-assistant">talking assistant</a>. The portrait example includes matching views and a four-person recognition exercise.</p>
+          <Table head={['Feature', 'Browser / React', 'React Native']} rows={[
+            ['Portraits, iris color, timed mouth shapes', 'Supported', 'Supported'],
+            ['Flat / Porcelain / Cut Paper', 'All three', 'Flat'],
+            ['Gaze input', 'Pointer or coordinates', 'TouchGazeArea or coordinates'],
+            ['Recording and animated file export', 'Studio, subject to codec support', 'Play exported assets in your app'],
+          ]} />
         </Section>
 
         <Section id="ai-skill" title="AI skill">
@@ -363,6 +400,17 @@ const detach = voice.attachStream(remoteStream); // a live call, e.g. a realtime
             talking rhythm instead. Browsers only play sound after the user has interacted with the page, so start speaking from a click or a
             reply to one.
           </Callout>
+          <h3>Timed mouth shapes</h3>
+          <p>When your speech provider supplies timings, pass closed, wide, round, or open mouth cues in seconds. The audio playback clock handles seeks and pauses. Gaps use the existing speech level.</p>
+          <CodeBlock file="speech.ts" code={`import { visemeAt, type VisemeCue } from 'amsal-avatars';
+const cues: VisemeCue[] = [
+  { start: 0, end: 0.08, shape: 'closed' },
+  { start: 0.08, end: 0.25, shape: 'open' },
+];
+avatar.update({ viseme: () => audio.paused ? undefined : visemeAt(cues, audio.currentTime) });
+audio.addEventListener('ended', () => {
+  avatar.update({ state: 'idle', viseme: undefined, speech: undefined });
+}, { once: true });`} />
         </Section>
 
         <Section id="options" title="Options">

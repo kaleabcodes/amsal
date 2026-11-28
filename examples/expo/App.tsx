@@ -4,12 +4,14 @@
  */
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { definePerson, PersonAvatar, TouchGazeArea, type AvatarMood, type AvatarState } from 'amsal-avatars/native';
+import { asPortrait } from 'amsal-avatars';
 import { people } from 'amsal-avatars/examples';
 import kaiJson from './kai.json';
 
-const kai = definePerson(kaiJson);
+const kai = asPortrait(definePerson(kaiJson));
+const portraits = people.map(asPortrait);
 
 const STATES: AvatarState[] = ['idle', 'thinking', 'working', 'waiting', 'blocked', 'done', 'listening', 'reading', 'speaking', 'surprised', 'stretching', 'sleeping'];
 const MOODS: AvatarMood[] = ['neutral', 'happy', 'sad', 'angry', 'worried', 'curious', 'shy', 'excited'];
@@ -31,41 +33,54 @@ export default function App() {
   const [mood, setMood] = useState<AvatarMood>('neutral');
   const [person, setPerson] = useState(kai);
   const [followTouch, setFollowTouch] = useState(true);
+  const [animateCast, setAnimateCast] = useState(false);
   const [showCast, setShowCast] = useState(true);
 
   return (
     <TouchGazeArea style={styles.screen}>
       <StatusBar style="light" />
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.hero}>
-          <PersonAvatar definition={person} state={state} mood={mood} followTouch={followTouch} size={220} />
-          <Text style={styles.name}>{person.name}</Text>
-        </View>
+      <FlatList
+        data={showCast ? portraits : []}
+        keyExtractor={(item) => item.id}
+        numColumns={4}
+        initialNumToRender={2}
+        maxToRenderPerBatch={3}
+        windowSize={3}
+        contentContainerStyle={styles.content}
+        columnWrapperStyle={styles.gridRow}
+        ListHeaderComponent={
+          <View style={styles.controls}>
+            <View style={styles.hero}>
+              <PersonAvatar definition={person} state={state} mood={mood} followTouch={followTouch} size={220} />
+              <Text style={styles.name}>{person.name}</Text>
+            </View>
 
-        <Text style={styles.label}>State</Text>
-        <Chips values={STATES} value={state} onChange={setState} />
-        <Text style={styles.label}>Mood</Text>
-        <Chips values={MOODS} value={mood} onChange={setMood} />
+            <Text style={styles.label}>State</Text>
+            <Chips values={STATES} value={state} onChange={setState} />
+            <Text style={styles.label}>Mood</Text>
+            <Chips values={MOODS} value={mood} onChange={setMood} />
 
-        <View style={styles.row}>
-          <Text style={styles.rowText}>Look at my finger</Text>
-          <Switch value={followTouch} onValueChange={setFollowTouch} />
-        </View>
-        <View style={styles.row}>
-          <Text style={styles.rowText}>Show the cast ({people.length} live avatars)</Text>
-          <Switch value={showCast} onValueChange={setShowCast} />
-        </View>
+            <View style={styles.row}>
+              <Text style={styles.rowText}>Look at my finger</Text>
+              <Switch value={followTouch} onValueChange={setFollowTouch} />
+            </View>
+            <View style={styles.row}>
+              <Text style={styles.rowText}>Show the cast ({people.length} avatars)</Text>
+              <Switch value={showCast} onValueChange={setShowCast} />
+            </View>
 
-        {showCast ? (
-          <View style={styles.grid}>
-            {people.map((p) => (
-              <Pressable key={p.id} onPress={() => setPerson(p)} accessibilityRole="button" accessibilityLabel={`Show ${p.name}`}>
-                <PersonAvatar definition={p} state={state} mood={mood} size={64} fps={20} label="" />
-              </Pressable>
-            ))}
+            {showCast && <View style={styles.row}>
+              <Text style={styles.rowText}>Animate thumbnails</Text>
+              <Switch value={animateCast} onValueChange={setAnimateCast} />
+            </View>}
           </View>
-        ) : null}
-      </ScrollView>
+        }
+        renderItem={({ item }) => (
+          <Pressable onPress={() => setPerson(item)} accessibilityRole="button" accessibilityLabel={`Show ${item.name}`}>
+            <PersonAvatar definition={item} state={state} mood={mood} size={64} fps={20} still={!animateCast} label="" />
+          </Pressable>
+        )}
+      />
     </TouchGazeArea>
   );
 }
@@ -83,5 +98,6 @@ const styles = StyleSheet.create({
   chipTextOn: { color: '#111' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 20, marginTop: 16 },
   rowText: { color: '#ddd', fontSize: 15 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 24, paddingHorizontal: 12 },
+  controls: { paddingBottom: 24 },
+  gridRow: { justifyContent: 'space-evenly', marginBottom: 8 },
 });

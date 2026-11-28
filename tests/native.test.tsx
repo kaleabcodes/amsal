@@ -11,7 +11,7 @@ vi.mock('react-native-svg', () => {
   const as = (tag: string) => ({ children, ...props }: { children?: ReactNode }) =>
     createElement(`rn-${tag}`, Object.fromEntries(Object.entries(props).map(([k, v]) => [k.toLowerCase(), String(v)])), children);
   return {
-    default: as('svg'),
+    default: as('svg'), Use: as('use'), Mask: as('mask'),
     G: as('g'), Path: as('path'), Circle: as('circle'), Ellipse: as('ellipse'), Rect: as('rect'), Defs: as('defs'),
     ClipPath: as('clippath'), LinearGradient: as('lineargradient'), RadialGradient: as('radialgradient'), Stop: as('stop'),
   };

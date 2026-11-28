@@ -11,12 +11,13 @@
  */
 import { createElement, memo, type ComponentRef, type ComponentType, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AccessibilityInfo, AppState, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop, Mask, Use } from 'react-native-svg';
 import { createAnimator } from '../core/animator.ts';
 import { currentPointer, subscribeMountFrames } from '../core/dom/clock.ts';
 import { pointerGaze } from '../core/follow.ts';
 import { lookOf, type AvatarStateDefinition } from '../core/motion.ts';
-import { personFrame, renderPersonSvg, type PersonFrame, type PersonMaterial, type PersonRenderOptions } from '../core/person/render.ts';
+import type { Viseme } from '../core/person/viseme.ts';
+import { personFrame, renderFrameSvg, type PersonFrame, type PersonMaterial, type PersonRenderOptions } from '../core/person/render.ts';
 import type { PersonDefinition } from '../core/person/types.ts';
 import { parseSvg, type SvgNode } from '../core/svgTree.ts';
 import type { AvatarMood, AvatarState } from '../core/types.ts';
@@ -49,6 +50,8 @@ export interface PersonAvatarProps {
   size?: number;
   /** Frames per second while animating (default 30, at most 60). */
   fps?: number;
+  viseme?: Viseme;
+  speech?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -63,6 +66,8 @@ const COMPONENTS: Record<string, ComponentType<Record<string, unknown>>> = {
   linearGradient: LinearGradient,
   radialGradient: RadialGradient,
   stop: Stop,
+  use: Use,
+  mask: Mask,
 } as unknown as Record<string, ComponentType<Record<string, unknown>>>;
 
 /** The look starts between the eyes, as a fraction of the box (as on the web). */
@@ -172,6 +177,8 @@ export function PersonAvatar({
   label,
   size = 96,
   fps = 30,
+  viseme,
+  speech,
   style,
 }: PersonAvatarProps) {
   const prefix = `kp${useId().replace(/[^A-Za-z0-9]/g, '')}-`;
@@ -184,7 +191,7 @@ export function PersonAvatar({
   const animator = useMemo(createAnimator, []);
   const view = useRef<ComponentRef<typeof View>>(null);
   const box = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
-  const props = { definition, state, mood, yaw, pitch, lookAt, holdGaze, followTouch, still, reducedMotion, active, fps };
+  const props = { definition, state, mood, yaw, pitch, lookAt, holdGaze, followTouch, still, reducedMotion, active, fps, viseme, speech };
   const latest = useRef(props);
   latest.current = props;
 
@@ -200,6 +207,8 @@ export function PersonAvatar({
       options: {
         yaw: p.yaw,
         pitch: p.pitch,
+        speech: p.speech,
+        viseme: p.viseme,
         time: p.still ? 0 : time,
         state: look.state,
         mood: look.mood,
@@ -217,8 +226,9 @@ export function PersonAvatar({
   const tree = useMemo(() => {
     animator.reset();
     const { options } = frameOptions(0, null);
-    const markup = renderPersonSvg(definition, { ...options, material: 'flat' });
-    store.reset(personFrame(definition, options));
+    const first = personFrame(definition, options);
+    const markup = renderFrameSvg(definition, { ...options, material: 'flat' }, first);
+    store.reset(first);
     return parseSvg(markup)[0];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [definition, orbit, prefix]);
@@ -275,7 +285,7 @@ export function PersonAvatar({
   // Any change of input wakes this avatar's frames.
   useEffect(() => {
     frames.current?.request();
-  }, [tree, active, fps, state, mood, yaw, pitch, lookAt?.x, lookAt?.y, holdGaze, followTouch, still, reducedMotion]);
+  }, [tree, active, fps, state, mood, yaw, pitch, lookAt?.x, lookAt?.y, holdGaze, followTouch, still, reducedMotion, speech, viseme]);
 
   const decorative = label === '';
   return (

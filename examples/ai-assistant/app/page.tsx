@@ -1,18 +1,19 @@
 'use client';
 
 import { useChat } from '@ai-sdk/react';
+import { asPortrait } from 'amsal-avatars';
 import { getPerson } from 'amsal-avatars/examples';
 import { PersonAvatar, useAvatarAssistant, useVoice } from 'amsal-avatars/react';
 import { useState } from 'react';
 
-const selam = getPerson('selam')!;
+const selam = asPortrait(getPerson('selam')!);
 
 /** The text of a UI message: its text parts, in order. */
 const textOf = (message: { parts: { type: string; text?: string }[] }) =>
   message.parts.map((part) => (part.type === 'text' ? part.text : '')).join('');
 
 export default function Page() {
-  const { messages, sendMessage, status } = useChat();
+  const { messages, sendMessage, status, stop } = useChat();
   const [input, setInput] = useState('');
   const [voiceOn, setVoiceOn] = useState(true);
   const voice = useVoice();
@@ -49,7 +50,7 @@ export default function Page() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!input.trim()) return;
+          if (!input.trim() || status === 'submitted' || status === 'streaming') return;
           sendMessage({ text: input });
           setInput('');
         }}
@@ -57,8 +58,11 @@ export default function Page() {
         <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Say something to Selam…" aria-label="Message" />
         <button type="submit" disabled={status === 'submitted' || status === 'streaming'}>Send</button>
       </form>
+      {(status === 'streaming' || status === 'submitted' || assistant.state === 'speaking') && (
+        <button type="button" onClick={() => { void stop(); assistant.stop(); }}>Stop response</button>
+      )}
       <label>
-        <input type="checkbox" checked={voiceOn} onChange={(e) => { setVoiceOn(e.target.checked); assistant.stop(); }} /> Read replies aloud
+        <input type="checkbox" checked={voiceOn} onChange={(e) => { setVoiceOn(e.target.checked); if (!e.target.checked) assistant.stop(); }} /> Read replies aloud
       </label>
     </main>
   );

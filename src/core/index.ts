@@ -1,8 +1,12 @@
 export * from './person/types.ts';
-export * from './person/render.ts';
+export { personImageUrl, renderPersonSvg, personFrame, mouthForSpeech, PERSON_MATERIALS, ACCESSORY_COLORS, type PersonFrame, type PersonMaterial, type PersonRenderOptions } from './person/render.ts';
 export * from './person/validate.ts';
 export { isMood, isState } from './motion.ts';
 export type { AvatarMood, AvatarState } from './types.ts';
 export { parseSvg, type SvgNode } from './svgTree.ts';
 export { createAnimator, type Animator, type AnimatorStep } from './animator.ts';
 export { lookOf } from './motion.ts';
+
+export { asPortrait, portraitGeometry, PORTRAITS } from './person/portrait.ts';
+export * from './person/viseme.ts';
+export { personFromId } from './person/generate.ts';

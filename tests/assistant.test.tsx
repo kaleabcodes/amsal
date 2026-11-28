@@ -167,6 +167,22 @@ describe('useAvatarAssistant', () => {
     await act(async () => root.unmount());
   });
 
+  it('does not read a cancelled partial reply when the chat returns to ready', async () => {
+    const { voice, played } = fakeVoice();
+    let assistant!: AvatarAssistant;
+    function Probe({ status }: { status: AvatarAssistantOptions['status'] }) {
+      assistant = useAvatarAssistant({ status, reply: 'Partial answer', voice, speak: async () => 'clip.mp3' });
+      return null;
+    }
+    const root = createRoot(document.createElement('div'));
+    await act(async () => root.render(<Probe status="streaming" />));
+    await act(async () => assistant.stop());
+    await act(async () => root.render(<Probe status="ready" />));
+    expect(played).toEqual([]);
+    expect(assistant.state).toBe('idle');
+    await act(async () => root.unmount());
+  });
+
   it('keeps the mood on the face after a reply, with no celebration by default', async () => {
     let out!: AvatarAssistant;
     function Probe(props: AvatarAssistantOptions) {

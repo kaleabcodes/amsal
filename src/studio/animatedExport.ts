@@ -90,43 +90,54 @@ export function videoFormat(): { mime: string; extension: 'mp4' | 'webm' } | nul
   return null;
 }
 
-/**
- * A video of the clip. MediaRecorder records in real time, so every frame is drawn first and
- * then played back at its own pace while recording: the export takes as long as the clip.
- */
+/** Paint into a capture canvas as frames become ready, retaining only the current frame. */
 export async function exportVideo(person: PersonDefinition, look: ExportLook, clip: ClipOptions): Promise<{ blob: Blob; extension: string }> {
   const format = videoFormat();
   if (!format) throw new Error('This browser can’t record video. Try Chrome, Edge, Firefox or Safari.');
-  const frames: ImageBitmap[] = [];
-  const background = clip.background ?? '#ffffff';
-  await drawFrames(person, look, { ...clip, background }, async (ctx) => {
-    frames.push(await createImageBitmap(ctx.canvas));
-  });
-
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = clip.size;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('This browser can’t draw to a canvas.');
-  ctx.drawImage(frames[0], 0, 0);
   const stream = canvas.captureStream(clip.fps);
-  const recorder = new MediaRecorder(stream, { mimeType: format.mime, videoBitsPerSecond: 4_000_000 });
-  const chunks: Blob[] = [];
-  recorder.ondataavailable = (event) => event.data.size && chunks.push(event.data);
-  const stopped = new Promise<void>((resolve) => (recorder.onstop = () => resolve()));
-
-  recorder.start();
-  const started = performance.now();
-  for (let i = 0; i < frames.length; i++) {
-    const due = started + (i * 1000) / clip.fps;
-    await new Promise((resolve) => setTimeout(resolve, Math.max(0, due - performance.now())));
-    ctx.drawImage(frames[i], 0, 0);
+  try {
+    const recorder = new MediaRecorder(stream, { mimeType: format.mime, videoBitsPerSecond: 4_000_000 });
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+    let started = 0;
+    const stopped = new Promise<void>(resolve => { recorder.onstop = () => resolve(); });
+    const failed = new Promise<never>((_, reject) => {
+      recorder.onerror = () => reject(new Error('The browser stopped recording the video.'));
+    });
+    const record = async () => {
+      await drawFrames(person, look, { ...clip, background: clip.background ?? '#ffffff' }, async (frame, i) => {
+        if (i > 0) {
+          if (recorder.state === 'inactive') throw new Error('Recording ended early.');
+          const delay = started + i * 1000 / clip.fps - performance.now();
+          if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));
+        }
+        ctx.drawImage(frame.canvas, 0, 0);
+        if (i === 0) { recorder.start(); started = performance.now(); }
+      });
+      await new Promise(resolve => setTimeout(resolve, 1000 / clip.fps));
+      recorder.stop();
+      await stopped;
+    };
+    await Promise.race([record(), failed]);
+    return { blob: new Blob(chunks, { type: format.mime.split(';')[0] }), extension: format.extension };
+  } finally {
+    stream.getTracks().forEach(track => track.stop());
   }
-  await new Promise((resolve) => setTimeout(resolve, 1000 / clip.fps));
-  recorder.stop();
-  await stopped;
-  stream.getTracks().forEach((track) => track.stop());
-  frames.forEach((frame) => frame.close());
-  return { blob: new Blob(chunks, { type: format.mime.split(';')[0] }), extension: format.extension };
+}
+
+/** Estimate frame-based downloads from one actual encoded frame of this portrait. */
+export async function estimateClipSizes(person: PersonDefinition, look: ExportLook, seconds: number) {
+  const gif = await exportGif(person, look, {size: 320, fps: 1, seconds: 1});
+  const lottie = await exportLottie(person, look, {size: 256, fps: 1, seconds: 1});
+  return {
+    gif: gif.size * 20 * seconds,
+    lottie: lottie.size * 15 * seconds,
+    video: 4_000_000 / 8 * seconds,
+  };
 }
 
 /**

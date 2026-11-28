@@ -9,10 +9,11 @@
  * attributes that changed (transforms, the mouth's path, opacities). It runs
  * on the page's shared animation loop with every other avatar.
  */
+import type { Viseme } from '../person/viseme.ts';
 import { createAnimator } from '../animator.ts';
 import { pointerGaze } from '../follow.ts';
 import { lookOf, type AvatarStateDefinition } from '../motion.ts';
-import { personFrame, renderPersonSvg, type PersonFrame, type PersonMaterial } from '../person/render.ts';
+import { personFrame, renderFrameSvg, type PersonRenderOptions, type PersonFrame, type PersonMaterial } from '../person/render.ts';
 import type { PersonDefinition } from '../person/types.ts';
 import type { AvatarMood, AvatarState } from '../types.ts';
 import { currentPointer, isHighRefresh, subscribeMountFrames } from './clock.ts';
@@ -48,6 +49,7 @@ export interface PersonOptions {
    * `Voice`'s `level` from `amsal-avatars/voice`), so speech animates without re-rendering anything.
    */
   speech?: number | (() => number);
+  viseme?: Viseme | (() => Viseme | undefined);
 }
 
 export interface MountedPerson {
@@ -115,13 +117,14 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
   };
 
   /** Write the whole SVG, then keep handles to the parts that move. */
-  const build = (frameOptions: Parameters<typeof renderPersonSvg>[1]) => {
-    host.innerHTML = renderPersonSvg(opts.definition, { ...frameOptions, idPrefix: prefix, material: opts.material });
+  const build = (frameOptions: PersonRenderOptions) => {
+    const options = { ...frameOptions, idPrefix: prefix, material: opts.material };
+    last = personFrame(opts.definition, options);
+    host.innerHTML = renderFrameSvg(opts.definition, options, last);
     mountedMaterial = opts.material;
     mountedOrbit = (opts.yaw !== undefined || opts.pitch !== undefined);
     parts = new Map();
     host.querySelectorAll('[data-p]').forEach((el) => parts.set(el.getAttribute('data-p') as string, el));
-    last = personFrame(opts.definition, { ...frameOptions, idPrefix: prefix });
     mountedFor = opts.definition;
   };
 
@@ -159,12 +162,13 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
         motionBlend: step.motionBlend,
         gaze: step.gaze,
         reducedMotion,
+        viseme: typeof p.viseme === 'function' ? p.viseme() : p.viseme,
         speech: typeof p.speech === 'function' ? safeLevel(p.speech) : p.speech,
       };
       if (mountedFor !== p.definition || mountedMaterial !== p.material || mountedOrbit !== (p.yaw !== undefined || p.pitch !== undefined) || !host.firstElementChild) build(frameOptions);
       else apply(personFrame(p.definition, { ...frameOptions, idPrefix: prefix }));
       failed = false;
-      return !p.still && (!reducedMotion || step.moving || typeof p.speech === 'function');
+      return !p.still && (!reducedMotion || step.moving || typeof p.speech === 'function' || typeof p.viseme === 'function');
     } catch (error) {
       if (!failed) {
         host.textContent = '';
@@ -191,7 +195,7 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
         return isHighRefresh() ? 1 / MAX_FPS : true;
       },
     },
-    () => opts.still || !visible || (!failed && !opts.followPointer && typeof opts.state !== 'object' && typeof opts.speech !== 'function'),
+    () => opts.still || !visible || (!failed && !opts.followPointer && typeof opts.state !== 'object' && typeof opts.speech !== 'function' && typeof opts.viseme !== 'function'),
   );
   resize?.observe(host);
   intersect?.observe(host);

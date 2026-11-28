@@ -38,3 +38,15 @@ jobs:
             grep -q "package/lib/$f" "$RUNNER_TEMP/files.txt" || { echo "missing lib/$f"; exit 1; }
           done
           head -c 13 lib/react.js | grep -q "use client" || { echo "lib/react.js lost its 'use client'"; exit 1; }
+      - name: Exercise the packed SDK in Chromium, Firefox and WebKit
+        working-directory: examples/portraits
+        run: |
+          cp "$RUNNER_TEMP"/amsal-avatars-*.tgz amsal-avatars.tgz
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium firefox webkit
+          npm run check:browsers
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portrait-browser-results
+          path: examples/portraits/artifacts
