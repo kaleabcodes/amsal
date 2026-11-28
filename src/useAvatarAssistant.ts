@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { assistantLook, extractMood, moodSegments, speakable, speakingTime, type ChatStatus } from './assistant.ts';
 import type { AvatarMood, AvatarState } from './core/types.ts';
 import { canSay, createVoice, type SayOptions, type Voice, type VoiceOptions } from './voice.ts';
+import { visemeAt, type Viseme, type VisemeCue } from './core/person/viseme.ts';
 
 /** A Voice for this component's lifetime (see `amsal-avatars/voice`). Null during server rendering. */
 export function useVoice(options?: VoiceOptions): Voice | null {
@@ -16,11 +17,22 @@ export function useVoice(options?: VoiceOptions): Voice | null {
 }
 
 /**
- * How a finished reply is read aloud: `'browser'` for the browser's built-in voice, or a function
- * that turns text into audio (a Blob or URL), e.g. by calling your own text-to-speech route. It is
- * called once per part of the reply, with that part's mood so the voice can match the face.
+ * Audio for one part of a reply, with the mouth shapes to make while it plays. Get `visemes` from
+ * your speech service with the adapters in `amsal-avatars` (visemesFromAzure,
+ * visemesFromCharacters, visemesFromWords), timed from the start of this audio.
  */
-export type SpeakWith = 'browser' | ((text: string, signal: AbortSignal, mood?: AvatarMood) => Promise<Blob | string>);
+export interface SpokenAudio {
+  audio: Blob | string;
+  visemes?: VisemeCue[];
+}
+
+/**
+ * How a finished reply is read aloud: `'browser'` for the browser's built-in voice, or a function
+ * that turns text into audio (a Blob or URL, or `{ audio, visemes }` for exact lip shapes), e.g. by
+ * calling your own text-to-speech route. It is called once per part of the reply, with that part's
+ * mood so the voice can match the face.
+ */
+export type SpeakWith = 'browser' | ((text: string, signal: AbortSignal, mood?: AvatarMood) => Promise<Blob | string | SpokenAudio>);
 
 export interface AvatarAssistantOptions {
   /** Where the chat is: `useChat().status` from the AI SDK, or your own. */
@@ -48,7 +60,7 @@ export interface AvatarAssistantOptions {
 
 export interface AvatarAssistant {
   /** Spread onto `<PersonAvatar />`: state, mood and, while talking, the voice level. */
-  avatarProps: { state: AvatarState; mood: AvatarMood; speech?: () => number };
+  avatarProps: { state: AvatarState; mood: AvatarMood; speech?: () => number; viseme?: () => Viseme | undefined };
   state: AvatarState;
   mood: AvatarMood;
   /** The reply with its mood tags removed, ready to show. */
@@ -89,6 +101,8 @@ export function useAvatarAssistant(options: AvatarAssistantOptions): AvatarAssis
   const spoken = useRef<string | null>(null);
   const interrupted = useRef(false);
   const abort = useRef<AbortController | null>(null);
+  /** The viseme cues for the audio playing now, if the speech service gave them. */
+  const cues = useRef<VisemeCue[] | null>(null);
 
   useEffect(() => {
     if (extracted.mood) setMood(extracted.mood);
@@ -151,7 +165,14 @@ export function useAvatarAssistant(options: AvatarAssistantOptions): AvatarAssis
         if (!audio) await sayInBrowser(part.text, controller);
         else {
           const clip = await audio[i];
-          if (!controller.signal.aborted) await voice.play(clip);
+          if (controller.signal.aborted) continue;
+          const spoken = typeof clip === 'object' && !(clip instanceof Blob) ? clip : { audio: clip };
+          cues.current = spoken.visemes?.length ? spoken.visemes : null;
+          try {
+            await voice.play(spoken.audio);
+          } finally {
+            cues.current = null;
+          }
         }
       }
     } catch (error) {
@@ -198,10 +219,13 @@ export function useAvatarAssistant(options: AvatarAssistantOptions): AvatarAssis
   );
 
   const state = assistantLook({ status, listening, voiceSpeaking: speaking || mouthing, justFinished });
+  // With viseme cues, the mouth makes each sound's shape at the moment the audio reaches it; gaps
+  // between cues fall back to the voice level.
+  const viseme = useMemo(() => (voice ? () => (cues.current ? visemeAt(cues.current, voice.time()) : undefined) : undefined), [voice]);
   // Lip-sync only while real audio plays; mouthing uses the speaking state's own talking loop.
   const speech = speaking && voice ? voice.level : undefined;
   return {
-    avatarProps: speech ? { state, mood, speech } : { state, mood },
+    avatarProps: speech ? { state, mood, speech, ...(viseme ? { viseme } : {}) } : { state, mood },
     state,
     mood,
     text: extracted.text,

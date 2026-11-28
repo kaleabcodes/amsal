@@ -400,17 +400,45 @@ const detach = voice.attachStream(remoteStream); // a live call, e.g. a realtime
             talking rhythm instead. Browsers only play sound after the user has interacted with the page, so start speaking from a click or a
             reply to one.
           </Callout>
-          <h3>Timed mouth shapes</h3>
-          <p>When your speech provider supplies timings, pass closed, wide, round, or open mouth cues in seconds. The audio playback clock handles seeks and pauses. Gaps use the existing speech level.</p>
-          <CodeBlock file="speech.ts" code={`import { visemeAt, type VisemeCue } from 'amsal-avatars';
-const cues: VisemeCue[] = [
-  { start: 0, end: 0.08, shape: 'closed' },
-  { start: 0.08, end: 0.25, shape: 'open' },
-];
-avatar.update({ viseme: () => audio.paused ? undefined : visemeAt(cues, audio.currentTime) });
-audio.addEventListener('ended', () => {
-  avatar.update({ state: 'idle', viseme: undefined, speech: undefined });
-}, { once: true });`} />
+          <h3>Exact lip shapes</h3>
+          <p>
+            The voice level opens and closes the mouth. For the right shape for each sound, give the avatar <strong>visemes</strong>: the 15
+            standard mouth shapes (<code>sil PP FF TH DD kk CH SS nn RR aa E ih oh ou</code>) used by Meta’s lip sync and many speech
+            services. Turn your provider’s timing data into cues with an adapter, then show the cue for the moment the audio has reached.
+            Gaps between cues fall back to the voice level.
+          </p>
+          <CodeBlock
+            file="lipsync.ts"
+            code={`import { visemeAt, visemesFromAzure, visemesFromCharacters, visemesFromWords, visemesFromText } from 'amsal-avatars';
+
+// Azure Speech: collect the synthesizer's visemeReceived events.
+const cues = visemesFromAzure(events);           // [{ audioOffset, visemeId }]
+// ElevenLabs "with timestamps": the alignment object.
+const cues = visemesFromCharacters(alignment);   // { characters, character_start_times_seconds, … }
+// Any service with word timings, or just the text and how long it takes.
+const cues = visemesFromWords(words);            // [{ word, start, end }]
+const cues = visemesFromText(text, 0, duration);
+
+avatar.update({ viseme: () => visemeAt(cues, voice.time()) });`}
+          />
+          <p>
+            With <code>useAvatarAssistant</code>, return the cues with the audio from your <code>speak</code> function and the avatar follows
+            them while that audio plays:
+          </p>
+          <CodeBlock
+            file="app/page.tsx"
+            code={`useAvatarAssistant({
+  status, reply, voice,
+  speak: async (text, signal) => {
+    const { audio, alignment } = await (await fetch('/api/tts', { method: 'POST', body: text, signal })).json();
+    return { audio: base64ToBlob(audio), visemes: visemesFromCharacters(alignment) };
+  },
+});`}
+          />
+          <Callout>
+            The older names still work: <code>closed</code>, <code>wide</code>, <code>round</code> and <code>open</code>.{' '}
+            <code>voice.time()</code> is the playback position in seconds, so seeking and pausing stay in step.
+          </Callout>
         </Section>
 
         <Section id="options" title="Options">

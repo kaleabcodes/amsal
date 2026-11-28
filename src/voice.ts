@@ -37,6 +37,11 @@ export interface Voice {
   readonly level: () => number;
   /** True while something is being spoken. */
   readonly speaking: () => boolean;
+  /**
+   * How far the current speech has played, in seconds (0 when nothing plays). A stable function:
+   * with viseme cues, `viseme={() => visemeAt(cues, voice.time())}` keeps the mouth on the sound.
+   */
+  readonly time: () => number;
   /** Play audio (a URL, a Blob, or an <audio>/<video> element); resolves when it ends or is stopped. */
   play(source: string | Blob | HTMLMediaElement): Promise<void>;
   /** Speak text with the browser's built-in voice; resolves when it's done or stopped. */
@@ -154,9 +159,12 @@ export function createVoice(options: VoiceOptions = {}): Voice {
     notify();
   };
 
+  const time = () => (element ? element.currentTime || 0 : synth ? Math.max(0, (performance.now() - synth.started) / 1000) : 0);
+
   return {
     level,
     speaking,
+    time,
 
     play(source) {
       stop();

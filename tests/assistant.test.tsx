@@ -101,10 +101,12 @@ function fakeVoice() {
   const listeners = new Set<(s: boolean) => void>();
   let finish: (() => void) | null = null;
   const played: (Blob | string)[] = [];
+  let clock = 0;
   const set = (s: boolean) => listeners.forEach((l) => l(s));
   const voice: Voice = {
     level: () => 0.5,
     speaking: () => !!finish,
+    time: () => clock,
     play(source) {
       played.push(source as Blob | string);
       set(true);
@@ -125,10 +127,41 @@ function fakeVoice() {
     stop: () => finish?.(),
     destroy: () => {},
   };
-  return { voice, played, finish: () => finish?.() };
+  return { voice, played, finish: () => finish?.(), seek: (seconds: number) => (clock = seconds) };
 }
 
 describe('useAvatarAssistant', () => {
+  it('shapes the mouth from visemes returned with the audio, in step with playback', async () => {
+    const { voice, played, finish, seek } = fakeVoice();
+    let out!: AvatarAssistant;
+    const cues = [
+      { start: 0, end: 0.2, shape: 'PP' as const },
+      { start: 0.2, end: 0.5, shape: 'aa' as const },
+    ];
+    function Probe(props: Omit<AvatarAssistantOptions, 'voice' | 'speak'>) {
+      out = useAvatarAssistant({ ...props, voice, speak: async () => ({ audio: 'hi.mp3', visemes: cues }) });
+      return null;
+    }
+    const root = createRoot(document.createElement('div'));
+    await act(async () => root.render(<Probe status="submitted" />));
+    await act(async () => root.render(<Probe status="streaming" reply="[mood:happy] Hi!" />));
+    await act(async () => root.render(<Probe status="ready" reply="[mood:happy] Hi!" />));
+    await act(async () => {});
+    expect(played).toEqual(['hi.mp3']);
+    const viseme = out.avatarProps.viseme!;
+    seek(0.1);
+    expect(viseme()).toBe('PP');
+    seek(0.3);
+    expect(viseme()).toBe('aa');
+    seek(0.7);
+    expect(viseme()).toBeUndefined();
+    // Once the clip ends its cues are dropped, so the next clip can't reuse them.
+    await act(async () => finish());
+    seek(0.1);
+    expect(viseme()).toBeUndefined();
+    await act(async () => root.unmount());
+  });
+
   it('thinks, reads the reply aloud in its mood, then is done', async () => {
     const { voice, played, finish } = fakeVoice();
     let out!: AvatarAssistant;

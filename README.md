@@ -248,6 +248,17 @@ export default function Chat() {
 
 Replies are read aloud with the browser's voice by default. Pass `speak: (text, signal, mood) => fetch('/api/tts', …)` to use any text-to-speech service; the lips follow the real audio. See it live in the [AI demo](https://amsal.kaleabcodes.dev/#/home/assistant).
 
+**Exact lip shapes.** For the right mouth shape on every sound, return visemes with the audio. Amsal draws the 15 standard shapes (`sil PP FF TH DD kk CH SS nn RR aa E ih oh ou`) and has adapters for common speech services:
+
+```ts
+import { visemesFromAzure, visemesFromCharacters, visemesFromWords } from 'amsal-avatars';
+
+speak: async (text, signal) => {
+  const { audio, alignment } = await fetchSpeech(text, signal);  // e.g. ElevenLabs with timestamps
+  return { audio, visemes: visemesFromCharacters(alignment) };
+}
+```
+
 ## Options
 
 Shared by `<PersonAvatar />` and `mountPerson`. The React component also takes `size`, `className` and `style`.

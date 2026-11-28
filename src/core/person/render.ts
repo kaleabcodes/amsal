@@ -11,7 +11,7 @@
  * attributes.
  */
 import { mix, parseHex, shade, tint, toHex, toOklch, type Rgb } from '../color.ts';
-import type { Viseme } from './viseme.ts';
+import { VISEME_SHAPES, type Viseme } from './viseme.ts';
 import { portraitGeometry, portraitHead } from './portrait.ts';
 import { applyExpression, type FaceExpression } from './expression.ts';
 import { ribbonPieces, type Rim } from '../effects.ts';
@@ -456,14 +456,15 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   o = Math.max(lerp(o, 0, slit), pose.mouthOpen);
   s = clamp(s + pose.smileOffset, -1, 1);
   o = clamp(o, 0, 1);
-  const shape = options.viseme;
+  // A viseme sets the mouth for the sound being spoken; unknown names are ignored.
+  const shape = options.viseme ? VISEME_SHAPES[options.viseme] : undefined;
   if (shape) {
-    o = { closed: 0, round: .72, open: .98, wide: .35 }[shape];
+    o = shape.open;
     s *= .24;
   }
   // A pucker pushes the lips forward into a small round mouth.
   s *= 1 - .75 * extras.pucker;
-  const narrow = lerp(1, 0.5, dots) * (shape === 'round' ? .55 : shape === 'wide' ? 1.19 : 1) * (1 - .42 * extras.pucker);
+  const narrow = lerp(1, 0.5, dots) * (shape?.width ?? 1) * (1 - .42 * extras.pucker);
   const mx = 50 + 1.6 * dots;
   const half = (4.3 + 1.95 * Math.max(s, 0) + 0.7 * o) * narrow * age.mouth;
   const cy = MOUTH_Y - s * 1.2;
@@ -481,11 +482,15 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   const lowerMid = (cy + bottom) / 2 + (3.3 + (geometry?.lips ?? 0) * 1.6) / 4;
   frame.lipShine = { cx: f(mx - .5), cy: f(lowerMid + .1), rx: f(half * .36), ry: '.62' };
   frame.lipShadow = { cx: f(mx), cy: f(lowerMid + 2.15), rx: f(half * .52), ry: '1' };
-  const show = smoothstep(0.14, 0.34, o);
+  // Teeth show once the mouth parts; f, s and th show them even through a narrow gap.
+  const show = shape?.teeth ? Math.max(smoothstep(0.02, 0.1, o), smoothstep(0.14, 0.34, o)) : smoothstep(0.14, 0.34, o);
   const topMid = (cy + top) / 2;
   const bottomMid = (cy + bottom) / 2;
   frame.teeth = { cx: f(mx), cy: f(topMid + 0.3), rx: f(half * 0.89), ry: f(1.15), opacity: f(show * (1 - dots)) };
-  frame.tongue = { cx: f(mx), cy: f(bottomMid + 0.2), rx: f(half * 0.5), ry: f(Math.max(0.1, o * 1.7)), opacity: f(show) };
+  // For th, t, n and l the tongue rises to the teeth.
+  frame.tongue = shape?.tongue
+    ? { cx: f(mx), cy: f(topMid + 1.1), rx: f(half * 0.42), ry: f(Math.max(0.5, o * 1.6)), opacity: f(Math.max(show, smoothstep(0.1, 0.2, o))) }
+    : { cx: f(mx), cy: f(bottomMid + 0.2), rx: f(half * 0.5), ry: f(Math.max(0.1, o * 1.7)), opacity: f(show) };
 
   // States' marks, outside the head: a typing bubble while thinking, a badge when blocked, a band
   // of ribbons round the head while working and celebrating.
