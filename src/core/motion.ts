@@ -120,33 +120,69 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 const smooth = (u: number) => { const x = clamp(u, 0, 1); return x * x * (3 - 2 * x); };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
-/** Blink closure 0..1: one blink per ~4.2 s slot at a seeded offset, sometimes a double blink. */
+/**
+ * One blink's closure at `u` seconds after it starts: the lid drops fast (about 70 ms), rests shut
+ * for a moment and lifts more slowly (about 160 ms), as real lids do. `depth` below 1 is a half
+ * blink that doesn't quite close.
+ */
+function blinkShape(u: number, depth = 1): number {
+  const CLOSE = 0.07, HOLD = 0.03, OPEN = 0.16;
+  if (u <= 0 || u >= CLOSE + HOLD + OPEN) return 0;
+  if (u < CLOSE) return depth * smooth(u / CLOSE);
+  if (u < CLOSE + HOLD) return depth;
+  const k = (u - CLOSE - HOLD) / OPEN;
+  return depth * (1 - k) * (1 - k);
+}
+
+/**
+ * Blink closure 0..1. Blinks come irregularly, as people's do: one somewhere in each ~3.8 s slot,
+ * sometimes a quick double, now and then a half blink.
+ */
 export function blinkAt(seed: number, t: number): number {
-  const SLOT = 4.2, DUR = 0.19;
+  const SLOT = 3.8;
   const slot = Math.floor(t / SLOT);
   let closure = 0;
   for (const s of [slot - 1, slot]) {
-    const start = s * SLOT + 0.5 + noise(seed, s * 2) * 2.9;
-    const starts = noise(seed, s * 2 + 1) > 0.8 ? [start, start + 0.34] : [start];
-    for (const b of starts) {
-      const u = (t - b) / DUR;
-      if (u > 0 && u < 1) closure = Math.max(closure, Math.sin(Math.PI * u));
-    }
+    const start = s * SLOT + 0.3 + noise(seed, s * 2) * 3.1;
+    const kind = noise(seed, s * 2 + 1);
+    const depth = kind > 0.9 ? 0.55 : 1;
+    const starts = kind > 0.78 && kind <= 0.9 ? [start, start + 0.32] : [start];
+    for (const b of starts) closure = Math.max(closure, blinkShape(t - b, depth));
   }
   return closure;
 }
 
-/** Idle eye wander: short holds between quick saccades, centered more often than not. */
+const WANDER_SLOT = 1.9;
+/** Where idle eyes rest during slot `k`: straight ahead more often than not. */
+function wanderTarget(seed: number, k: number): [number, number] {
+  if (noise(seed, 1000 + k * 3) < 0.4) return [0, 0];
+  return [(noise(seed, 1001 + k * 3) * 2 - 1) * 0.6, (noise(seed, 1002 + k * 3) * 2 - 1) * 0.35];
+}
+
+/**
+ * Idle eye wander: quick saccades between short holds. Even while holding, eyes never sit dead
+ * still: a slow drift and tiny jumps (microsaccades) keep them alive.
+ */
 export function wanderAt(seed: number, t: number): [number, number] {
-  const SLOT = 1.9;
-  const s = Math.floor(t / SLOT);
-  const target = (k: number): [number, number] => {
-    if (noise(seed, 1000 + k * 3) < 0.4) return [0, 0];
-    return [(noise(seed, 1001 + k * 3) * 2 - 1) * 0.6, (noise(seed, 1002 + k * 3) * 2 - 1) * 0.35];
-  };
-  const a = target(s - 1), b = target(s);
-  const e = smooth((t - s * SLOT) / 0.16);
-  return [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
+  const s = Math.floor(t / WANDER_SLOT);
+  const a = wanderTarget(seed, s - 1), b = wanderTarget(seed, s);
+  const e = smooth((t - s * WANDER_SLOT) / 0.16);
+  // Drift: two slow waves at seeded phases. Microsaccades: a small jump every ~0.6 s.
+  const drift = (i: number) => 0.012 * Math.sin(t * 1.3 + noise(seed, 1500 + i) * TAU) + 0.008 * Math.sin(t * 2.9 + noise(seed, 1510 + i) * TAU);
+  const m = Math.floor(t / 0.6);
+  const micro = (i: number) => (noise(seed, 1600 + m * 2 + i) * 2 - 1) * 0.025;
+  return [a[0] + (b[0] - a[0]) * e + drift(0) + micro(0), a[1] + (b[1] - a[1]) * e + drift(1) + micro(1)];
+}
+
+/**
+ * A blink that comes with a big glance, as it often does when people look somewhere new: on the
+ * wander's longer jumps, about half the time.
+ */
+function glanceBlinkAt(seed: number, t: number): number {
+  const s = Math.floor(t / WANDER_SLOT);
+  const a = wanderTarget(seed, s - 1), b = wanderTarget(seed, s);
+  const jump = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  return jump > 0.5 && noise(seed, 1700 + s) > 0.5 ? blinkShape(t - s * WANDER_SLOT + 0.02) : 0;
 }
 
 /** Working: the eyes dart from one thing to the next, mostly down at the work. */
@@ -343,8 +379,12 @@ function rest({ seed, t, reducedMotion, sway, wave, base }: Omit<StateContext, '
   pose.sy = 1 + 0.012 * breath;
   pose.sx = 1 - 0.008 * breath;
   if (!reducedMotion) {
-    pose.blink = blinkAt(seed, t);
+    pose.blink = Math.max(blinkAt(seed, t), glanceBlinkAt(seed, t));
     [pose.gazeX, pose.gazeY] = wanderAt(seed, t);
+    // The head follows the eyes a little, a beat behind, the way people turn toward what they look at.
+    const [hx, hy] = wanderAt(seed, t - 0.25);
+    pose.yaw += 0.06 * sway * hx;
+    pose.pitch -= 0.04 * sway * hy;
   }
   return pose;
 }
