@@ -22,6 +22,7 @@ A person is a head-and-shoulders character built from named parts. It has its ow
 - `age` (optional): `child`, `teen`, `adult` (default), `middle-aged` or `senior`. Children and teens get bigger eyes, a smaller nose and mouth, narrower shoulders and rosier cheeks. Middle age adds crow's feet and smile lines, and seniors also get a lined forehead and bags under the eyes. Age doesn't recolor the hair: give a senior gray hair with `hair.color` if you want it. A child never shows facial hair, even if `face.facialHair` is set.
 - `hair.style`: `none`, `buzz`, `short`, `side-part`, `quiff`, `spiky`, `curly`, `afro`, `puffs`, `bun`, `ponytail`, `bob`, `wavy`, `long`, `bangs`, `mohawk`, `pixie`, `curtains`, `undercut`, `top-knot`, `slick-back`, `pigtails`, `braids`, `locs`, `shuruba` (Ethiopian cornrows braided back, with hanging braids), `taper-fade`, `high-top`, and `short-twists`. `tips` (optional) is the color the hair fades into toward its ends.
 - `face` (optional, and so is each of its fields):
+  - `eyeShape`: `almond` (default), `round`, `upturned`, `downturned`, `hooded` or `monolid`.
   - `brows`: `soft`, `thick`, `arched` or `none`.
   - `nose`: `button`, `round` or `long`.
   - `mouth`: `smile`, `soft`, `grin` or `open`. This is the resting mouth; moods and states change it.

@@ -32,7 +32,7 @@ export function PersonAvatar({ size, className, style, ...options }: PersonAvata
         material: options.material,
         yaw: options.yaw,
         pitch: options.pitch,
-        gaze: options.lookAt ?? undefined,
+        gaze: typeof options.lookAt === 'object' ? (options.lookAt ?? undefined) : undefined,
         viseme: typeof options.viseme === 'string' ? options.viseme : undefined,
         speech: typeof options.speech === 'number' ? options.speech : undefined,
         expression: typeof options.expression === 'object' ? options.expression : undefined,

@@ -20,6 +20,7 @@ import {
   AUDIO_ACCESSORIES,
   FACE_COVERINGS,
   BROW_STYLES,
+  EYE_SHAPES,
   FACIAL_HAIR,
   HAIR_STYLES,
   MOUTH_STYLES,
@@ -536,6 +537,7 @@ function FacePanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
         if (v === 'adult') delete d.age;
         else d.age = v;
       })} />
+      <PillRow label="Eyes" options={EYE_SHAPES} value={face.eyeShape ?? 'almond'} onChange={(v) => set('eyeShape', v === 'almond' ? undefined : v)} />
       <PillRow label="Mouth" options={MOUTH_STYLES} value={face.mouth ?? 'smile'} onChange={(v) => set('mouth', v === 'smile' ? undefined : v)} />
       <PillRow label="Brows" options={BROW_STYLES} value={face.brows ?? 'soft'} onChange={(v) => set('brows', v === 'soft' ? undefined : v)} />
       <PillRow label="Nose" options={NOSE_STYLES} value={face.nose ?? 'button'} onChange={(v) => set('nose', v === 'button' ? undefined : v)} />
@@ -622,7 +624,7 @@ function ExtrasPanel({ person, edit }: { person: PersonDefinition; edit: Edit })
       {hat !== 'none' ? (
         <div className="people-row">
           <span className="people-row-label">Hat color</span>
-          <MiniSwatches label="Hat color" colors={CLOTH} value={colorOf(hat) ?? (hat === 'cap' ? '#2f6fde' : '#e0504a')} onPick={(c) => recolor(HATS, c)} />
+          <MiniSwatches label="Hat color" colors={CLOTH} value={colorOf(hat) ?? ACCESSORY_COLORS[hat]} onPick={(c) => recolor(HATS, c)} />
         </div>
       ) : null}
       <h3 className="people-subhead">Glasses</h3>
@@ -655,10 +657,14 @@ function ExtrasPanel({ person, edit }: { person: PersonDefinition; edit: Edit })
           </div>
         );
       })}
-      <h3 className="people-subhead">Jewelry</h3>
+      <h3 className="people-subhead">Ears</h3>
       <span className="people-switch">
         <Toggle on={has('earrings')} label="Earrings" onChange={(on) => wear(['earrings'], on ? 'earrings' : 'none')} />
         Earrings
+      </span>
+      <span className="people-switch">
+        <Toggle on={has('hearing-aids')} label="Hearing aids" onChange={(on) => wear(['hearing-aids'], on ? 'hearing-aids' : 'none')} />
+        Hearing aids
       </span>
     </>
   );

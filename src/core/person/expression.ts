@@ -1,7 +1,7 @@
 /**
  * Face controls: an expression set muscle by muscle, 0..1 each, on top of the mood. The names are
- * Apple ARKit's blend shapes (the same names MediaPipe's face tracker outputs), so values from a
- * face tracker, an animation tool or a model can drive an avatar directly.
+ * Apple ARKit's blend shapes, a common standard, so values from an animation tool or a model can
+ * drive an avatar directly.
  *
  *   <PersonAvatar definition={kai} mood="happy" expression={{ eyeBlinkRight: 1 }} />   // a wink
  *

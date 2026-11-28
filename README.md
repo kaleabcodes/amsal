@@ -202,7 +202,7 @@ A **state** is what the person is doing; a **mood** is how they feel. They combi
 
 Try every combination in the [playground](https://amsal.kaleabcodes.dev/#/home/playground).
 
-**Face controls.** For expressions the moods don't cover, set the face muscle by muscle. Each control is 0 to 1, adds to the mood, and uses Apple ARKit's blend-shape names (the same names face trackers like MediaPipe output):
+**Face controls.** For expressions the moods don't cover, set the face muscle by muscle. Each control is 0 to 1, adds to the mood, and uses Apple ARKit's blend-shape names, a common animation standard:
 
 ```tsx
 <PersonAvatar definition={getPerson('selam')!} mood="happy" expression={{ eyeBlinkRight: 1 }} /> // a happy wink

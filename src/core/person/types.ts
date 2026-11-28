@@ -39,6 +39,14 @@ export const HAIR_STYLES = [
 ] as const;
 export type HairStyle = (typeof HAIR_STYLES)[number];
 
+/**
+ * The shape of the eyes: `almond` (default); `round`, taller and more open; `upturned` and
+ * `downturned`, the outer corners lifted or lowered; `hooded`, a heavy fold low over the lid;
+ * `monolid`, a smooth lid with no crease.
+ */
+export const EYE_SHAPES = ['almond', 'round', 'upturned', 'downturned', 'hooded', 'monolid'] as const;
+export type EyeShape = (typeof EYE_SHAPES)[number];
+
 export const BROW_STYLES = ['soft', 'thick', 'arched', 'none'] as const;
 export type BrowStyle = (typeof BROW_STYLES)[number];
 
@@ -60,7 +68,7 @@ export type OutfitStyle = (typeof OUTFIT_STYLES)[number];
 
 export const AUDIO_ACCESSORIES = ['headphones', 'headset', 'earbuds'] as const;
 export const FACE_COVERINGS = ['face-mask', 'bandana'] as const;
-export const ACCESSORY_KINDS = ['glasses-round', 'glasses-square', 'sunglasses', 'beanie', 'cap', ...AUDIO_ACCESSORIES, ...FACE_COVERINGS, 'earrings'] as const;
+export const ACCESSORY_KINDS = ['glasses-round', 'glasses-square', 'sunglasses', 'beanie', 'cap', ...AUDIO_ACCESSORIES, 'hearing-aids', ...FACE_COVERINGS, 'earrings'] as const;
 export type AccessoryKind = (typeof ACCESSORY_KINDS)[number];
 
 export interface PersonHair {
@@ -81,6 +89,8 @@ export interface Portrait {
 export interface PersonFace {
   portrait?: Portrait;
   irisColor?: string;
+  /** Default `almond`. */
+  eyeShape?: EyeShape;
   /** Default `soft`. */
   brows?: BrowStyle;
   /** Default `button`. */

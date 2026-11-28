@@ -7,6 +7,7 @@ import {
   AUDIO_ACCESSORIES,
   FACE_COVERINGS,
   BROW_STYLES,
+  EYE_SHAPES,
   FACIAL_HAIR,
   HAIR_STYLES,
   MOUTH_STYLES,
@@ -55,7 +56,8 @@ export function validatePerson(input: unknown): PersonValidationResult {
     if (!isObject(input.face)) errors.push('face: expected an object');
     else {
       const f = input.face;
-      unknownKeys(f, ['brows', 'nose', 'mouth', 'freckles', 'blush', 'facialHair', 'facialHairColor', 'eyeColor', 'portrait', 'irisColor'], 'face.');
+      unknownKeys(f, ['brows', 'nose', 'mouth', 'freckles', 'blush', 'facialHair', 'facialHairColor', 'eyeColor', 'portrait', 'irisColor', 'eyeShape'], 'face.');
+      oneOf(f.eyeShape, EYE_SHAPES, 'face.eyeShape', true);
       oneOf(f.brows, BROW_STYLES, 'face.brows', true);
       oneOf(f.nose, NOSE_STYLES, 'face.nose', true);
       oneOf(f.mouth, MOUTH_STYLES, 'face.mouth', true);

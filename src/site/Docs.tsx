@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AVATAR_MOODS } from '../core/types';
-import { HAIR_STYLES, OUTFIT_STYLES, ACCESSORY_KINDS, PORTRAITS, asPortrait, personImageUrl, FACE_CONTROLS } from '../core';
+import { HAIR_STYLES, OUTFIT_STYLES, ACCESSORY_KINDS, PORTRAITS, asPortrait, personImageUrl, FACE_CONTROLS, EYE_SHAPES } from '../core';
 import { getPerson } from '../examples';
 import { version } from '../../package.json';
 import { personImage } from './art';
@@ -476,7 +476,7 @@ avatar.update({ viseme: () => visemeAt(cues, voice.time()) });`}
           <p>
             For expressions the moods don’t cover, set the face muscle by muscle with <code>expression</code>. Each control
             is 0 to 1 and adds to the state and mood, so <code>mood="happy"</code> with <code>{'{ eyeBlinkRight: 1 }'}</code> is
-            a happy wink. The names are Apple ARKit’s blend shapes, the same names face trackers such as MediaPipe output,
+            a happy wink. The names are Apple ARKit’s blend shapes, a common animation standard,
             and left and right are the person’s own.
           </p>
           <CodeBlock
@@ -484,7 +484,7 @@ avatar.update({ viseme: () => visemeAt(cues, voice.time()) });`}
             code={`<PersonAvatar definition={getPerson('selam')!} mood="happy" expression={{ eyeBlinkRight: 1 }} />
 
 // Change it every frame without re-rendering: pass a function.
-<PersonAvatar definition={person} expression={() => tracker.latest()} />`}
+<PersonAvatar definition={person} expression={() => currentExpression()} />`}
           />
           <div className="docs-tags">{FACE_CONTROLS.map((c) => <code key={c}>{c}</code>)}</div>
           <p>
@@ -515,6 +515,7 @@ avatar.update({ viseme: () => visemeAt(cues, voice.time()) });`}
             rows={[
               ['age', 'child, teen, adult, middle-aged, senior'],
               ['hair.style', HAIR_STYLES.join(', ')],
+              ['face.eyeShape', EYE_SHAPES.join(', ')],
               ['face.brows', 'soft, thick, arched, none'],
               ['face.nose', 'button, round, long'],
               ['face.mouth', 'smile, soft, grin, open'],

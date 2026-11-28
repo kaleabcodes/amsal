@@ -34,7 +34,7 @@ export interface PersonOptions {
   /** Look at the mouse, pen or finger anywhere on the page. */
   followPointer?: boolean;
   /** Fixed look direction (-1..1 per axis, x right, y down). Wins over the pointer. */
-  lookAt?: { x: number; y: number } | null;
+  lookAt?: { x: number; y: number } | null | (() => { x: number; y: number } | null);
   /** Keep the current look as it is. */
   holdGaze?: boolean;
   /** true or false to force; 'system' (default) follows prefers-reduced-motion. */
@@ -53,7 +53,7 @@ export interface PersonOptions {
   viseme?: Viseme | (() => Viseme | undefined);
   /**
    * Face controls over the mood, 0..1 each (see `FACE_CONTROLS`): an object, or a function read on
-   * every frame, e.g. from a face tracker, so the face follows without re-rendering anything.
+   * every frame, so the face can change without re-rendering anything.
    */
   expression?: FaceExpression | (() => FaceExpression | undefined);
 }
@@ -154,9 +154,11 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
     const reducedMotion = p.still ? true : p.reducedMotion === 'system' || p.reducedMotion === undefined ? prefersReducedMotion() : p.reducedMotion;
     const look = lookOf({ state: p.state, mood: p.mood });
     try {
-      const target = p.lookAt ? p.lookAt : p.followPointer && pointer && rect && rect.width > 0 ? pointerGaze(pointer, rect, EYES_ORIGIN) : null;
+      // A lookAt function is read on every frame; null from it means no target.
+      const fixed = typeof p.lookAt === 'function' ? p.lookAt() : p.lookAt;
+      const target = fixed ? fixed : p.followPointer && pointer && rect && rect.width > 0 ? pointerGaze(pointer, rect, EYES_ORIGIN) : null;
       const step = p.still
-        ? { gaze: p.lookAt ?? undefined, motionBlend: undefined, stateAge: undefined, moving: false }
+        ? { gaze: fixed ?? undefined, motionBlend: undefined, stateAge: undefined, moving: false }
         : animator.step({ now: performance.now(), state: look.state, mood: look.mood, target, hold: p.holdGaze, reducedMotion });
       const frameOptions = {
         yaw: p.yaw,
@@ -175,7 +177,7 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
       if (mountedFor !== p.definition || mountedMaterial !== p.material || mountedOrbit !== (p.yaw !== undefined || p.pitch !== undefined) || !host.firstElementChild) build(frameOptions);
       else apply(personFrame(p.definition, { ...frameOptions, idPrefix: prefix }));
       failed = false;
-      return !p.still && (!reducedMotion || step.moving || typeof p.speech === 'function' || typeof p.viseme === 'function' || typeof p.expression === 'function');
+      return !p.still && (!reducedMotion || step.moving || typeof p.speech === 'function' || typeof p.viseme === 'function' || typeof p.expression === 'function' || typeof p.lookAt === 'function');
     } catch (error) {
       if (!failed) {
         host.textContent = '';
@@ -202,7 +204,7 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
         return isHighRefresh() ? 1 / MAX_FPS : true;
       },
     },
-    () => opts.still || !visible || (!failed && !opts.followPointer && typeof opts.state !== 'object' && typeof opts.speech !== 'function' && typeof opts.viseme !== 'function' && typeof opts.expression !== 'function'),
+    () => opts.still || !visible || (!failed && !opts.followPointer && typeof opts.state !== 'object' && typeof opts.speech !== 'function' && typeof opts.viseme !== 'function' && typeof opts.expression !== 'function' && typeof opts.lookAt !== 'function'),
   );
   resize?.observe(host);
   intersect?.observe(host);

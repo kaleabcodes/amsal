@@ -190,6 +190,7 @@ export const ACCESSORY_COLORS: Record<AccessoryKind, string> = {
   'face-mask': '#70a5bc',
   bandana: '#b64d4f',
   earrings: '#f2c14e',
+  'hearing-aids': '#c9b49e',
 };
 
 /** Where things sit, viewBox units. */
@@ -1139,8 +1140,22 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
         const jewelry = stud ? `<circle cx="${x}" cy="53.8" r="1.25" fill="${toHex(stud)}" stroke="${toHex(shade(stud, 0.3))}" stroke-width=".3"/>` : '';
         return ear + jewelry;
       });
-  const ears = earShapes.join('');
-  const nearEars = orbit ? earShapes.map((ear, i) => `<g${A(`ear${i}`)}>${ear}</g>`).join('') : '';
+  const aids = accessories.get('hearing-aids');
+  const withAids = aids
+    ? earShapes.map((ear, i) => {
+        const side = i === 0 ? -1 : 1;
+        const X = (dx: number) => f(50 + side * (19 + dx));
+        const body = toHex(aids), edge = toHex(shade(aids, .35)), shine = toHex(tint(aids, .45));
+        // A behind-the-ear aid: a curved pod over the back of the ear, a thin tube into it.
+        return ear +
+          `<path d="M${X(-.2)} 41.4C${X(2.2)} 39.4 ${X(4.8)} 41.2 ${X(4.5)} 45.2C${X(4.3)} 47.4 ${X(3.4)} 48.4 ${X(2.6)} 48" fill="none" stroke="${edge}" stroke-width="2.3" stroke-linecap="round"/>` +
+          `<path d="M${X(-.2)} 41.4C${X(2.2)} 39.4 ${X(4.8)} 41.2 ${X(4.5)} 45.2C${X(4.3)} 47.4 ${X(3.4)} 48.4 ${X(2.6)} 48" fill="none" stroke="${body}" stroke-width="1.6" stroke-linecap="round"/>` +
+          `<path d="M${X(.6)} 41C${X(2.4)} 40.2 ${X(3.8)} 41 ${X(4)} 42.6" fill="none" stroke="${shine}" stroke-width=".45" stroke-linecap="round" opacity=".7"/>` +
+          `<path d="M${X(-.1)} 41.6Q${X(-.6)} 44 ${X(.7)} 46.4" fill="none" stroke="${edge}" stroke-width=".35"/><circle cx="${X(.8)}" cy="46.6" r=".55" fill="${edge}"/>`;
+      })
+    : earShapes;
+  const ears = withAids.join('');
+  const nearEars = orbit ? withAids.map((ear, i) => `<g${A(`ear${i}`)}>${ear}</g>`).join('') : '';
 
   // Eyes, drawn like real ones: the upper lid tucks over the top of the iris, the white sits in
   // the lid's shadow and takes a little of the skin's warmth, the iris has a dark limbal ring and
@@ -1148,10 +1163,28 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
   // Each eye knows its outer corner (screen-left for the left eye) for the lash flick and the
   // inner corner for the tear duct.
   const lashColor = toHex(mix(pal.ink, pal.brow, .35));
+  const eyeShape = face.eyeShape ?? 'almond';
+  // The lid fold above the eye: the usual crease, a heavier fold sitting low for hooded eyes, and
+  // none for a monolid.
+  const crease = eyeShape === 'monolid'
+    ? ''
+    : eyeShape === 'hooded'
+      ? `<path d="M-4.7-.55Q-.6-3.2 4.5-.65" fill="none" stroke="${toHex(skinDeep)}" opacity=".78" stroke-width=".62" stroke-linecap="round"/>`
+      : `<path d="M-4.2-.95Q-.7-4.8 3.95-1.4" fill="none" stroke="${toHex(skinDeep)}" opacity=".62" stroke-width=".45"/>`;
   const eyes = [0, 1].map((i) => {
     const out = i === 0 ? -1 : 1;
+    // Each shape reworks the whole eye in its own space, so blinks, gaze and lids still apply.
+    // A tilt lifts (or lowers) the outer corner: the left eye's outer corner is on its left.
+    const shapeTransform = {
+      almond: '',
+      round: 'scale(.95 1.16)',
+      upturned: `rotate(${-out * 11})`,
+      downturned: `rotate(${out * 9})`,
+      hooded: 'translate(0 .25) scale(1 .88)',
+      monolid: 'scale(1.04 .86)',
+    }[eyeShape] ?? '';
     return (
-    `<g${orbit ? A(`eyeSurface${i}`) : ''}><g${A(`eye${i}`)}><g${A(`pill${i}`)}>
+    `<g${orbit ? A(`eyeSurface${i}`) : ''}><g${A(`eye${i}`)}><g${A(`pill${i}`)}>${shapeTransform ? `<g transform="${shapeTransform}">` : '<g>'}
       <ellipse cy="-.8" rx="6.25" ry="3.8" fill="url(#${p}socket)"/>
       <g clip-path="url(#${p}${geometry ? `aperture${i}` : 'almond'})"><rect x="-5" y="-3.4" width="10" height="7" fill="url(#${p}sclera)"/>
         <ellipse cx="${-out * 4.5}" cy=".45" rx="1.05" ry=".8" fill="${toHex(mix(pal.skin, [214, 112, 112], .5))}" opacity=".7"/>
@@ -1161,9 +1194,9 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
       </g>
       <path${geometry ? A('lid' + i) : ' d="M-4.7 .25C-2.9-2.8 1.2-3.1 4.65 .2"'} fill="none" stroke="${lashColor}" stroke-width=".72" stroke-linecap="round"/>
       <path d="M${out * 4.35} .1q${out * .5}-.2 ${out * .8}-.6" fill="none" stroke="${lashColor}" stroke-width=".42" stroke-linecap="round" opacity=".75"/>
-      <path d="M-4.2-.95Q-.7-4.8 3.95-1.4" fill="none" stroke="${toHex(skinDeep)}" opacity=".62" stroke-width=".45"/>
+      ${crease}
       <path d="M${-out * 3.9} .95Q0 3.05 ${out * 4.3} .55" fill="none" stroke="${toHex(skinDeep)}" opacity=".32" stroke-width=".34" stroke-linecap="round"/>
-    </g></g><path${A(`arc${i}`)} d="M-4.25 .8Q0-2.8 4.25 .8" fill="none" stroke="${ink}" stroke-width=".9" stroke-linecap="round"/></g>`
+    </g></g></g><path${A(`arc${i}`)} d="M-4.25 .8Q0-2.8 4.25 .8" fill="none" stroke="${ink}" stroke-width=".9" stroke-linecap="round"/></g>`
     );
   }).join('');
 
