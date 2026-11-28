@@ -1,0 +1,347 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unpkg.com/amsal-avatars/schema/person.schema.json",
+  "title": "Amsal person",
+  "description": "A head-and-shoulders person for amsal-avatars. Check definitions you did not write with validatePerson.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "kind",
+    "id",
+    "name",
+    "skin",
+    "hair",
+    "outfit"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "const": 1
+    },
+    "kind": {
+      "const": "person"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Lowercase slug, e.g. \"maya\"."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 48
+    },
+    "skin": {
+      "type": "string",
+      "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+      "description": "Skin tone, #rgb or #rrggbb."
+    },
+    "age": {
+      "enum": [
+        "child",
+        "teen",
+        "adult",
+        "middle-aged",
+        "senior"
+      ],
+      "description": "Default adult."
+    },
+    "hair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "style",
+        "color"
+      ],
+      "properties": {
+        "style": {
+          "enum": [
+            "none",
+            "buzz",
+            "short",
+            "side-part",
+            "quiff",
+            "spiky",
+            "curly",
+            "afro",
+            "puffs",
+            "bun",
+            "ponytail",
+            "bob",
+            "wavy",
+            "long",
+            "bangs",
+            "mohawk",
+            "pixie",
+            "curtains",
+            "undercut",
+            "top-knot",
+            "slick-back",
+            "pigtails",
+            "braids",
+            "locs",
+            "shuruba",
+            "taper-fade",
+            "high-top",
+            "short-twists"
+          ]
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+          "description": "#rgb or #rrggbb"
+        },
+        "tips": {
+          "type": "string",
+          "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+          "description": "Dyed tips the hair fades into."
+        }
+      }
+    },
+    "face": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "portrait": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "preset"
+          ],
+          "properties": {
+            "preset": {
+              "enum": [
+                "hirut",
+                "dawit",
+                "bontu",
+                "tesfaye"
+              ]
+            },
+            "adjust": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "width": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "jaw": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "spacing": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "lids": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "bridge": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "lips": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                }
+              }
+            }
+          }
+        },
+        "irisColor": {
+          "type": "string",
+          "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+          "description": "#rgb or #rrggbb"
+        },
+        "eyeShape": {
+          "enum": [
+            "almond",
+            "round",
+            "upturned",
+            "downturned",
+            "hooded",
+            "monolid"
+          ],
+          "description": "Default almond."
+        },
+        "brows": {
+          "enum": [
+            "soft",
+            "thick",
+            "arched",
+            "none"
+          ],
+          "description": "Default soft."
+        },
+        "nose": {
+          "enum": [
+            "button",
+            "round",
+            "long",
+            "wide",
+            "narrow",
+            "hooked",
+            "upturned"
+          ],
+          "description": "Default button."
+        },
+        "lips": {
+          "enum": [
+            "medium",
+            "full",
+            "thin",
+            "wide",
+            "heart"
+          ],
+          "description": "Default medium."
+        },
+        "mouth": {
+          "enum": [
+            "smile",
+            "soft",
+            "grin",
+            "open"
+          ],
+          "description": "The resting mouth. Default smile."
+        },
+        "freckles": {
+          "type": "boolean"
+        },
+        "blush": {
+          "type": "boolean",
+          "description": "Rosy cheeks. Default true."
+        },
+        "moles": {
+          "type": "boolean"
+        },
+        "vitiligo": {
+          "type": "boolean"
+        },
+        "dimples": {
+          "type": "boolean"
+        },
+        "makeup": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "eyeliner": {
+              "type": "boolean"
+            },
+            "eyeshadow": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "description": "#rgb or #rrggbb"
+            },
+            "lipstick": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "description": "#rgb or #rrggbb"
+            },
+            "blush": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "description": "#rgb or #rrggbb"
+            }
+          }
+        },
+        "facialHair": {
+          "enum": [
+            "none",
+            "stubble",
+            "mustache",
+            "beard"
+          ],
+          "description": "Default none."
+        },
+        "facialHairColor": {
+          "type": "string",
+          "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+          "description": "#rgb or #rrggbb"
+        },
+        "eyeColor": {
+          "type": "string",
+          "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+          "description": "Expression ink. Use irisColor for the iris."
+        }
+      }
+    },
+    "outfit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "style",
+        "color"
+      ],
+      "properties": {
+        "style": {
+          "enum": [
+            "tee",
+            "collar",
+            "jacket",
+            "hoodie",
+            "sweater",
+            "habesha-kemis",
+            "netela",
+            "embroidered-tunic",
+            "kuta",
+            "gabi"
+          ]
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+          "description": "#rgb or #rrggbb"
+        },
+        "accent": {
+          "type": "string",
+          "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+          "description": "#rgb or #rrggbb"
+        }
+      }
+    },
+    "accessories": {
+      "type": "array",
+      "description": "At most one of each kind, one hat, one pair of glasses, one audio accessory and one face covering.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "glasses-round",
+              "glasses-square",
+              "sunglasses",
+              "beanie",
+              "cap",
+              "headphones",
+              "headset",
+              "earbuds",
+              "hearing-aids",
+              "face-mask",
+              "bandana",
+              "earrings"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+            "description": "#rgb or #rrggbb"
+          }
+        }
+      }
+    }
+  }
+}

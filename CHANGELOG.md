@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to `amsal-avatars`. Versions follow [semver](https://semver.org): while the version is `0.x`, a minor release may change behavior, and the person format keeps `version: 1` until a breaking change, which would come with a migration.
+
+## 0.2.0 — 2026-11-28
+
+### Faces that look like people
+- Eyes: the upper lid covers the top of the iris; the iris has depth, a dark rim and two catchlights; the whites are shaded and warmed toward the skin; tear ducts, a lash line and a lower lid.
+- Skin lighting with warm shadows and highlights on the face planes, tuned for every skin tone.
+- Noses with nostrils, shaded wings and a cast shadow; lips colored from the skin with a sheen; a natural neck; shaped ears; hair shine and soft hairlines.
+
+### Expressions and speech
+- `expression`: 17 face controls named as ARKit blend shapes (`eyeBlinkLeft`, `jawOpen`, `mouthPucker`…), 0 to 1, layered over the mood. Winks, single squints and puckers are now possible. `validateExpression` checks expressions from outside.
+- 15-viseme lip sync (`sil PP FF TH DD kk CH SS nn RR aa E ih oh ou`) with adapters: `visemesFromAzure`, `visemesFromCharacters`, `visemesFromWords`, `visemesFromText`. The older four names still work.
+- `voice.time()` reports the playback position; `useAvatarAssistant`'s `speak` may return `{ audio, visemes }`.
+- Lifelike motion: irregular blinks that close fast and open slower, half blinks, eyes that never freeze, and glances the head follows.
+- `lookAt` and `expression` may be functions read every frame.
+
+### Customization
+- `face.eyeShape`: almond, round, upturned, downturned, hooded, monolid.
+- `face.nose`: adds wide, narrow, hooked and upturned. Generated people (`personFromId`) keep the original three, so existing ids look the same.
+- `face.lips`: medium, full, thin, wide, heart.
+- `face.moles`, `face.vitiligo`, `face.dimples`, and `face.makeup` (eyeliner, eyeshadow, lipstick, blush).
+- `hearing-aids` accessory.
+- Studio: undo and redo (Ctrl+Z, Ctrl+Shift+Z), a random person button, and "Describe someone" to make a person from a sentence.
+
+### Performance and tooling
+- `detail: 'low'` leaves out fine shading on small avatars; live avatars under 80 px use it automatically.
+- `<AvatarImage>` (from `amsal-avatars/react`): a still image that comes alive on hover, for lists and grids.
+- The library is minified, and CI checks its gzipped size against a budget.
+- `amsal-avatars/person.schema.json`: a JSON Schema for person files, for editor autocomplete and AI tools.
+
+## 0.1.2 — 2026-11-28
+- Published without dev dependencies or build scripts in `package.json`.
+
+## 0.1.1 — 2026-11-28
+- New README and a proprietary license (the earlier MIT notice is kept for third-party portions).
+
+## 0.1.0 — 2026-11-27
+- First release: 48 ready-made people, 12 states, 14 moods, three finishes, React, Next.js, React Native, a web component, voice lip-sync and AI assistant helpers.

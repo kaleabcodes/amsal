@@ -50,10 +50,17 @@ export type EyeShape = (typeof EYE_SHAPES)[number];
 export const BROW_STYLES = ['soft', 'thick', 'arched', 'none'] as const;
 export type BrowStyle = (typeof BROW_STYLES)[number];
 
-export const NOSE_STYLES = ['button', 'round', 'long'] as const;
+export const NOSE_STYLES = ['button', 'round', 'long', 'wide', 'narrow', 'hooked', 'upturned'] as const;
 export type NoseStyle = (typeof NOSE_STYLES)[number];
 
 export const MOUTH_STYLES = ['smile', 'soft', 'grin', 'open'] as const;
+
+/**
+ * The lips themselves, apart from the resting expression: `medium` (default), `full`, `thin`,
+ * `wide`, or `heart` (a fuller upper lip with a deeper bow).
+ */
+export const LIP_SHAPES = ['medium', 'full', 'thin', 'wide', 'heart'] as const;
+export type LipShape = (typeof LIP_SHAPES)[number];
 export type MouthStyle = (typeof MOUTH_STYLES)[number];
 
 export const FACIAL_HAIR = ['none', 'stubble', 'mustache', 'beard'] as const;
@@ -95,10 +102,20 @@ export interface PersonFace {
   brows?: BrowStyle;
   /** Default `button`. */
   nose?: NoseStyle;
+  /** Default `medium`. */
+  lips?: LipShape;
   /** The resting mouth; moods and states change it. Default `smile`. */
   mouth?: MouthStyle;
   /** Default false. */
   freckles?: boolean;
+  /** A few small moles, placed for this person. Default false. */
+  moles?: boolean;
+  /** Lighter patches where the skin has lost its color, placed for this person. Default false. */
+  vitiligo?: boolean;
+  /** Dimples at the corners of the mouth. Default false. */
+  dimples?: boolean;
+  /** Makeup, each part optional. */
+  makeup?: PersonMakeup;
   /** Rosy cheeks. Default true. */
   blush?: boolean;
   /** Default `none`. */
@@ -107,6 +124,17 @@ export interface PersonFace {
   facialHairColor?: string;
   /** Expression ink, default a soft near-black. Use irisColor for the iris. */
   eyeColor?: string;
+}
+
+export interface PersonMakeup {
+  /** A bolder lash line with a small wing. */
+  eyeliner?: boolean;
+  /** Lid color, #rgb or #rrggbb. */
+  eyeshadow?: string;
+  /** Lip color, #rgb or #rrggbb. */
+  lipstick?: string;
+  /** Cheek color, #rgb or #rrggbb. */
+  blush?: string;
 }
 
 export interface PersonOutfit {

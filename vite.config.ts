@@ -2,8 +2,9 @@ import { defineConfig, loadEnv, type Connect, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { handleChat } from "./server/chat.ts";
 import { handleSpeak } from "./server/speak.ts";
+import { handleDescribe } from "./server/describe.ts";
 
-const ROUTES: Record<string, typeof handleChat> = { "/api/chat": handleChat, "/api/speak": handleSpeak };
+const ROUTES: Record<string, typeof handleChat> = { "/api/chat": handleChat, "/api/speak": handleSpeak, "/api/describe": handleDescribe };
 
 /**
  * Serves /api/chat and /api/speak from the dev and preview servers, so the AI demo talks to Gemini locally.

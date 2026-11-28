@@ -21,6 +21,7 @@ import {
   FACE_COVERINGS,
   BROW_STYLES,
   EYE_SHAPES,
+  LIP_SHAPES,
   FACIAL_HAIR,
   HAIR_STYLES,
   MOUTH_STYLES,
@@ -48,6 +49,7 @@ import { clipSeconds, estimateClipSizes, exportGif, exportLottie, exportVideo, v
 import { useFlash, useStoredState } from './studio/hooks';
 import { CLOTH, HAIR_COLORS, SKINS } from './studio/look';
 import { assignedAvatar } from './avatarAssignments';
+import { generatePerson } from './core/person/generate';
 import { Face, RadioGroup } from './studio/pickers';
 import { Icon, MenuButton, type Choice } from './studio/ui';
 import { snippet, type Look, type SnippetTarget } from './studio/snippets';
@@ -152,16 +154,56 @@ export function People({ brand }: { brand?: ReactNode }) {
 
   const json = useMemo(() => `${JSON.stringify(person, null, 2)}\n`, [person]);
   const typescript = useMemo(() => `import type { PersonDefinition } from 'amsal-avatars';\n\nconst person: PersonDefinition = ${JSON.stringify(person, null, 2)};\n\nexport default person;\n`, [person]);
-  const edit: Edit = (change) =>
-    setPerson((current) => {
-      const draft = structuredClone(current) as PersonDefinition;
-      change(draft);
-      return draft;
-    });
+  // History for undo and redo: every change keeps the person it replaced (up to 60 steps).
+  const current = useRef(person);
+  current.current = person;
+  const past = useRef<PersonDefinition[]>([]);
+  const future = useRef<PersonDefinition[]>([]);
+  const [, setHistoryTick] = useState(0);
+  const change = (next: PersonDefinition) => {
+    if (next === current.current) return;
+    past.current = [...past.current.slice(-59), current.current];
+    future.current = [];
+    setPerson(next);
+    setHistoryTick((n) => n + 1);
+  };
+  const step = (from: { current: PersonDefinition[] }, to: { current: PersonDefinition[] }) => {
+    const target = from.current[from.current.length - 1];
+    if (!target) return;
+    from.current = from.current.slice(0, -1);
+    to.current = [...to.current, current.current];
+    setPerson(target);
+    setHistoryTick((n) => n + 1);
+  };
+  const undo = () => step(past, future);
+  const redo = () => step(future, past);
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || (e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+      else if ((key === 'z' && e.shiftKey) || key === 'y') { e.preventDefault(); redo(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const edit: Edit = (changeDraft) => {
+    const draft = structuredClone(current.current) as PersonDefinition;
+    changeDraft(draft);
+    change(draft);
+  };
 
   const selectPerson = (next: PersonDefinition) => {
     setNameInput('');
-    setPerson(next);
+    change(next);
+  };
+
+  /** A random person: any skin, hair, face and outfit, kept on the current name. */
+  const shuffle = () => {
+    const seed = Math.floor(Math.random() * 2 ** 31);
+    const next = generatePerson(seed, current.current.name, `shuffle-${seed.toString(36)}`);
+    change({ ...next, age: current.current.age, face: { ...next.face, eyeShape: EYE_SHAPES[seed % EYE_SHAPES.length], lips: LIP_SHAPES[(seed >> 3) % LIP_SHAPES.length] } });
   };
 
   useEffect(() => {
@@ -172,7 +214,7 @@ export function People({ brand }: { brand?: ReactNode }) {
         const next = await assignedAvatar(nameInput);
         if (!active || !next) return;
         setProblem(null);
-        setPerson((current) => current.id === next.id ? { ...current, name: next.name } : next);
+        change(current.current.id === next.id ? { ...current.current, name: next.name } : next);
       } catch (error) {
         if (active) setProblem(error instanceof Error ? error.message : 'Unable to reserve an avatar in this browser.');
       }
@@ -275,6 +317,11 @@ export function People({ brand }: { brand?: ReactNode }) {
             value={nameInput} onChange={(event) => setNameInput(event.currentTarget.value)} />
         </label>
         <div className="studio-top-right">
+          <div className="studio-history" role="group" aria-label="History">
+            <button type="button" className="studio-icon-btn" onClick={undo} disabled={!past.current.length} aria-label="Undo" title="Undo (Ctrl+Z)"><Icon name="undo" /></button>
+            <button type="button" className="studio-icon-btn" onClick={redo} disabled={!future.current.length} aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><Icon name="redo" /></button>
+            <button type="button" className="studio-icon-btn" onClick={shuffle} aria-label="Random person" title="Random person"><Icon name="shuffle" /></button>
+          </div>
           <MenuButton icon="copy" label="Copy" placement="bottom" done={copied ? 'Copied' : undefined} items={copyItems} />
           <MenuButton icon="download" label="Export" placement="bottom" primary items={exportItems} onOpen={() => void estimateExports()} />
         </div>
@@ -381,6 +428,7 @@ export function People({ brand }: { brand?: ReactNode }) {
             </div>
           </div>
           <div className="people-panel" role="tabpanel" id={`ptabpanel-${tab}`} aria-labelledby={`ptab-${tab}`}>
+            {tab === 'people' ? <DescribeBox name={person.name} onPerson={(p) => selectPerson(p)} /> : null}
             {tab === 'people' ? <CastPanel person={person} material={material} onPick={(p) => selectPerson(structuredClone(p) as PersonDefinition)} /> : null}
             {tab === 'hair' ? <HairPanel person={person} edit={edit} /> : null}
             {tab === 'face' ? <FacePanel person={person} edit={edit} /> : null}
@@ -403,6 +451,40 @@ export function People({ brand }: { brand?: ReactNode }) {
 }
 
 type Edit = (change: (draft: PersonDefinition) => void) => void;
+
+/** "Describe someone": a sentence in, a matching person out, made by the site's model. */
+function DescribeBox({ name, onPerson }: { name: string; onPerson: (person: PersonDefinition) => void }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const submit = async () => {
+    const description = text.trim();
+    if (!description || busy) return;
+    setBusy(true);
+    setNote('');
+    try {
+      const res = await fetch('api/describe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ description, name }) });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.person) onPerson(data.person as PersonDefinition);
+      else setNote(res.status === 404 ? 'Describing needs the site’s server.' : (data?.error ?? 'That didn’t work. Try again.'));
+    } catch {
+      setNote('Couldn’t reach the server.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="describe-box" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <label htmlFor="describe-input">Describe someone</label>
+      <div className="describe-row">
+        <input id="describe-input" value={text} maxLength={300} onChange={(e) => setText(e.currentTarget.value)}
+          placeholder="A grandmother with gray locs and round glasses" />
+        <button type="submit" className="pill" disabled={busy || !text.trim()}>{busy ? 'Making…' : 'Make'}</button>
+      </div>
+      {note ? <p className="describe-note" role="status">{note}</p> : null}
+    </form>
+  );
+}
 
 /* ------------------------------------------------------------------ panels */
 
@@ -483,6 +565,12 @@ function FacePanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
       else delete d.face;
     });
   const [previewSize, setPreviewSize] = useState('96');
+  const makeup = face.makeup ?? {};
+  const setMakeup = <K extends keyof NonNullable<typeof face.makeup>>(key: K, value: NonNullable<typeof face.makeup>[K] | undefined) => {
+    const next = { ...makeup, [key]: value };
+    if (value === undefined) delete next[key];
+    set('makeup', Object.keys(next).length ? next : undefined);
+  };
   const portrait = face.portrait;
   const featureLabels: Record<PortraitFeature, string> = {
     width: 'Face width', jaw: 'Jaw angle', spacing: 'Eye spacing', lids: 'Lid opening', bridge: 'Nose width', lips: 'Lip fullness',
@@ -538,6 +626,7 @@ function FacePanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
         else d.age = v;
       })} />
       <PillRow label="Eyes" options={EYE_SHAPES} value={face.eyeShape ?? 'almond'} onChange={(v) => set('eyeShape', v === 'almond' ? undefined : v)} />
+      <PillRow label="Lips" options={LIP_SHAPES} value={face.lips ?? 'medium'} onChange={(v) => set('lips', v === 'medium' ? undefined : v)} />
       <PillRow label="Mouth" options={MOUTH_STYLES} value={face.mouth ?? 'smile'} onChange={(v) => set('mouth', v === 'smile' ? undefined : v)} />
       <PillRow label="Brows" options={BROW_STYLES} value={face.brows ?? 'soft'} onChange={(v) => set('brows', v === 'soft' ? undefined : v)} />
       <PillRow label="Nose" options={NOSE_STYLES} value={face.nose ?? 'button'} onChange={(v) => set('nose', v === 'button' ? undefined : v)} />
@@ -559,11 +648,40 @@ function FacePanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
             <Toggle on={face.blush !== false} label="Blush" onChange={(on) => set('blush', on ? undefined : false)} />
             Blush
           </span>
+          {(['moles', 'vitiligo', 'dimples'] as const).map((key) => (
+            <span className="people-switch" key={key}>
+              <Toggle on={!!face[key]} label={nameOf(key)} onChange={(on) => set(key, on || undefined)} />
+              {nameOf(key)}
+            </span>
+          ))}
         </div>
       </div>
+      <div className="people-row">
+        <span className="people-row-label">Makeup</span>
+        <div className="people-toggles">
+          <span className="people-switch">
+            <Toggle on={!!makeup.eyeliner} label="Eyeliner" onChange={(on) => setMakeup('eyeliner', on || undefined)} />
+            Eyeliner
+          </span>
+        </div>
+      </div>
+      {(['lipstick', 'eyeshadow', 'blush'] as const).map((key) => (
+        <div className="people-row" key={key}>
+          <span className="people-row-label">{nameOf(key)}</span>
+          <MiniSwatches label={nameOf(key)} colors={MAKEUP_COLORS[key]} value={makeup[key] ?? ''} onPick={(c) => setMakeup(key, c)} />
+          {makeup[key] ? <button type="button" className="pill" onClick={() => setMakeup(key, undefined)}>None</button> : null}
+        </div>
+      ))}
     </div>
   );
 }
+
+/** Makeup shades offered in the studio; the color picker reaches any other. */
+const MAKEUP_COLORS = {
+  lipstick: ['#b3263e', '#d94f5c', '#8e2c48', '#c76b5f', '#7a3b2e', '#e07a8a'],
+  eyeshadow: ['#8a6d9e', '#5b7fa8', '#b88a5a', '#6b8f6b', '#c98aa0', '#4a4a58'],
+  blush: ['#e77a6f', '#e88aa5', '#d98a5e', '#c96b6b'],
+};
 
 function OutfitPanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
   const everyday = OUTFIT_STYLES.filter((s) => !TRADITIONAL.includes(s));

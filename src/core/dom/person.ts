@@ -66,6 +66,8 @@ export interface MountedPerson {
 /** The look starts between the eyes, as a fraction of the box. */
 const EYES_ORIGIN = { x: 0.5, y: 0.47 };
 const SMALL_SIZE = 128;
+/** Below this size (CSS px) an avatar is drawn with less fine detail: it couldn't be seen anyway. */
+const LOW_DETAIL_SIZE = 80;
 const SMALL_FPS = 30;
 const MAX_FPS = 60;
 const VIEW_MARGIN = 100;
@@ -81,6 +83,7 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
   let releasePointer: (() => void) | null = null;
   let mountedFor: PersonDefinition | null = null;
   let mountedMaterial: PersonMaterial | undefined;
+  let mountedDetail: 'full' | 'low' | undefined;
   let mountedOrbit = false;
   let parts = new Map<string, Element>();
   let last: PersonFrame = {};
@@ -128,6 +131,7 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
     last = personFrame(opts.definition, options);
     host.innerHTML = renderFrameSvg(opts.definition, options, last);
     mountedMaterial = opts.material;
+    mountedDetail = frameOptions.detail;
     mountedOrbit = (opts.yaw !== undefined || opts.pitch !== undefined);
     parts = new Map();
     host.querySelectorAll('[data-p]').forEach((el) => parts.set(el.getAttribute('data-p') as string, el));
@@ -173,8 +177,9 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
         viseme: typeof p.viseme === 'function' ? p.viseme() : p.viseme,
         speech: typeof p.speech === 'function' ? safeLevel(p.speech) : p.speech,
         expression: typeof p.expression === 'function' ? p.expression() : p.expression,
+        detail: size > 0 && size < LOW_DETAIL_SIZE ? ('low' as const) : ('full' as const),
       };
-      if (mountedFor !== p.definition || mountedMaterial !== p.material || mountedOrbit !== (p.yaw !== undefined || p.pitch !== undefined) || !host.firstElementChild) build(frameOptions);
+      if (mountedFor !== p.definition || mountedDetail !== frameOptions.detail || mountedMaterial !== p.material || mountedOrbit !== (p.yaw !== undefined || p.pitch !== undefined) || !host.firstElementChild) build(frameOptions);
       else apply(personFrame(p.definition, { ...frameOptions, idPrefix: prefix }));
       failed = false;
       return !p.still && (!reducedMotion || step.moving || typeof p.speech === 'function' || typeof p.viseme === 'function' || typeof p.expression === 'function' || typeof p.lookAt === 'function');

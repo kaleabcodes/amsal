@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AVATAR_MOODS } from '../core/types';
-import { HAIR_STYLES, OUTFIT_STYLES, ACCESSORY_KINDS, PORTRAITS, asPortrait, personImageUrl, FACE_CONTROLS, EYE_SHAPES } from '../core';
+import { HAIR_STYLES, OUTFIT_STYLES, ACCESSORY_KINDS, PORTRAITS, asPortrait, personImageUrl, FACE_CONTROLS, EYE_SHAPES, NOSE_STYLES, LIP_SHAPES } from '../core';
 import { getPerson } from '../examples';
 import { version } from '../../package.json';
 import { personImage } from './art';
@@ -18,12 +18,15 @@ const SECTIONS: { id: string; label: string; group: string; keys: string }[] = [
   { id: 'next', label: 'Next.js', group: 'Frameworks', keys: 'nextjs server components ssr app router' },
   { id: 'native', label: 'React Native', group: 'Frameworks', keys: 'expo ios android mobile touch' },
   { id: 'html', label: 'HTML & web component', group: 'Frameworks', keys: 'amsal-person element script vue svelte angular wordpress' },
+  { id: 'frameworks', label: 'Vue, Svelte & Angular', group: 'Frameworks', keys: 'vue svelte angular solid web component custom element' },
   { id: 'dom', label: 'Vanilla JS', group: 'Frameworks', keys: 'mountperson dom javascript typescript' },
   { id: 'assistant', label: 'AI assistant', group: 'AI', keys: 'chat llm model useavatarassistant mood instructions gemini claude openai' },
   { id: 'voice', label: 'Voice & lip-sync', group: 'AI', keys: 'speech tts audio createvoice talk mouth' },
   { id: 'options', label: 'Options', group: 'Reference', keys: 'props api followpointer lookat material speech' },
   { id: 'states', label: 'States & moods', group: 'Reference', keys: 'thinking speaking done happy sad emotion expression' },
   { id: 'contract', label: 'Person format', group: 'Reference', keys: 'json definition schema hair outfit accessories validate' },
+  { id: 'performance', label: 'Lists & performance', group: 'Reference', keys: 'avatarimage grid directory fast detail low phone' },
+  { id: 'schema', label: 'JSON Schema', group: 'Reference', keys: 'schema autocomplete editor vscode validation ai' },
   { id: 'exports', label: 'Package exports', group: 'Reference', keys: 'imports entry points modules' },
   { id: 'export-files', label: 'GIF, video & Lottie', group: 'Reference', keys: 'export mp4 webm animation studio download' },
 ];
@@ -279,6 +282,47 @@ export default function App() {
           />
         </Section>
 
+        <Section id="frameworks" title="Vue, Svelte & Angular">
+          <p>
+            Every framework renders custom elements, so <code>&lt;amsal-person&gt;</code> works everywhere. Import the element once,
+            then use it in templates. Pass a person with the <code>preset</code> or <code>src</code> attribute, or set the{' '}
+            <code>definition</code> property; <code>state</code>, <code>mood</code> and <code>expression</code> can change at any time.
+          </p>
+          <CodeBlock
+            file="Avatar.vue"
+            code={`<script setup>
+import 'amsal-avatars/element';
+defineProps({ busy: Boolean });
+</script>
+
+<template>
+  <amsal-person preset="selam" :state="busy ? 'working' : 'idle'" mood="happy" follow-pointer style="width: 160px" />
+</template>`}
+          />
+          <CodeBlock
+            file="Avatar.svelte"
+            code={`<script>
+  import 'amsal-avatars/element';
+  export let busy = false;
+</script>
+
+<amsal-person preset="selam" state={busy ? 'working' : 'idle'} mood="happy" follow-pointer style="width: 160px" />`}
+          />
+          <CodeBlock
+            file="avatar.component.ts"
+            code={`import { Component, CUSTOM_ELEMENTS_SCHEMA, input } from '@angular/core';
+import 'amsal-avatars/element';
+
+@Component({
+  selector: 'app-avatar',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: \`<amsal-person preset="selam" [attr.state]="busy() ? 'working' : 'idle'" mood="happy" style="width: 160px"></amsal-person>\`,
+})
+export class AvatarComponent { busy = input(false); }`}
+          />
+          <Callout>Vue needs to be told <code>amsal-person</code> is a custom element: set <code>compilerOptions.isCustomElement</code> to <code>(tag) =&gt; tag === 'amsal-person'</code> in your Vue plugin options.</Callout>
+        </Section>
+
         <Section id="dom" title="Vanilla JS">
           <p>For any framework, mount a person into an element and update it later.</p>
           <CodeBlock
@@ -517,9 +561,12 @@ avatar.update({ viseme: () => visemeAt(cues, voice.time()) });`}
               ['hair.style', HAIR_STYLES.join(', ')],
               ['face.eyeShape', EYE_SHAPES.join(', ')],
               ['face.brows', 'soft, thick, arched, none'],
-              ['face.nose', 'button, round, long'],
+              ['face.nose', NOSE_STYLES.join(', ')],
+              ['face.lips', LIP_SHAPES.join(', ')],
               ['face.mouth', 'smile, soft, grin, open'],
               ['face.facialHair', 'none, stubble, mustache, beard'],
+              ['face.moles / vitiligo / dimples', 'true or false'],
+              ['face.makeup', '{ eyeliner, eyeshadow, lipstick, blush }: eyeliner true or false, the rest colors'],
               ['outfit.style', OUTFIT_STYLES.join(', ')],
               ['accessories[].kind', ACCESSORY_KINDS.join(', ')],
             ]}
@@ -527,6 +574,49 @@ avatar.update({ viseme: () => visemeAt(cues, voice.time()) });`}
           <p>
             Every color is <code>#rgb</code> or <code>#rrggbb</code>. The full contract lives in{' '}
             <a href="https://unpkg.com/amsal-avatars/docs/person-contract.md" target="_blank" rel="noreferrer">docs/person-contract.md</a>, included in the package.
+          </p>
+        </Section>
+
+        <Section id="performance" title="Lists & performance">
+          <p>
+            One live avatar costs very little. Dozens at once, in a directory or a chat list, add up on phones. For those, use{' '}
+            <code>&lt;AvatarImage&gt;</code>: a still image (one picture to paint) that turns into the live avatar while it’s hovered or
+            focused.
+          </p>
+          <CodeBlock
+            file="Members.tsx"
+            code={`import { AvatarImage } from 'amsal-avatars/react';
+
+{members.map((m) => <AvatarImage key={m.id} definition={m.avatar} size={48} />)}
+
+// Always live, never live, or live with extra options:
+<AvatarImage definition={person} live="always" liveProps={{ followPointer: true }} />`}
+          />
+          <p>
+            Live avatars under 80 px draw with less fine detail on their own, and animate at 30 frames a second under 128 px. To
+            choose yourself, pass <code>detail: 'low'</code> to <code>renderPersonSvg</code>. Avatars off screen stop drawing.
+          </p>
+        </Section>
+
+        <Section id="schema" title="JSON Schema">
+          <p>
+            The package ships a JSON Schema for person files, built from the same lists as <code>validatePerson</code>. Point your editor
+            at it for autocomplete and errors as you type, or give it to a model so it writes valid people.
+          </p>
+          <CodeBlock
+            file="kai.json"
+            code={`{
+  "$schema": "https://unpkg.com/amsal-avatars/schema/person.schema.json",
+  "version": 1,
+  "kind": "person",
+  "id": "kai",
+  "name": "Kai",
+  …
+}`}
+          />
+          <p>
+            It’s also importable: <code>import schema from 'amsal-avatars/person.schema.json'</code>. Still run{' '}
+            <code>validatePerson</code> on definitions you didn’t write: it checks rules a schema can’t, like one hat at a time.
           </p>
         </Section>
 
@@ -542,6 +632,7 @@ avatar.update({ viseme: () => visemeAt(cues, voice.time()) });`}
               ['amsal-avatars/examples', 'The ready-made cast: people and getPerson(id).'],
               ['amsal-avatars/voice', 'createVoice(): play or speak audio and measure it for lip-sync.'],
               ['amsal-avatars/assistant', 'MOOD_INSTRUCTIONS, extractMood, assistantLook: AI conversations to avatar states.'],
+              ['amsal-avatars/person.schema.json', 'A JSON Schema for person files, for editors and AI tools.'],
             ]}
           />
           <Callout>

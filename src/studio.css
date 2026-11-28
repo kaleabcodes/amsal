@@ -1296,3 +1296,69 @@
 .studio .portrait-preset span { width: 44px; height: 44px; overflow: hidden; }
 .studio .portrait-preset:hover { background: var(--raised); }
 .studio .portrait-preset.is-on { box-shadow: inset 0 0 0 1px var(--line-strong); background: var(--accent-soft); color: var(--text); }
+
+/* Undo, redo and shuffle in the studio's top bar. */
+.studio .studio-history {
+  display: inline-flex;
+  gap: 2px;
+  margin-right: 6px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+
+.studio .studio-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--text);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+  }
+}
+
+/* "Describe someone" at the top of the People tab. */
+.studio .describe-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+
+  label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted, inherit);
+  }
+}
+
+.studio .describe-row {
+  display: flex;
+  gap: 6px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+  }
+}
+
+.studio .describe-note {
+  margin: 0;
+  font-size: 12px;
+  color: #c2410c;
+}

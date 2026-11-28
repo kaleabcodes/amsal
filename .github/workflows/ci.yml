@@ -30,6 +30,8 @@ jobs:
         run: pnpm build
       - name: Build the package
         run: pnpm build:lib
+      - name: Check the package size
+        run: node scripts/check-size.mjs
       - name: Check the package contents
         run: |
           pnpm pack --pack-destination "$RUNNER_TEMP"

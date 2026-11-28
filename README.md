@@ -278,6 +278,26 @@ Shared by `<PersonAvatar />` and `mountPerson`. The React component also takes `
 
 The full list is in the [documentation](https://amsal.kaleabcodes.dev/#/docs/options).
 
+## Lists and grids
+
+Dozens of live avatars add up on phones. `<AvatarImage>` shows a still image that comes alive while hovered or focused:
+
+```tsx
+import { AvatarImage } from 'amsal-avatars/react';
+
+{members.map((m) => <AvatarImage key={m.id} definition={m.avatar} size={48} />)}
+```
+
+Live avatars under 80 px also draw with less fine detail on their own.
+
+## Editor support
+
+Person files get autocomplete and checking from the bundled JSON Schema:
+
+```json
+{ "$schema": "https://unpkg.com/amsal-avatars/schema/person.schema.json", "version": 1, "kind": "person" }
+```
+
 ## Package exports
 
 | Import | For |

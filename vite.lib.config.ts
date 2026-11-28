@@ -9,7 +9,7 @@ export default defineConfig({
     copyPublicDir: false,
     emptyOutDir: true,
     sourcemap: true,
-    minify: false,
+    minify: true,
     lib: {
       entry: { index: 'src/core/index.ts', dom: 'src/dom.ts', react: 'src/react.ts', native: 'src/native/index.ts', examples: 'src/examples.ts', element: 'src/element.ts', voice: 'src/voice.ts', assistant: 'src/assistant.ts' },
       formats: ['es'],

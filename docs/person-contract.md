@@ -24,9 +24,12 @@ A person is a head-and-shoulders character built from named parts. It has its ow
 - `face` (optional, and so is each of its fields):
   - `eyeShape`: `almond` (default), `round`, `upturned`, `downturned`, `hooded` or `monolid`.
   - `brows`: `soft`, `thick`, `arched` or `none`.
-  - `nose`: `button`, `round` or `long`.
+  - `nose`: `button`, `round`, `long`, `wide`, `narrow`, `hooked` or `upturned`.
+  - `lips`: `medium` (default), `full`, `thin`, `wide` or `heart`.
   - `mouth`: `smile`, `soft`, `grin` or `open`. This is the resting mouth; moods and states change it.
   - `freckles`, `blush`: true or false.
+  - `moles`, `vitiligo`, `dimples`: true or false. Moles and vitiligo patches are placed for each person, the same every time.
+  - `makeup`: an object, every part optional: `eyeliner` (true or false), and `eyeshadow`, `lipstick` and `blush` colors (`#rgb` or `#rrggbb`).
   - `facialHair`: `none`, `stubble`, `mustache` or `beard`.
   - `facialHairColor`, `eyeColor`: colors.
 - `outfit.style`: `tee`, `collar`, `jacket`, `hoodie`, `sweater`, `habesha-kemis` (the Ethiopian cotton dress, a tibeb border round the neck and down the chest) or `netela` (a cotton shawl over both shoulders, its edges in tibeb), `embroidered-tunic`, `kuta` (a wrap shown over one shoulder), and `gabi` (a thicker wrap drawn in folds). `accent` colors a jacket's inner shirt, a collar, a hoodie's strings, or the tibeb (green by default).

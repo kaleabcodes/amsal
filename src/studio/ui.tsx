@@ -6,18 +6,21 @@ import {
   Delete02Icon,
   Download04Icon,
   Moon02Icon,
+  Redo02Icon,
   Rotate01Icon,
+  ShuffleIcon,
   Settings02Icon,
   SparklesIcon,
   Sun03Icon,
   Tick02Icon,
+  Undo02Icon,
   Upload04Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
-export type IconName = "copy" | "check" | "download" | "upload" | "spark" | "arrow" | "trash" | "eye" | "rotate" | "plus" | "gear" | "chevron" | "moon" | "sun";
+export type IconName = "copy" | "check" | "download" | "upload" | "spark" | "arrow" | "trash" | "eye" | "rotate" | "plus" | "gear" | "chevron" | "moon" | "sun" | "undo" | "redo" | "shuffle";
 
 /** The studio's icons, from Hugeicons. */
 const ICONS: Record<IconName, IconSvgElement> = {
@@ -35,6 +38,9 @@ const ICONS: Record<IconName, IconSvgElement> = {
   chevron: ArrowDown01Icon,
   moon: Moon02Icon,
   sun: Sun03Icon,
+  undo: Undo02Icon,
+  redo: Redo02Icon,
+  shuffle: ShuffleIcon,
 };
 
 export function Icon({ name }: { name: IconName }) {

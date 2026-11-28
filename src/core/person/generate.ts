@@ -1,4 +1,4 @@
-import { BROW_STYLES, HAIR_STYLES, MOUTH_STYLES, NOSE_STYLES, OUTFIT_STYLES, type PersonDefinition } from './types.ts';
+import { BROW_STYLES, HAIR_STYLES, MOUTH_STYLES, OUTFIT_STYLES, type PersonDefinition } from './types.ts';
 import { hashString, noise } from '../motion.ts';
 import { SKINS, HAIR_COLORS, CLOTH } from './colors.ts';
 
@@ -11,6 +11,12 @@ export function personFromId(key: string, name = 'Avatar'): PersonDefinition {
   return generatePerson(seed, label, `v1-${seed.toString(36)}`);
 }
 
+/**
+ * The noses generated people pick from. Fixed at the original three: picks go by position, so
+ * adding styles to the list would quietly give existing ids a different face.
+ */
+const GENERATED_NOSES = ['button', 'round', 'long'] as const;
+
 export function generatePerson(seed: number, name: string, id: string): PersonDefinition {
   const pick = <T,>(values: readonly T[], slot: number) => values[Math.floor(noise(seed, slot) * values.length)];
   return {
@@ -20,7 +26,7 @@ export function generatePerson(seed: number, name: string, id: string): PersonDe
     name,
     skin: pick(SKINS, 0),
     hair: { style: pick(HAIR_STYLES, 1), color: pick(HAIR_COLORS, 2) },
-    face: { brows: pick(BROW_STYLES, 3), mouth: pick(MOUTH_STYLES, 4), nose: pick(NOSE_STYLES, 5), freckles: noise(seed, 6) < 0.3 },
+    face: { brows: pick(BROW_STYLES, 3), mouth: pick(MOUTH_STYLES, 4), nose: pick(GENERATED_NOSES, 5), freckles: noise(seed, 6) < 0.3 },
     outfit: { style: pick(OUTFIT_STYLES, 7), color: pick(CLOTH, 8), accent: pick(CLOTH, 9) },
   };
 }

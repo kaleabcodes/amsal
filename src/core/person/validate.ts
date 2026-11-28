@@ -8,6 +8,7 @@ import {
   FACE_COVERINGS,
   BROW_STYLES,
   EYE_SHAPES,
+  LIP_SHAPES,
   FACIAL_HAIR,
   HAIR_STYLES,
   MOUTH_STYLES,
@@ -36,7 +37,8 @@ export function validatePerson(input: unknown): PersonValidationResult {
   };
 
   if (!isObject(input)) return { ok: false, errors: ['expected an object'] };
-  unknownKeys(input, ['version', 'kind', 'id', 'name', 'skin', 'age', 'hair', 'face', 'outfit', 'accessories'], '');
+  // `$schema` lets editors find the JSON Schema; it's allowed and ignored.
+  unknownKeys(input, ['$schema', 'version', 'kind', 'id', 'name', 'skin', 'age', 'hair', 'face', 'outfit', 'accessories'], '');
   if (input.version !== 1) errors.push('version: expected 1');
   if (input.kind !== 'person') errors.push('kind: expected "person"');
   if (typeof input.id !== 'string' || !SLUG.test(input.id) || input.id.length > 48) errors.push('id: expected a lowercase slug of up to 48 characters');
@@ -56,17 +58,26 @@ export function validatePerson(input: unknown): PersonValidationResult {
     if (!isObject(input.face)) errors.push('face: expected an object');
     else {
       const f = input.face;
-      unknownKeys(f, ['brows', 'nose', 'mouth', 'freckles', 'blush', 'facialHair', 'facialHairColor', 'eyeColor', 'portrait', 'irisColor', 'eyeShape'], 'face.');
+      unknownKeys(f, ['brows', 'nose', 'mouth', 'freckles', 'blush', 'facialHair', 'facialHairColor', 'eyeColor', 'portrait', 'irisColor', 'eyeShape', 'lips', 'moles', 'vitiligo', 'dimples', 'makeup'], 'face.');
+      oneOf(f.lips, LIP_SHAPES, 'face.lips', true);
       oneOf(f.eyeShape, EYE_SHAPES, 'face.eyeShape', true);
       oneOf(f.brows, BROW_STYLES, 'face.brows', true);
       oneOf(f.nose, NOSE_STYLES, 'face.nose', true);
       oneOf(f.mouth, MOUTH_STYLES, 'face.mouth', true);
       oneOf(f.facialHair, FACIAL_HAIR, 'face.facialHair', true);
-      for (const key of ['freckles', 'blush'] as const) {
+      for (const key of ['freckles', 'blush', 'moles', 'vitiligo', 'dimples'] as const) {
         if (f[key] !== undefined && typeof f[key] !== 'boolean') errors.push(`face.${key}: expected true or false`);
       }
       color(f.facialHairColor, 'face.facialHairColor', true);
       color(f.irisColor, 'face.irisColor', true);
+      if (f.makeup !== undefined) {
+        if (!isObject(f.makeup)) errors.push('face.makeup: expected an object');
+        else {
+          unknownKeys(f.makeup, ['eyeliner', 'eyeshadow', 'lipstick', 'blush'], 'face.makeup.');
+          if (f.makeup.eyeliner !== undefined && typeof f.makeup.eyeliner !== 'boolean') errors.push('face.makeup.eyeliner: expected true or false');
+          for (const key of ['eyeshadow', 'lipstick', 'blush'] as const) color(f.makeup[key], `face.makeup.${key}`, true);
+        }
+      }
       if (f.portrait !== undefined) {
         if (!isObject(f.portrait)) errors.push('face.portrait: expected an object');
         else {

@@ -15,6 +15,7 @@
     "src/dom.ts",
     "src/react.ts",
     "src/PersonAvatar.tsx",
+    "src/AvatarImage.tsx",
     "src/examples.ts",
     "src/element.ts",
     "src/voice.ts",

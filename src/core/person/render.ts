@@ -60,6 +60,11 @@ export interface PersonRenderOptions {
    * `FACE_CONTROLS`): `{ eyeBlinkRight: 1 }` winks, `{ browInnerUp: .6, mouthFrownLeft: .4 }` worries.
    */
   expression?: FaceExpression;
+  /**
+   * `low` leaves out fine shading too small to see (face planes, hair shine, lip sheen, tear ducts
+   * and the like), for avatars drawn small: far fewer shapes to paint. Default `full`.
+   */
+  detail?: 'full' | 'low';
 }
 
 /** The mouth opening for a voice level: quiet sounds barely part the lips, loud ones open wide. */
@@ -208,6 +213,18 @@ const SKIN_SHADOW: Rgb = [84, 30, 26];
 const SKIN_LIGHT: Rgb = [255, 226, 198];
 /** The red in lips, mixed into a deepened skin tone. */
 const LIP_PIGMENT: Rgb = [186, 74, 86];
+
+/**
+ * Each lip shape as scales on the resting lips: the upper and lower lip's thickness, the mouth's
+ * width, and how deep the cupid's bow dips.
+ */
+const LIP_FORMS: Record<string, { upper: number; lower: number; width: number; dip: number }> = {
+  medium: { upper: 1, lower: 1, width: 1, dip: .8 },
+  full: { upper: 1.45, lower: 1.45, width: 1.03, dip: .9 },
+  thin: { upper: .55, lower: .58, width: 1, dip: .45 },
+  wide: { upper: .95, lower: .95, width: 1.16, dip: .8 },
+  heart: { upper: 1.4, lower: .88, width: .93, dip: 1.25 },
+};
 const EYE_DX = 7.4;
 const BROW_Y = 41.3;
 const MOUTH_Y = 59.3;
@@ -467,20 +484,22 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   s *= 1 - .75 * extras.pucker;
   const narrow = lerp(1, 0.5, dots) * (shape?.width ?? 1) * (1 - .42 * extras.pucker);
   const mx = 50 + 1.6 * dots;
-  const half = (4.3 + 1.95 * Math.max(s, 0) + 0.7 * o) * narrow * age.mouth;
+  const lips = LIP_FORMS[def.face?.lips ?? 'medium'] ?? LIP_FORMS.medium;
+  const half = (4.3 + 1.95 * Math.max(s, 0) + 0.7 * o) * narrow * age.mouth * lips.width;
   const cy = MOUTH_Y - s * 1.2;
   const top = cy + s * 3.4 - o * 1.1;
   const bottom = cy + s * 3.4 + o * 5.4;
   const d = `M${f(mx - half)} ${f(cy)}Q${f(mx)} ${f(top)} ${f(mx + half)} ${f(cy)}Q${f(mx)} ${f(bottom)} ${f(mx - half)} ${f(cy)}Z`;
   // Shape the vermilion around the moving mouth opening, including the cupid’s bow.
   const left = f(mx - half), right = f(mx + half), center = f(mx);
-  const bow = (cy + top) / 2 - 1.25 - (geometry?.lips ?? 0) * .7;
-  frame.upperLip = { d: `M${left} ${f(cy)}Q${f(mx - half * .35)} ${f(bow)} ${f(mx - .95)} ${f(bow)}Q${center} ${f(bow + .8)} ${f(mx + .95)} ${f(bow)}Q${f(mx + half * .45)} ${f(bow)} ${right} ${f(cy)}Q${center} ${f(top)} ${left} ${f(cy)}Z` };
-  frame.lowerLip = { d: `M${left} ${f(cy)}Q${center} ${f(bottom)} ${right} ${f(cy)}Q${center} ${f(bottom + 3.3 + (geometry?.lips ?? 0) * 1.6)} ${left} ${f(cy)}Z` };
+  const bow = (cy + top) / 2 - (1.25 + (geometry?.lips ?? 0) * .7) * lips.upper;
+  const lowerDepth = (3.3 + (geometry?.lips ?? 0) * 1.6) * lips.lower;
+  frame.upperLip = { d: `M${left} ${f(cy)}Q${f(mx - half * .35)} ${f(bow)} ${f(mx - .95)} ${f(bow)}Q${center} ${f(bow + lips.dip)} ${f(mx + .95)} ${f(bow)}Q${f(mx + half * .45)} ${f(bow)} ${right} ${f(cy)}Q${center} ${f(top)} ${left} ${f(cy)}Z` };
+  frame.lowerLip = { d: `M${left} ${f(cy)}Q${center} ${f(bottom)} ${right} ${f(cy)}Q${center} ${f(bottom + lowerDepth)} ${left} ${f(cy)}Z` };
   frame.mouth = { d };
   frame.mouthclip = { d };
   // The lower lip's middle: halfway between the opening's lower edge and the lip's outer edge.
-  const lowerMid = (cy + bottom) / 2 + (3.3 + (geometry?.lips ?? 0) * 1.6) / 4;
+  const lowerMid = (cy + bottom) / 2 + lowerDepth / 4;
   frame.lipShine = { cx: f(mx - .5), cy: f(lowerMid + .1), rx: f(half * .36), ry: '.62' };
   frame.lipShadow = { cx: f(mx), cy: f(lowerMid + 2.15), rx: f(half * .52), ry: '1' };
   // Teeth show once the mouth parts; f, s and th show them even through a narrow gap.
@@ -932,12 +951,33 @@ function browMarkup(style: string, color: string): string {
   }
 }
 
+/**
+ * Each nose as numbers: width and length scales, how far the tip sits from the usual place (down is
+ * positive), how big the nostrils are, and whether the bridge has a hook's bump.
+ */
+const NOSE_FORMS: Record<string, { width: number; length: number; tip: number; nostrils: number; hook?: boolean }> = {
+  button: { width: 1, length: 1, tip: 0, nostrils: 1 },
+  round: { width: 1.22, length: 1, tip: 0, nostrils: 1 },
+  long: { width: .88, length: 1.14, tip: .6, nostrils: 1 },
+  wide: { width: 1.36, length: .98, tip: .1, nostrils: 1.32 },
+  narrow: { width: .8, length: 1.06, tip: .2, nostrils: .78 },
+  hooked: { width: .96, length: 1.12, tip: .55, nostrils: .92, hook: true },
+  upturned: { width: 1.02, length: .9, tip: -.45, nostrils: 1.28 },
+};
+
 function noseMarkup(style: string, p: string, pal: Palette, bridge?: number): string {
-  const width = (style === 'round' ? 1.22 : style === 'long' ? .88 : 1) * (1 + (bridge ?? 0) * .26);
-  const length = style === 'long' ? 1.14 : 1;
+  const form = NOSE_FORMS[style] ?? NOSE_FORMS.button;
+  const width = form.width * (1 + (bridge ?? 0) * .26);
+  const length = form.length;
+  // Nostrils scaled about where they sit, and moved with the tip.
+  const nostrilsAt = (y: number) => `translate(0 ${f(form.tip)}) translate(0 ${y}) scale(${form.nostrils}) translate(0 ${-y})`;
+  // A hook: the bridge bulges partway down, catching the light on top and shading below.
+  const hook = form.hook
+    ? `<ellipse cx="-.2" cy="4.6" rx="1" ry="1.5" fill="url(#${p}planeLight)"/><path d="M1 2.4Q2.3 4.6 1.3 7" fill="none" stroke="${toHex(mix(pal.skin, SKIN_SHADOW, .5))}" stroke-width=".55" stroke-linecap="round" opacity=".38"/>`
+    : '';
   if (bridge !== undefined) {
     const wing = 2.9 + .55 * bridge;
-    const tip = 8.7 + (style === 'long' ? .6 : 0);
+    const tip = 8.7 + form.tip;
     // A nose built from light, not lines: the side away from the light in shade, rounded wings
     // either side of the tip, nostril openings, a soft shadow cast onto the upper lip, and a lit
     // tip. Colors come from the skin, so the nose works on every tone.
@@ -949,10 +989,11 @@ function noseMarkup(style: string, p: string, pal: Palette, bridge?: number): st
       <ellipse cx="${f(-wing * .74)}" cy="9.05" rx="1.35" ry="1.2" fill="url(#${p}planeShade)" opacity=".6"/>
       <ellipse cx="${f(wing * .74)}" cy="9.1" rx="1.45" ry="1.25" fill="url(#${p}planeShade)"/>
       <ellipse cx="0" cy="${f(tip + .75)}" rx="1.5" ry=".7" fill="url(#${p}planeShade)" opacity=".7"/>
+      ${hook}<g transform="${nostrilsAt(10)}">
       <ellipse cx="-1.2" cy="10.05" rx=".66" ry=".34" transform="rotate(-16 -1.2 10.05)" fill="${nostril}" opacity=".82"/>
       <ellipse cx="1.2" cy="10.05" rx=".66" ry=".34" transform="rotate(16 1.2 10.05)" fill="${nostril}" opacity=".88"/>
-      <path d="M${-wing} 9.5Q-2.5 8.7-1.2 9.6M1.15 9.65Q2.2 8.8 ${wing} 9.4" fill="none" stroke="${deep}" stroke-width=".4" stroke-linecap="round" opacity=".55"/>
-      <ellipse cx="-.45" cy="${tip}" rx="1.65" ry="1.1" fill="url(#${p}noseTip)" opacity=".7"/>
+      <path d="M${-wing} 9.5Q-2.5 8.7-1.2 9.6M1.15 9.65Q2.2 8.8 ${wing} 9.4" fill="none" stroke="${deep}" stroke-width=".4" stroke-linecap="round" opacity=".55"/></g>
+      <ellipse cx="-.45" cy="${f(tip)}" rx="1.65" ry="1.1" fill="url(#${p}noseTip)" opacity=".7"/>
     </g>`;
   }
   return `<g transform="translate(50 44) scale(${width} ${length})">
@@ -960,9 +1001,44 @@ function noseMarkup(style: string, p: string, pal: Palette, bridge?: number): st
     <ellipse cx="-.55" cy="4.6" rx="1.65" ry="5.9" fill="url(#${p}faceLight)"/>
     <ellipse cx="0" cy="9.45" rx="3.75" ry="1.65" fill="url(#${p}socket)"/>
     <ellipse cx=".6" cy="11.6" rx="2.8" ry=".95" fill="url(#${p}planeShade)"/>
-    <ellipse cx="-.25" cy="8.35" rx="2.35" ry="1.8" fill="url(#${p}noseTip)"/>
-    <path d="M-2.82 9.72C-2.75 8.97-1.65 8.99-1.2 9.85Q-2.05 9.52-2.82 9.72ZM2.82 9.72C2.75 8.97 1.65 8.99 1.2 9.85Q2.05 9.52 2.82 9.72Z" fill="${toHex(shade(pal.skin,.52))}"/>
+    ${hook}<ellipse cx="-.25" cy="${f(8.35 + form.tip)}" rx="2.35" ry="1.8" fill="url(#${p}noseTip)"/>
+    <path transform="${nostrilsAt(9.7)}" d="M-2.82 9.72C-2.75 8.97-1.65 8.99-1.2 9.85Q-2.05 9.52-2.82 9.72ZM2.82 9.72C2.75 8.97 1.65 8.99 1.2 9.85Q2.05 9.52 2.82 9.72Z" fill="${toHex(shade(pal.skin,.52))}"/>
   </g>`;
+}
+
+/** Where moles may sit: cheeks, beside the nose, by the mouth, on the chin and brow. */
+const MOLE_SPOTS: readonly [number, number][] = [[40.6, 55.2], [58.8, 52.6], [55.4, 63.4], [44.2, 49.8], [61.8, 58.4], [47.2, 33.6], [37.4, 46.2], [53.6, 57.6]];
+
+/** Two or three moles at spots chosen for this person. */
+function molesMarkup(seed: number): string {
+  const count = 2 + Math.floor(noise(seed, 3100) * 2);
+  const order = MOLE_SPOTS.map((spot, i) => ({ spot, key: noise(seed, 3110 + i) })).sort((a, b) => a.key - b.key);
+  return order.slice(0, count).map(({ spot: [x, y] }, i) => `<circle cx="${x}" cy="${y}" r="${f(.36 + noise(seed, 3130 + i) * .18)}"/>`).join('');
+}
+
+/** Where vitiligo patches may be: round an eye, on a cheek, by the mouth, on the chin, the brow. */
+const VITILIGO_SPOTS: readonly [number, number, number][] = [[40, 46.6, 4.6], [60.4, 46.4, 4.2], [61.4, 55.4, 4.4], [44.6, 60.8, 3.2], [51.6, 65.4, 3.6], [45, 32.4, 4.8], [37.4, 53.4, 3.4]];
+
+/** Two to four soft, uneven patches at spots chosen for this person. */
+function vitiligoMarkup(seed: number): string {
+  const count = 2 + Math.floor(noise(seed, 3200) * 3);
+  const order = VITILIGO_SPOTS.map((spot, i) => ({ spot, key: noise(seed, 3210 + i) })).sort((a, b) => a.key - b.key);
+  return order.slice(0, count).map(({ spot: [cx, cy, r] }, k) => {
+    // An uneven blob: eight points at seeded distances, joined with smooth curves.
+    const points = Array.from({ length: 8 }, (_, j) => {
+      const a = (j / 8) * Math.PI * 2;
+      const d = r * (.62 + noise(seed, 3300 + k * 10 + j) * .55);
+      return [cx + Math.cos(a) * d, cy + Math.sin(a) * d * .8];
+    });
+    const mid = (a: number[], b: number[]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const start = mid(points[7], points[0]);
+    let d = `M${f(start[0])} ${f(start[1])}`;
+    points.forEach((pt, j) => {
+      const next = mid(pt, points[(j + 1) % 8]);
+      d += `Q${f(pt[0])} ${f(pt[1])} ${f(next[0])} ${f(next[1])}`;
+    });
+    return `<path d="${d}Z"/>`;
+  }).join('');
 }
 
 function mustacheMarkup(p: string): string {
@@ -1048,6 +1124,9 @@ export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOpti
 export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptions, frame: PersonFrame): string {
   const p = prefixOf(def, options);
   const A = (part: string) => attrs(frame, part);
+  /** Fine detail, left out when drawing small. */
+  const fine = options.detail !== 'low';
+  const ifFine = (markup: string) => (fine ? markup : '');
   const pal = paletteOf(def);
   const face = def.face ?? {};
   const geometry = face.portrait && portraitGeometry(face.portrait);
@@ -1067,7 +1146,14 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
   // Lips take their color from the skin: deeper and warmer than it, with a touch of red, so they
   // read as lips on every tone instead of a pale gray on dark skin. The upper lip faces down, out
   // of the light, so it sits a little deeper than the lower.
-  const lip = mix(mix(pal.skin, SKIN_SHADOW, .3), LIP_PIGMENT, .3);
+  const makeup = face.makeup ?? {};
+  const lipstick = parseHex(makeup.lipstick);
+  const lidColor = parseHex(makeup.eyeshadow);
+  const cheekColor = parseHex(makeup.blush);
+  const naturalLip = mix(mix(pal.skin, SKIN_SHADOW, .3), LIP_PIGMENT, .3);
+  // Lipstick takes over the lip's color but keeps a little of the natural tone, so the lips keep
+  // their shading.
+  const lip = lipstick ? mix(naturalLip, lipstick, .82) : naturalLip;
   const upperLip = mix(lip, SKIN_SHADOW, .2);
   const ink = toHex(pal.ink);
 
@@ -1106,7 +1192,7 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
     shading(`${p}beard`, pal.beard, 0.15, 0.35) +
     shading(`${p}outfit`, pal.outfit, 0.14, 0.32, { cx: 0.45, cy: 0.05, r: 1 }) +
     shading(`${p}hat`, hatColor, 0.2, 0.3) +
-    `<radialGradient id="${p}blush"><stop offset="0" stop-color="#e87c70" stop-opacity=".25"/><stop offset="1" stop-color="#ff6f6f" stop-opacity="0"/></radialGradient>` +
+    `<radialGradient id="${p}blush"><stop offset="0" stop-color="${cheekColor ? toHex(cheekColor) : '#e87c70'}" stop-opacity="${cheekColor ? .42 : .25}"/><stop offset="1" stop-color="${cheekColor ? toHex(cheekColor) : '#ff6f6f'}" stop-opacity="0"/></radialGradient>` +
     // The shine is clipped to the hair's main outline. Styles built from separate curls have none;
     // each curl already carries its own light.
     (layers.shadow ? `<clipPath id="${p}hairShape"><path d="${layers.shadow}"/></clipPath>` : '') +
@@ -1187,15 +1273,18 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
     `<g${orbit ? A(`eyeSurface${i}`) : ''}><g${A(`eye${i}`)}><g${A(`pill${i}`)}>${shapeTransform ? `<g transform="${shapeTransform}">` : '<g>'}
       <ellipse cy="-.8" rx="6.25" ry="3.8" fill="url(#${p}socket)"/>
       <g clip-path="url(#${p}${geometry ? `aperture${i}` : 'almond'})"><rect x="-5" y="-3.4" width="10" height="7" fill="url(#${p}sclera)"/>
-        <ellipse cx="${-out * 4.5}" cy=".45" rx="1.05" ry=".8" fill="${toHex(mix(pal.skin, [214, 112, 112], .5))}" opacity=".7"/>
+        ${ifFine(`<ellipse cx="${-out * 4.5}" cy=".45" rx="1.05" ry=".8" fill="${toHex(mix(pal.skin, [214, 112, 112], .5))}" opacity=".7"/>`)}
         <g${A(`iris${i}`)}><g transform="translate(0 .34)"><circle r="2.5" fill="url(#${p}iris)"/><circle r="2.43" fill="none" stroke="${toHex(shade(iris ?? IRIS_DEFAULT, .72))}" stroke-width=".34" opacity=".85"/><circle r="1.02" fill="#16100f"/>
           <ellipse cx="-.78" cy="-.86" rx=".62" ry=".55" fill="#fff" opacity=".95"/><circle cx=".9" cy=".78" r=".22" fill="#fff" opacity=".7"/></g></g>
         <path d="M-5 -3.4H5V-.4Q0-1.6-5-.4Z" fill="${toHex(shade(pal.skin, .55))}" opacity=".16"/>
       </g>
-      <path${geometry ? A('lid' + i) : ' d="M-4.7 .25C-2.9-2.8 1.2-3.1 4.65 .2"'} fill="none" stroke="${lashColor}" stroke-width=".72" stroke-linecap="round"/>
-      <path d="M${out * 4.35} .1q${out * .5}-.2 ${out * .8}-.6" fill="none" stroke="${lashColor}" stroke-width=".42" stroke-linecap="round" opacity=".75"/>
+      ${lidColor ? `<path d="M-4.9 .3C-3-3 1.3-3.3 4.9 .25C3.9-2.3 1-4.9-.9-4.6C-3.2-4.2-4.6-2-4.9 .3Z" fill="${toHex(lidColor)}" opacity=".5"/>` : ''}
+      <path${geometry ? A('lid' + i) : ' d="M-4.7 .25C-2.9-2.8 1.2-3.1 4.65 .2"'} fill="none" stroke="${lashColor}" stroke-width="${makeup.eyeliner ? 1.08 : .72}" stroke-linecap="round"/>
+      ${makeup.eyeliner
+        ? `<path d="M${out * 4.2} .05q${out * 1.1}-.35 ${out * 1.85}-1.35" fill="none" stroke="${lashColor}" stroke-width=".7" stroke-linecap="round"/>`
+        : `<path d="M${out * 4.35} .1q${out * .5}-.2 ${out * .8}-.6" fill="none" stroke="${lashColor}" stroke-width=".42" stroke-linecap="round" opacity=".75"/>`}
       ${crease}
-      <path d="M${-out * 3.9} .95Q0 3.05 ${out * 4.3} .55" fill="none" stroke="${toHex(skinDeep)}" opacity=".32" stroke-width=".34" stroke-linecap="round"/>
+      ${ifFine(`<path d="M${-out * 3.9} .95Q0 3.05 ${out * 4.3} .55" fill="none" stroke="${toHex(skinDeep)}" opacity=".32" stroke-width=".34" stroke-linecap="round"/>`)}
     </g></g></g><path${A(`arc${i}`)} d="M-4.25 .8Q0-2.8 4.25 .8" fill="none" stroke="${ink}" stroke-width=".9" stroke-linecap="round"/></g>`
     );
   }).join('');
@@ -1249,9 +1338,9 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
     // shoulders. The chin casts a shadow down it; the side away from the light is deeper; two
     // faint lines are the neck muscles running to the notch at the base of the throat.
     `<g${finishAttr}><path d="${NECK_PATH}" fill="url(#${p}skinDeep)"/>` +
-    `<g clip-path="url(#${p}neckclip)"><ellipse cx="56.4" cy="69" rx="3.4" ry="10" fill="url(#${p}planeShade)" opacity=".75"/>` +
+    ifFine(`<g clip-path="url(#${p}neckclip)"><ellipse cx="56.4" cy="69" rx="3.4" ry="10" fill="url(#${p}planeShade)" opacity=".75"/>` +
     `<path d="M44.4 61.5Q46.6 70 48.9 76.6M55.6 61.5Q53.4 70 51.1 76.6" fill="none" stroke="${toHex(mix(pal.skin, SKIN_SHADOW, .45))}" stroke-width=".55" stroke-linecap="round" opacity=".09"/>` +
-    `<ellipse cx="50" cy="77.4" rx="1.8" ry="1" fill="url(#${p}planeShade)"/></g></g>` +
+    `<ellipse cx="50" cy="77.4" rx="1.8" ry="1" fill="url(#${p}planeShade)"/></g>`) + `</g>` +
     `<g${finishAttr}><g transform="translate(0 -3)">${orbit ? `${torso}<g${A('outfitFront')}>${outfitMarkup(def, p, pal, '')}</g>` : outfitMarkup(def, p, pal, torso)}</g></g>` +
     (age.body !== 1 ? '</g>' : '') +
     `</g>` +
@@ -1264,8 +1353,8 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
     (orbit && !mantle && style !== 'none' ? `<g clip-path="url(#${p}skinWindow)">` : '') +
     `<g fill="url(#${p}skin)">${skull}</g>` +
     `<g clip-path="url(#${p}headclip)" fill="url(#${p}faceLight)"><ellipse cx="46" cy="32" rx="13" ry="10"/><ellipse cx="38.4" cy="51.2" rx="8.9" ry="5.7"/><ellipse cx="61.4" cy="51.2" rx="8.9" ry="5.7"/><ellipse cx="50" cy="64.8" rx="6.4" ry="3.4"/></g>` +
-    `<g clip-path="url(#${p}headclip)"><g fill="url(#${p}planeShade)"><ellipse cx="32.6" cy="39" rx="4.2" ry="9"/><ellipse cx="67.4" cy="40" rx="5.2" ry="10"/><ellipse cx="68.6" cy="54" rx="5.4" ry="12"/><ellipse cx="37" cy="59.6" rx="3.6" ry="4.4" opacity=".7"/><ellipse cx="63.4" cy="59.6" rx="4" ry="4.8"/><ellipse cx="50" cy="70.4" rx="13" ry="3.8"/></g>` +
-    `<g fill="url(#${p}planeLight)"><ellipse cx="49.2" cy="49" rx="1.3" ry="5.6"/><ellipse cx="39.2" cy="50.2" rx="5.2" ry="2.3"/><ellipse cx="60.4" cy="50.4" rx="4" ry="1.9" opacity=".6"/><ellipse cx="44" cy="29.6" rx="8" ry="4.6" opacity=".8"/></g></g>` +
+    (fine ? `<g clip-path="url(#${p}headclip)"><g fill="url(#${p}planeShade)"><ellipse cx="32.6" cy="39" rx="4.2" ry="9"/><ellipse cx="67.4" cy="40" rx="5.2" ry="10"/><ellipse cx="68.6" cy="54" rx="5.4" ry="12"/><ellipse cx="37" cy="59.6" rx="3.6" ry="4.4" opacity=".7"/><ellipse cx="63.4" cy="59.6" rx="4" ry="4.8"/><ellipse cx="50" cy="70.4" rx="13" ry="3.8"/></g>` +
+    `<g fill="url(#${p}planeLight)"><ellipse cx="49.2" cy="49" rx="1.3" ry="5.6"/><ellipse cx="39.2" cy="50.2" rx="5.2" ry="2.3"/><ellipse cx="60.4" cy="50.4" rx="4" ry="1.9" opacity=".6"/><ellipse cx="44" cy="29.6" rx="8" ry="4.6" opacity=".8"/></g></g>` : '') +
     (layers.shadow && !mantle ? `<g clip-path="url(#${p}headclip)"><g${orbit ? A('hairShadow') : ''}><path d="${layers.shadow}" transform="translate(0 1.8)" fill="${toHex(shade(pal.skin, 0.5))}" opacity=".22"/><path d="${layers.shadow}" fill="none" stroke="${toHex(mix(pal.hair, pal.skin, .45))}" stroke-width="1.3" stroke-linejoin="round" opacity=".4"/></g></g>` : '') +
     (orbit && !mantle && style !== 'none' ? '</g>' : '') +
     `</g>` +
@@ -1275,14 +1364,21 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
     (orbit ? jawHair : '') +
     (face.blush === false ? '' : `<g${A('blush')}><ellipse cx="39.4" cy="54.6" rx="4.4" ry="2.8" fill="url(#${p}blush)"/><ellipse cx="60.6" cy="54.6" rx="4.4" ry="2.8" fill="url(#${p}blush)"/></g>`) +
     (freckles ? `<g fill="${toHex(shade(pal.skin, 0.4))}" opacity=".6">${freckles}</g>` : '') +
+    // Vitiligo: lighter, faintly pink patches with soft edges (a wider, fainter copy under each).
+    (face.vitiligo ? (() => {
+      const patches = vitiligoMarkup(seed);
+      const pale = toHex(mix(pal.skin, [244, 220, 206], .7));
+      return `<g clip-path="url(#${p}headclip)"><g fill="${pale}" stroke="${pale}" stroke-width="1.4" stroke-linejoin="round" opacity=".32">${patches}</g><g fill="${pale}" stroke="${pale}" stroke-width=".5" stroke-linejoin="round" opacity=".62">${patches}</g><g fill="${pale}" opacity=".5">${patches}</g></g>`;
+    })() : '') +
+    (face.moles ? `<g fill="${toHex(mix(pal.skin, SKIN_SHADOW, .72))}">${molesMarkup(seed)}</g>` : '') +
+    (face.dimples ? `<path d="M41.4 58.6q-.7 1.3.1 2.6M58.6 58.6q.7 1.3-.1 2.6" fill="none" stroke="${toHex(mix(pal.skin, SKIN_SHADOW, .45))}" stroke-width=".5" stroke-linecap="round" opacity=".5"/>` : '') +
     ageLinesMarkup(age, pal) +
     eyes +
     `<g${orbit ? A('browSurface0') : ''}><g${A('browL')}>${brow}</g></g><g${orbit ? A('browSurface1') : ''}><g${A('browR')}>${brow}</g></g>` +
     (age.nose !== 1 ? `<g transform="translate(50 52) scale(${f(age.nose)}) translate(-50 -52)">${noseMarkup(face.nose ?? 'button', p, pal, geometry?.bridge)}</g>` : noseMarkup(face.nose ?? 'button', p, pal, geometry?.bridge)) +
     (facialHair === 'mustache' || facialHair === 'beard' ? `<g${finishAttr}>${mustacheMarkup(p)}</g>` : '') +
-    `<ellipse cx="50.4" cy="56.3" rx=".85" ry="1.35" fill="url(#${p}planeShade)" opacity=".55"/>` +
-    `<ellipse${A('lipShadow')} fill="url(#${p}planeShade)" opacity=".7"/>` +
-    `<path${A('upperLip')} fill="${toHex(upperLip)}"/><path${A('lowerLip')} fill="url(#${p}lipShade)"/><ellipse${A('lipShine')} fill="url(#${p}lipGloss)"/><path${A('mouth')} fill="#58272b" stroke="${toHex(shade(lip,.18))}" stroke-width=".22" stroke-linejoin="round" stroke-linecap="round"/>` +
+    ifFine(`<ellipse cx="50.4" cy="56.3" rx=".85" ry="1.35" fill="url(#${p}planeShade)" opacity=".55"/><ellipse${A('lipShadow')} fill="url(#${p}planeShade)" opacity=".7"/>`) +
+    `<path${A('upperLip')} fill="${toHex(upperLip)}"/><path${A('lowerLip')} fill="url(#${p}lipShade)"/>${ifFine(`<ellipse${A('lipShine')} fill="url(#${p}lipGloss)"/>`)}<path${A('mouth')} fill="#58272b" stroke="${toHex(shade(lip,.18))}" stroke-width=".22" stroke-linejoin="round" stroke-linecap="round"/>` +
     `<g clip-path="url(#${p}mouthclip)"><ellipse${A('teeth')} fill="#f3ede3"/><ellipse${A('tongue')} fill="${toHex(mix(lip, [204, 96, 104], .55))}"/></g>` +
     coveringArt +
     (glasses ? glassesMarkup(glasses, accessories.get(glasses)!) : '') +
@@ -1291,7 +1387,7 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
     (orbit && !mantle && style !== 'none' ? `<g${underHat}><g${finishAttr}><g${A('rearLocks')}>${layers.back}${layers.side}</g></g></g>` : '') +
     `<g${A('front')}><g${finishAttr}>` +
     (mantle ? `<g${underHat}><use href="#${p}mantle" mask="url(#${p}opening)"/><g${A('hairline')}><path d="M37.4 23Q44 17.8 52.6 18.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".22"/></g></g>` :
-      `<g${underHat}${orbit ? A('hairline') : ''}>${layers.front}${layers.shadow ? `<g clip-path="url(#${p}hairShape)">${SHINY.has(style)
+      `<g${underHat}${orbit ? A('hairline') : ''}>${layers.front}${layers.shadow && fine ? `<g clip-path="url(#${p}hairShape)">${SHINY.has(style)
         // Smooth hair: a band of shine across the crown, as light runs along the strands.
         ? `<ellipse cx="45.5" cy="21.5" rx="14" ry="3.4" transform="rotate(-9 45.5 21.5)" fill="url(#${p}hairSheen)"/>`
         // Curls and coils scatter light: a broad, soft glow instead of a band.
