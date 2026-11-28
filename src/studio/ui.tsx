@@ -1,42 +1,44 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  Add01Icon,
+  ArrowDown01Icon,
+  ArrowRight02Icon,
+  Copy01Icon,
+  Delete02Icon,
+  Download04Icon,
+  Moon02Icon,
+  Rotate01Icon,
+  Settings02Icon,
+  SparklesIcon,
+  Sun03Icon,
+  Tick02Icon,
+  Upload04Icon,
+  ViewIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
-export type IconName = "copy" | "check" | "download" | "upload" | "spark" | "arrow" | "trash" | "eye" | "rotate" | "plus" | "gear" | "chevron";
+export type IconName = "copy" | "check" | "download" | "upload" | "spark" | "arrow" | "trash" | "eye" | "rotate" | "plus" | "gear" | "chevron" | "moon" | "sun";
+
+/** The studio's icons, from Hugeicons. */
+const ICONS: Record<IconName, IconSvgElement> = {
+  copy: Copy01Icon,
+  check: Tick02Icon,
+  download: Download04Icon,
+  upload: Upload04Icon,
+  spark: SparklesIcon,
+  arrow: ArrowRight02Icon,
+  trash: Delete02Icon,
+  eye: ViewIcon,
+  rotate: Rotate01Icon,
+  plus: Add01Icon,
+  gear: Settings02Icon,
+  chevron: ArrowDown01Icon,
+  moon: Moon02Icon,
+  sun: Sun03Icon,
+};
 
 export function Icon({ name }: { name: IconName }) {
-  const paths: Record<typeof name, ReactNode> = {
-    copy: (
-      <>
-        <rect x="8" y="8" width="11" height="11" rx="2.5" />
-        <path d="M5 15V6.5A1.5 1.5 0 0 1 6.5 5H15" />
-      </>
-    ),
-    check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
-    download: <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" />,
-    upload: <path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5M5 19.5h14" />,
-    spark: <path d="M12 3.5 13.9 10 20.5 12l-6.6 2L12 20.5 10.1 14 3.5 12l6.6-2Z" />,
-    arrow: <path d="M5 12h14m0 0-5-5m5 5-5 5" />,
-    rotate: <path d="M5 12a7 7 0 1 0 2.05-4.95M5 4.5v3.5h3.5" />,
-    plus: <path d="M12 5v14M5 12h14" />,
-    chevron: <path d="m7 10 5 5 5-5" />,
-    gear: (
-      <>
-        <circle cx="12" cy="12" r="3" />
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
-      </>
-    ),
-    trash: <path d="M5 7h14M10 7V5h4v2m-7 0 .8 12h8.4L17 7" />,
-    eye: (
-      <>
-        <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
-        <circle cx="12" cy="12" r="2.5" />
-      </>
-    ),
-  };
-  return (
-    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      {paths[name]}
-    </svg>
-  );
+  return <HugeiconsIcon className="icon" icon={ICONS[name]} size={16} strokeWidth={1.8} color="currentColor" aria-hidden="true" focusable="false" />;
 }
 
 /**

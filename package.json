@@ -3,16 +3,9 @@
   "version": "0.1.0",
   "description": "Animated, customizable human avatars for the web, React, Next.js and React Native.",
   "type": "module",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "author": "Kaleab Tesfaye",
   "homepage": "https://amsal.kaleabcodes.dev",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/kaleabcodes/amsal.git"
-  },
-  "bugs": {
-    "url": "https://github.com/kaleabcodes/amsal/issues"
-  },
   "keywords": [
     "avatar",
     "avatars",
@@ -103,6 +96,8 @@
   "devDependencies": {
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource/geist-mono": "^5.3.0",
+    "@hugeicons/core-free-icons": "^4.4.0",
+    "@hugeicons/react": "^1.1.10",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

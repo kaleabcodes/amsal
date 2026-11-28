@@ -106,10 +106,6 @@
     stroke-linejoin: round;
   }
 
-  .logo-mark circle:first-child {
-    fill: var(--accent);
-  }
-
   /* ------------------------------------------------------------------ top bar */
 
   .studio-top {

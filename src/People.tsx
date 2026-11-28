@@ -1,3 +1,18 @@
+import {
+  AlertCircleIcon,
+  Book02Icon,
+  BulbIcon,
+  CheckmarkCircle02Icon,
+  HeadphonesIcon,
+  HourglassIcon,
+  LaptopIcon,
+  Mic01Icon,
+  SmileIcon,
+  UnavailableIcon,
+  Yoga01Icon,
+  ZzzIcon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import {
   ACCESSORY_COLORS,
@@ -31,7 +46,7 @@ import { useFlash, useStoredState } from './studio/hooks';
 import { CLOTH, HAIR_COLORS, SKINS } from './studio/look';
 import { assignedAvatar } from './avatarAssignments';
 import { Face, RadioGroup } from './studio/pickers';
-import { MenuButton, type Choice } from './studio/ui';
+import { Icon, MenuButton, type Choice } from './studio/ui';
 import { snippet, type Look, type SnippetTarget } from './studio/snippets';
 import './studio.css';
 
@@ -56,20 +71,20 @@ const STATES: Choice<AvatarState>[] = [
   { value: 'sleeping', label: 'Sleeping', hint: 'Closes their eyes and breathes slowly' },
 ];
 
-/** A small line icon for each state, drawn on a 24-unit grid. */
-const STATE_ICONS: Record<AvatarState, string> = {
-  idle: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16ZM9 13.5c.8 1 1.8 1.5 3 1.5s2.2-.5 3-1.5M9.5 10h.01M14.5 10h.01',
-  thinking: 'M5 5.5h14v10h-8l-4.5 3.5v-3.5H5ZM9 10.5h.01M12 10.5h.01M15 10.5h.01',
-  working: 'M5 6h14v9.5H5ZM3 19h18',
-  waiting: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16ZM12 8v4.2l2.8 1.8',
-  blocked: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16ZM6.4 6.4l11.2 11.2',
-  done: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16ZM8.5 12.3l2.4 2.4 4.6-4.9',
-  listening: 'M5 15v-3a7 7 0 0 1 14 0v3M5 14.5h2.8v5H5ZM16.2 14.5H19v5h-2.8Z',
-  reading: 'M4 6.5c3-1.2 6-1 8 1 2-2 5-2.2 8-1v11.5c-3-1.2-6-1-8 1-2-2-5-2.2-8-1ZM12 7.5V19',
-  speaking: 'M12 3.5a3 3 0 0 1 3 3V11a3 3 0 0 1-6 0V6.5a3 3 0 0 1 3-3ZM6 11a6 6 0 0 0 12 0M12 17v3.5',
-  surprised: 'M12 4.5v9.5M12 18.8h.01',
-  stretching: 'M12 7.5a2 2 0 1 0 0-4a2 2 0 1 0 0 4ZM5 5l4.5 5h5L19 5M10 10v10M14 10v10',
-  sleeping: 'M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10ZM15 4h3.5l-3.5 4h3.5',
+/** An icon for each state, from Hugeicons. */
+const STATE_ICONS: Record<AvatarState, IconSvgElement> = {
+  idle: SmileIcon,
+  thinking: BulbIcon,
+  working: LaptopIcon,
+  waiting: HourglassIcon,
+  blocked: UnavailableIcon,
+  done: CheckmarkCircle02Icon,
+  listening: HeadphonesIcon,
+  reading: Book02Icon,
+  speaking: Mic01Icon,
+  surprised: AlertCircleIcon,
+  stretching: Yoga01Icon,
+  sleeping: ZzzIcon,
 };
 
 const MOODS: Choice<AvatarMood>[] = AVATAR_MOODS.map((value) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1), hint: value }));
@@ -238,7 +253,7 @@ export function People({ brand }: { brand?: ReactNode }) {
         </div>
         <label className="studio-generator">
           <span className="sr-only">Generate an avatar from your name</span>
-          <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 13.9 10 20.5 12l-6.6 2L12 20.5 10.1 14 3.5 12l6.6-2Z" /></svg>
+          <Icon name="spark" />
           <input type="text" autoComplete="given-name" placeholder="Type a name to generate a person…" maxLength={48}
             value={nameInput} onChange={(event) => setNameInput(event.currentTarget.value)} />
         </label>
@@ -254,10 +269,10 @@ export function People({ brand }: { brand?: ReactNode }) {
         <aside className="studio-tools" aria-label="Look">
           <div className="tool-card tool-theme" role="group" aria-label="Theme">
             <button type="button" aria-pressed={theme === 'dark'} aria-label="Dark theme" className={theme === 'dark' ? 'is-on' : ''} onClick={() => setTheme('dark')}>
-              <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
+              <Icon name="moon" />
             </button>
             <button type="button" aria-pressed={theme === 'light'} aria-label="Light theme" className={theme === 'light' ? 'is-on' : ''} onClick={() => setTheme('light')}>
-              <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" /></svg>
+              <Icon name="sun" />
             </button>
           </div>
           <div className="tool-card">
@@ -309,7 +324,7 @@ export function People({ brand }: { brand?: ReactNode }) {
               render={(option) => (
                 <>
                   <span className="state-symbol" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d={STATE_ICONS[option.value]} /></svg>
+                    <HugeiconsIcon icon={STATE_ICONS[option.value]} size={20} strokeWidth={1.7} color="currentColor" />
                   </span>
                   {option.label}
                 </>

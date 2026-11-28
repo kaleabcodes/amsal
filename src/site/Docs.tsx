@@ -1,32 +1,41 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AVATAR_MOODS } from '../core/types';
 import { HAIR_STYLES, OUTFIT_STYLES, ACCESSORY_KINDS } from '../core';
-import { CodeBlock, Command, Glyph, REPO, Tabs } from './parts';
+import { getPerson } from '../examples';
+import { version } from '../../package.json';
+import { personImage } from './art';
+import { CodeBlock, Command, Glyph, InstallCommand, NPM } from './parts';
 import { href } from './router';
 
-const SECTIONS: { id: string; label: string; group: string }[] = [
-  { id: 'intro', label: 'Introduction', group: 'Getting started' },
-  { id: 'install', label: 'Installation', group: 'Getting started' },
-  { id: 'react', label: 'React', group: 'Frameworks' },
-  { id: 'next', label: 'Next.js', group: 'Frameworks' },
-  { id: 'native', label: 'React Native', group: 'Frameworks' },
-  { id: 'html', label: 'HTML & web component', group: 'Frameworks' },
-  { id: 'dom', label: 'Vanilla JS', group: 'Frameworks' },
-  { id: 'assistant', label: 'AI assistant', group: 'AI' },
-  { id: 'voice', label: 'Voice & lip-sync', group: 'AI' },
-  { id: 'options', label: 'Options', group: 'Reference' },
-  { id: 'states', label: 'States & moods', group: 'Reference' },
-  { id: 'contract', label: 'Person format', group: 'Reference' },
-  { id: 'exports', label: 'Package exports', group: 'Reference' },
-  { id: 'export-files', label: 'GIF, video & Lottie', group: 'Reference' },
+/** Every section, in page order. `keys` are extra words the search matches. */
+const SECTIONS: { id: string; label: string; group: string; keys: string }[] = [
+  { id: 'intro', label: 'Introduction', group: 'Getting started', keys: 'overview about what svg' },
+  { id: 'install', label: 'Installation', group: 'Getting started', keys: 'npm pnpm yarn bun setup quick start' },
+  { id: 'react', label: 'React', group: 'Frameworks', keys: 'personavatar component jsx tsx' },
+  { id: 'next', label: 'Next.js', group: 'Frameworks', keys: 'nextjs server components ssr app router' },
+  { id: 'native', label: 'React Native', group: 'Frameworks', keys: 'expo ios android mobile touch' },
+  { id: 'html', label: 'HTML & web component', group: 'Frameworks', keys: 'amsal-person element script vue svelte angular wordpress' },
+  { id: 'dom', label: 'Vanilla JS', group: 'Frameworks', keys: 'mountperson dom javascript typescript' },
+  { id: 'assistant', label: 'AI assistant', group: 'AI', keys: 'chat llm model useavatarassistant mood instructions gemini claude openai' },
+  { id: 'voice', label: 'Voice & lip-sync', group: 'AI', keys: 'speech tts audio createvoice talk mouth' },
+  { id: 'options', label: 'Options', group: 'Reference', keys: 'props api followpointer lookat material speech' },
+  { id: 'states', label: 'States & moods', group: 'Reference', keys: 'thinking speaking done happy sad emotion expression' },
+  { id: 'contract', label: 'Person format', group: 'Reference', keys: 'json definition schema hair outfit accessories validate' },
+  { id: 'exports', label: 'Package exports', group: 'Reference', keys: 'imports entry points modules' },
+  { id: 'export-files', label: 'GIF, video & Lottie', group: 'Reference', keys: 'export mp4 webm animation studio download' },
 ];
+const GROUPS = [...new Set(SECTIONS.map((s) => s.group))];
+const FACES = ['selam', 'tesfaye', 'almaz'].map((id) => getPerson(id)!).filter(Boolean);
 
 const STATES = ['idle', 'thinking', 'working', 'waiting', 'blocked', 'done', 'listening', 'reading', 'speaking', 'surprised', 'stretching', 'sleeping'];
 
 export function Docs({ section }: { section?: string }) {
   const [active, setActive] = useState(section ?? 'intro');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const progress = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
+    setMenuOpen(false);
     const el = section ? document.getElementById(section) : null;
     if (el) el.scrollIntoView({ block: 'start' });
     else window.scrollTo(0, 0);
@@ -39,7 +48,7 @@ export function Docs({ section }: { section?: string }) {
         const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
         if (visible[0]) setActive(visible[0].target.id);
       },
-      { rootMargin: '-80px 0px -65% 0px' },
+      { rootMargin: '-120px 0px -65% 0px' },
     );
     for (const s of SECTIONS) {
       const el = document.getElementById(s.id);
@@ -48,59 +57,100 @@ export function Docs({ section }: { section?: string }) {
     return () => observer.disconnect();
   }, []);
 
-  const groups = [...new Set(SECTIONS.map((s) => s.group))];
+  // Reading progress for the phone bar, written straight to the DOM (no re-render per scroll).
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      progress.current?.style.setProperty('--p', String(max > 0 ? Math.min(1, window.scrollY / max) : 0));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  const current = SECTIONS.find((s) => s.id === active) ?? SECTIONS[0];
 
   return (
     <main className="docs" id="main" tabIndex={-1}>
       <aside className="docs-side" aria-label="Documentation">
-        {groups.map((g) => (
-          <div key={g} className="docs-group">
-            <h2>{g}</h2>
-            {SECTIONS.filter((s) => s.group === g).map((s) => (
-              <a key={s.id} href={href('docs', s.id)} aria-current={active === s.id ? 'location' : undefined}>
-                {s.label}
-              </a>
-            ))}
-          </div>
-        ))}
+        <DocsNav active={active} shortcut />
       </aside>
+
+      <div className="docs-bar">
+        <button type="button" className="docs-bar-btn" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-expanded={menuOpen}>
+          <Glyph name="menu" size={17} />
+          <span className="docs-bar-group">{current.group}</span>
+          <span className="docs-bar-sep" aria-hidden="true">/</span>
+          <strong>{current.label}</strong>
+          <Glyph name="chevron" size={16} />
+        </button>
+        <span className="docs-bar-progress" ref={progress} aria-hidden="true" />
+      </div>
+      {menuOpen && <DocsSheet active={active} onClose={() => setMenuOpen(false)} />}
 
       <article className="docs-body">
         <Section id="intro" kicker="Documentation" title="Amsal">
-          <p className="docs-lede">
-            Amsal draws animated, customizable people as SVG. A person is a small JSON definition: skin, hair,
-            face, outfit and accessories. The runtime adds the rest: shading, blinking, gaze, expressions, and
-            states like <code>thinking</code> or <code>done</code>.
-          </p>
+          <div className="docs-hero">
+            <div className="docs-hero-text">
+              <p className="docs-lede">
+                Amsal draws animated, customizable people as SVG. A person is a small JSON definition: skin, hair,
+                face, outfit and accessories. The runtime adds the rest: shading, blinking, gaze, expressions, and
+                states like <code>thinking</code> or <code>done</code>.
+              </p>
+              <div className="docs-badges">
+                <a href={NPM} target="_blank" rel="noreferrer">
+                  <Glyph name="npm" size={14} /> v{version}
+                </a>
+                <span>TypeScript</span>
+                <span>Zero dependencies</span>
+              </div>
+            </div>
+            <div className="docs-faces" aria-hidden="true">
+              {FACES.map((p) => (
+                <img key={p.id} src={personImage(p)} alt="" width={96} height={96} />
+              ))}
+            </div>
+          </div>
           <div className="docs-cards">
-            <a href={href('studio')} className="docs-card">
-              <Glyph name="wand" />
-              <strong>Design in the Studio</strong>
-              <span>Build a person visually and copy the code.</span>
-            </a>
             <a href={href('docs', 'install')} className="docs-card">
-              <Glyph name="bolt" />
+              <span className="docs-card-icon"><Glyph name="bolt" /></span>
               <strong>Quick start</strong>
               <span>Install and render a person in a minute.</span>
+              <Glyph name="arrow" size={16} />
             </a>
-            <a href={REPO} target="_blank" rel="noreferrer" className="docs-card">
-              <Glyph name="github" />
-              <strong>Source on GitHub</strong>
-              <span>MIT licensed. Issues and pull requests welcome.</span>
+            <a href={href('studio')} className="docs-card">
+              <span className="docs-card-icon"><Glyph name="wand" /></span>
+              <strong>Design in the Studio</strong>
+              <span>Build a person visually and copy the code.</span>
+              <Glyph name="arrow" size={16} />
+            </a>
+            <a href={href('docs', 'assistant')} className="docs-card">
+              <span className="docs-card-icon"><Glyph name="spark" /></span>
+              <strong>Give your AI a face</strong>
+              <span>Moods, states and lip-sync for any model.</span>
+              <Glyph name="arrow" size={16} />
             </a>
           </div>
         </Section>
 
         <Section id="install" title="Installation">
           <p>Install the package with your package manager. React, React Native and react-native-svg are optional peer dependencies: install only what your app uses.</p>
-          <InstallTabs />
+          <InstallCommand />
           <Callout>
-            The core (<code>amsal</code>) has no dependencies and no DOM requirement, so you can render SVG strings on a server, in a worker or at build time.
+            The core (<code>amsal-avatars</code>) has no dependencies and no DOM requirement, so you can render SVG strings on a server, in a worker or at build time.
           </Callout>
         </Section>
 
         <Section id="react" title="React">
-          <p><code>&lt;PersonAvatar /&gt;</code> mounts a live, animated person. Use a ready-made one from <code>amsal/examples</code>, or a definition from the studio.</p>
+          <p><code>&lt;PersonAvatar /&gt;</code> mounts a live, animated person. Use a ready-made one from <code>amsal-avatars/examples</code>, or a definition from the studio.</p>
           <CodeBlock
             file="Avatar.tsx"
             code={`import { PersonAvatar } from 'amsal-avatars/react';
@@ -126,7 +176,7 @@ export function Avatar({ busy }: { busy: boolean }) {
 
         <Section id="next" title="Next.js">
           <p>
-            <code>amsal/react</code> is marked <code>'use client'</code>, so you can use it straight from server components.
+            <code>amsal-avatars/react</code> is marked <code>'use client'</code>, so you can use it straight from server components.
             On the server it renders a still SVG; the person starts moving once the page hydrates, with no layout shift.
           </p>
           <CodeBlock
@@ -142,7 +192,7 @@ export default function Page() {
 
         <Section id="native" title="React Native">
           <p>Uses react-native-svg. Works with Expo and bare React Native on iOS and Android.</p>
-          <Command command="npx expo install amsal react-native-svg" />
+          <Command command="npx expo install amsal-avatars react-native-svg" />
           <CodeBlock
             file="App.tsx"
             code={`import { PersonAvatar, TouchGazeArea } from 'amsal-avatars/native';
@@ -163,7 +213,7 @@ export default function App() {
           <p>No build step. The <code>&lt;amsal-person&gt;</code> element works in plain pages, WordPress, and Vue, Svelte or Angular templates.</p>
           <CodeBlock
             file="index.html"
-            code={`<script type="module" src="https://unpkg.com/amsal/lib/element.js"></script>
+            code={`<script type="module" src="https://unpkg.com/amsal-avatars/lib/element.js"></script>
 
 <!-- One of the cast -->
 <amsal-person preset="dawit" state="working" mood="happy" follow-pointer style="width: 160px"></amsal-person>
@@ -188,7 +238,7 @@ const avatar = mountPerson(document.querySelector('#avatar')!, {
 avatar.update({ state: 'done', mood: 'excited' });
 // later: avatar.destroy();`}
           />
-          <p>Need a plain image? <code>renderPersonSvg(definition, options)</code> from <code>amsal</code> returns an SVG string.</p>
+          <p>Need a plain image? <code>renderPersonSvg(definition, options)</code> from <code>amsal-avatars</code> returns an SVG string.</p>
         </Section>
 
         <Section id="assistant" title="AI assistant">
@@ -261,15 +311,14 @@ export default function Chat() {
               ['reply', 'The latest assistant reply as the model wrote it, tags included.'],
               ['listening', 'True while the user types or talks.'],
               ['voice', 'A Voice from useVoice(), to read replies aloud.'],
-              ['speak', "'browser' (default with a voice), false, or (text, signal) => Promise<Blob | string> for your own text-to-speech."],
+              ['speak', "'browser' (default with a voice), false, or (text, signal, mood) => Promise<Blob | string> for your own text-to-speech."],
               ['defaultMood', 'The mood before the model picks one. Default neutral.'],
               ['doneFor', 'Show the done celebration for this long after each reply, ms. Default 0 (off): good for task-style assistants.'],
             ]}
           />
           <p>
-            Not using React? <code>amsal/assistant</code> has the same logic as plain functions: <code>assistantLook</code>,{' '}
-            <code>extractMood</code> and <code>speakable</code>. A complete Next.js app is in{' '}
-            <a href={`${REPO}/tree/main/examples/ai-assistant`} target="_blank" rel="noreferrer">examples/ai-assistant</a>.
+            Not using React? <code>amsal-avatars/assistant</code> has the same logic as plain functions: <code>assistantLook</code>,{' '}
+            <code>extractMood</code> and <code>speakable</code>.
           </p>
         </Section>
 
@@ -361,7 +410,7 @@ const detach = voice.attachStream(remoteStream); // a live call, e.g. a realtime
           />
           <p>
             Every color is <code>#rgb</code> or <code>#rrggbb</code>. The full contract lives in{' '}
-            <a href={`${REPO}/blob/main/docs/person-contract.md`} target="_blank" rel="noreferrer">docs/person-contract.md</a>.
+            <a href="https://unpkg.com/amsal-avatars/docs/person-contract.md" target="_blank" rel="noreferrer">docs/person-contract.md</a>, included in the package.
           </p>
         </Section>
 
@@ -380,7 +429,7 @@ const detach = voice.attachStream(remoteStream); // a live call, e.g. a realtime
             ]}
           />
           <Callout>
-            <code>amsal/examples</code> is separate so apps that bring their own people don't ship the cast.
+            <code>amsal-avatars/examples</code> is separate so apps that bring their own people don't ship the cast.
           </Callout>
         </Section>
 
@@ -394,6 +443,15 @@ const detach = voice.attachStream(remoteStream); // a live call, e.g. a realtime
             Open the Studio <Glyph name="arrow" size={16} />
           </a>
         </Section>
+
+        <footer className="docs-end">
+          <a href={NPM} target="_blank" rel="noreferrer">
+            <Glyph name="npm" size={16} /> amsal-avatars on npm
+          </a>
+          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+            <Glyph name="up" size={16} /> Back to top
+          </button>
+        </footer>
       </article>
     </main>
   );
@@ -403,7 +461,16 @@ function Section({ id, title, kicker, children }: { id: string; title: string; k
   return (
     <section id={id} className="docs-section" aria-labelledby={`${id}-h`}>
       {kicker ? <p className="kicker">{kicker}</p> : null}
-      {kicker ? <h1 id={`${id}-h`}>{title}</h1> : <h2 id={`${id}-h`}>{title}</h2>}
+      {kicker ? (
+        <h1 id={`${id}-h`}>{title}</h1>
+      ) : (
+        <h2 id={`${id}-h`}>
+          <a className="docs-anchor" href={href('docs', id)} aria-label={`Link to ${title}`}>
+            <Glyph name="hash" size={16} />
+          </a>
+          {title}
+        </h2>
+      )}
       {children}
     </section>
   );
@@ -420,7 +487,7 @@ function Callout({ children }: { children: ReactNode }) {
 
 function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
-    <div className="table-wrap" tabIndex={0}>
+    <div className={`table-wrap cols-${head.length}`} tabIndex={0}>
       <table>
         <thead>
           <tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr>
@@ -428,7 +495,11 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r[0]}>
-              {r.map((c, i) => <td key={i}>{i === 0 ? <code>{c}</code> : c}</td>)}
+              {r.map((c, i) => (
+                <td key={i} data-label={head[i]}>
+                  {i === 0 ? <code>{c}</code> : c}
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>
@@ -437,13 +508,116 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   );
 }
 
-function InstallTabs() {
-  const [m, setM] = useState<'npm' | 'pnpm' | 'yarn' | 'bun'>('npm');
-  const cmd = { npm: 'npm install amsal-avatars', pnpm: 'pnpm add amsal-avatars', yarn: 'yarn add amsal-avatars', bun: 'bun add amsal-avatars' }[m];
+/** The table of contents with a search box: the sidebar on wide screens, the sheet on phones. */
+function DocsNav({ active, shortcut, onPick }: { active: string; shortcut?: boolean; onPick?: () => void }) {
+  const [query, setQuery] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const q = query.trim().toLowerCase();
+  const matches = useMemo(
+    () => (q ? SECTIONS.filter((s) => `${s.label} ${s.group} ${s.keys}`.toLowerCase().includes(q)) : SECTIONS),
+    [q],
+  );
+
+  // "/" jumps to the search, as on most docs sites.
+  useEffect(() => {
+    if (!shortcut) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || t.closest('input, textarea, [contenteditable]')) return;
+      e.preventDefault();
+      input.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [shortcut]);
+
   return (
-    <div className="docs-install">
-      <Tabs label="Package manager" value={m} options={(['npm', 'pnpm', 'yarn', 'bun'] as const).map((v) => ({ value: v, label: v }))} onChange={setM} />
-      <Command command={cmd} />
+    <nav className="docs-nav">
+      <label className="docs-search">
+        <Glyph name="search" size={16} />
+        <input
+          ref={input}
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setQuery('');
+            if (e.key === 'Enter' && matches[0]) {
+              window.location.hash = href('docs', matches[0].id).slice(1);
+              setQuery('');
+              onPick?.();
+            }
+          }}
+          placeholder="Search docs"
+          aria-label="Search the documentation"
+        />
+        {shortcut && !query && <kbd aria-hidden="true">/</kbd>}
+      </label>
+      {matches.length === 0 && <p className="docs-empty">No section matches “{query}”.</p>}
+      {GROUPS.map((g) => {
+        const items = matches.filter((s) => s.group === g);
+        if (!items.length) return null;
+        return (
+          <div key={g} className="docs-group">
+            <h2>{g}</h2>
+            <ul>
+              {items.map((s) => (
+                <li key={s.id}>
+                  <a
+                    href={href('docs', s.id)}
+                    aria-current={active === s.id ? 'location' : undefined}
+                    onClick={() => {
+                      setQuery('');
+                      onPick?.();
+                    }}
+                  >
+                    {s.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+      {!q && (
+        <div className="docs-group docs-links">
+          <h2>Resources</h2>
+          <ul>
+            <li><a href={href('studio')}><Glyph name="wand" size={15} /> Studio</a></li>
+            <li><a href={NPM} target="_blank" rel="noreferrer"><Glyph name="npm" size={15} /> npm</a></li>
+          </ul>
+        </div>
+      )}
+    </nav>
+  );
+}
+
+/** The phone table of contents: a bottom sheet over the page. */
+function DocsSheet({ active, onClose }: { active: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const { overflow } = document.body.style;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = overflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [onClose]);
+
+  return (
+    <div className="docs-sheet" role="dialog" aria-modal="true" aria-label="Documentation contents">
+      <button type="button" className="docs-sheet-backdrop" aria-label="Close contents" onClick={onClose} />
+      <div className="docs-sheet-panel">
+        <div className="docs-sheet-head">
+          <span className="docs-sheet-grip" aria-hidden="true" />
+          <strong>Contents</strong>
+          <button type="button" className="docs-sheet-close" onClick={onClose} aria-label="Close">
+            <Glyph name="close" size={18} />
+          </button>
+        </div>
+        <DocsNav active={active} onPick={onClose} />
+      </div>
     </div>
   );
 }

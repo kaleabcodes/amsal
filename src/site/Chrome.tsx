@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Brand, Glyph, NPM, REPO } from './parts';
+import { Brand, Glyph, NPM } from './parts';
 import { href, type Route } from './router';
 
 const LINKS: { label: string; route: Route; section?: string }[] = [
@@ -41,9 +41,9 @@ export function Nav({ route }: { route: Route }) {
               {l.label}
             </a>
           ))}
-          <a className="nav-icon" href={REPO} target="_blank" rel="noreferrer" aria-label="Amsal on GitHub">
-            <Glyph name="github" />
-            <span className="nav-icon-label">GitHub</span>
+          <a className="nav-icon" href={NPM} target="_blank" rel="noreferrer" aria-label="amsal-avatars on npm">
+            <Glyph name="npm" />
+            <span className="nav-icon-label">npm</span>
           </a>
         </nav>
         <a className="btn btn-lime nav-cta" href={href('studio')}>
@@ -63,7 +63,7 @@ export function Footer() {
       <div className="footer-inner">
         <div className="footer-brand">
           <Brand />
-          <p>Animated, customizable people for the web, React, Next.js and React Native. Open source, MIT licensed.</p>
+          <p>Animated, customizable people for the web, React, Next.js and React Native.</p>
         </div>
         <div className="footer-cols">
           <div>
@@ -81,16 +81,15 @@ export function Footer() {
             <a href={href('docs', 'contract')}>Person format</a>
           </div>
           <div>
-            <h3>Project</h3>
-            <a href={REPO} target="_blank" rel="noreferrer">GitHub</a>
+            <h3>Package</h3>
             <a href={NPM} target="_blank" rel="noreferrer">npm</a>
-            <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer">MIT License</a>
+            <a href={href('docs', 'exports')}>Package exports</a>
+            <a href={href('docs', 'export-files')}>GIF, video &amp; Lottie</a>
           </div>
         </div>
       </div>
       <div className="footer-base">
-        <span>© {new Date().getFullYear()} Amsal</span>
-        <span>Open source under the MIT license.</span>
+        <span>© {new Date().getFullYear()} Amsal. All rights reserved.</span>
       </div>
     </footer>
   );

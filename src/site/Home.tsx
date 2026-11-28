@@ -6,7 +6,7 @@ import { PersonAvatar } from '../PersonAvatar';
 import { AssistantDemo } from './AssistantDemo';
 import { personImage } from './art';
 import { usePageMotion } from './motion';
-import { CodeBlock, Command, Glyph, Tabs, type GlyphName } from './parts';
+import { CodeBlock, Glyph, InstallCommand, Tabs, type GlyphName } from './parts';
 import { href, studioLink } from './router';
 
 const pick = (...ids: string[]) => ids.map((id) => getPerson(id)).filter((p): p is PersonDefinition => !!p);
@@ -108,7 +108,7 @@ function Hero() {
           </span>
         </h1>
         <p className="lede" data-intro="2">
-          Amsal is an open-source library of animated, customizable avatars. They blink, follow the cursor,
+          Amsal is a library of animated, customizable avatars. They blink, follow the cursor,
           think, talk and celebrate. Pick one of 48, make your own, and ship it to the web, React, Next.js
           or React&nbsp;Native in one line.
         </p>
@@ -378,15 +378,7 @@ function Features() {
 
 /* ------------------------------------------------------------------ install */
 
-type Manager = 'npm' | 'pnpm' | 'yarn' | 'bun';
 type Target = 'react' | 'next' | 'native' | 'html';
-
-const INSTALL: Record<Manager, string> = {
-  npm: 'npm install amsal-avatars',
-  pnpm: 'pnpm add amsal-avatars',
-  yarn: 'yarn add amsal-avatars',
-  bun: 'bun add amsal-avatars',
-};
 
 const TARGET_CODE: Record<Target, { file: string; code: string }> = {
   react: {
@@ -436,7 +428,6 @@ export default function App() {
 };
 
 function Install() {
-  const [manager, setManager] = useState<Manager>('npm');
   const [target, setTarget] = useState<Target>('react');
   return (
     <section className="section" id="install" aria-labelledby="install-title">
@@ -450,8 +441,7 @@ function Install() {
             No canvas, no WebGL, no assets to host. Just SVG, a tiny animation loop, and optional peer
             dependencies for React and React Native.
           </p>
-          <Tabs label="Package manager" value={manager} options={(['npm', 'pnpm', 'yarn', 'bun'] as const).map((m) => ({ value: m, label: m }))} onChange={setManager} />
-          <Command command={INSTALL[manager]} />
+          <InstallCommand />
           <ol className="steps">
             <li><span>1</span> Install the package.</li>
             <li><span>2</span> Pick a person, or design one in the studio.</li>
@@ -492,7 +482,7 @@ function Cta() {
         </div>
         <div className="cta-copy" data-stagger>
           <h2 id="cta-title">Make someone today.</h2>
-          <p>Design a person in the studio and take them home as code, an image, a GIF or a video. Free and open source.</p>
+          <p>Design a person in the studio and take them home as code, an image, a GIF or a video.</p>
           <div className="hero-actions">
             <a className="btn btn-dark btn-lg" href={href('studio')}>
               Open the Studio <Glyph name="arrow" size={17} />
