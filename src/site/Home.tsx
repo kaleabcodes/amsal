@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import type { AvatarMood, AvatarState, PersonDefinition, PersonMaterial } from '../core';
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { renderPersonSvg, type AvatarMood, type AvatarState, type PersonDefinition, type PersonMaterial } from '../core';
 import { people, getPerson } from '../examples';
 import { PersonAvatar } from '../PersonAvatar';
 import { AssistantDemo } from './AssistantDemo';
@@ -117,7 +117,6 @@ const HERO_LOOKS: { mood: AvatarMood; state?: AvatarState }[] = [
   { mood: 'surprised' }, { mood: 'happy', state: 'done' }, { mood: 'shy' }, { mood: 'worried' }, { mood: 'excited', state: 'speaking' },
   { mood: 'sad' }, { mood: 'curious', state: 'listening' }, { mood: 'loving' }, { mood: 'confused' }, { mood: 'scared' },
 ];
-const HERO_STEP_MS = 4500;
 
 const CAST_ROW_LOOKS: { mood: AvatarMood; state?: AvatarState }[][] = [
   [{ mood: 'happy', state: 'done' }, { mood: 'happy' }, { mood: 'sad' }, { mood: 'angry' }, { mood: 'curious', state: 'thinking' }, { mood: 'shy' },
@@ -131,55 +130,108 @@ const CAST_ROW_LOOKS: { mood: AvatarMood; state?: AvatarState }[][] = [
     { mood: 'proud' }, { mood: 'shy' }, { mood: 'curious' }, { mood: 'worried' }],
 ];
 
-function useLookTick() {
-  const [tick, setTick] = useState(0);
+function useSwappedLooks(count: number, everyMs: number) {
+  const [order, setOrder] = useState(() => Array.from({ length: count }, (_, i) => i));
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const timer = window.setInterval(() => setTick((t) => t + 1), HERO_STEP_MS);
+    const timer = window.setInterval(() => {
+      setOrder((prev) => {
+        const next = prev.slice();
+        const a = Math.floor(Math.random() * count);
+        const b = (a + 1 + Math.floor(Math.random() * (count - 1))) % count;
+        [next[a], next[b]] = [next[b], next[a]];
+        return next;
+      });
+    }, everyMs);
     return () => window.clearInterval(timer);
-  }, []);
-  return tick;
+  }, [count, everyMs]);
+  return order;
 }
 
-function HeroCard({ person, look, eager }: { person: PersonDefinition; look: (typeof HERO_LOOKS)[number]; eager: boolean }) {
-  const [live, setLive] = useState(false);
+type Look = { mood: AvatarMood; state?: AvatarState };
+
+const stills = new Map<string, string>();
+
+function stillUrl(person: PersonDefinition, material: PersonMaterial, look: Look): string {
+  const key = `${person.id}|${material}|${look.mood}|${look.state ?? 'idle'}`;
+  let url = stills.get(key);
+  if (!url) {
+    const svg = renderPersonSvg(person, { material, mood: look.mood, state: look.state ?? 'idle', size: 256, time: 0, reducedMotion: true, idPrefix: 'r-' });
+    url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    stills.set(key, url);
+  }
+  return url;
+}
+
+type IdleWindow = Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+
+function onIdle(cb: () => void): () => void {
+  const w = window as IdleWindow;
+  if (w.requestIdleCallback) {
+    const id = w.requestIdleCallback(cb, { timeout: 1500 });
+    return () => w.cancelIdleCallback?.(id);
+  }
+  const id = window.setTimeout(cb, 60);
+  return () => window.clearTimeout(id);
+}
+
+const watchers = new Map<Element, (on: boolean) => void>();
+let sharedObserver: IntersectionObserver | null = null;
+
+function watch(el: Element, cb: (on: boolean) => void): () => void {
+  if (typeof IntersectionObserver === 'undefined') return () => {};
+  sharedObserver ??= new IntersectionObserver(
+    (entries) => entries.forEach((e) => watchers.get(e.target)?.(e.isIntersecting)),
+    { rootMargin: '120px' },
+  );
+  watchers.set(el, cb);
+  sharedObserver.observe(el);
+  return () => {
+    watchers.delete(el);
+    sharedObserver?.unobserve(el);
+  };
+}
+
+function useOnScreen<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => (ref.current ? watch(ref.current, setSeen) : undefined), []);
+  return [ref, seen] as const;
+}
+
+const RotatingStill = memo(function RotatingStill({ person, material = 'flat', look, eager, size }: { person: PersonDefinition; material?: PersonMaterial; look: Look; eager?: boolean; size?: number }) {
+  const [ref, onScreen] = useOnScreen<HTMLImageElement>();
+  const shown = useRef(look);
+  const [src, setSrc] = useState(() => personImage(person, { material, ...look }));
   useEffect(() => {
-    const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
-    const id = idle ? idle(() => setLive(true)) : window.setTimeout(() => setLive(true), 300);
-    return () => {
-      if (!idle) window.clearTimeout(id);
-    };
-  }, []);
-  return live ? (
+    if (!onScreen || shown.current === look) return;
+    return onIdle(() => {
+      shown.current = look;
+      setSrc(stillUrl(person, material, look));
+    });
+  }, [person, material, look, onScreen]);
+  return <img ref={ref} src={src} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" width={size} height={size} />;
+});
+
+const HeroCard = memo(function HeroCard({ person, look, live, eager }: { person: PersonDefinition; look: Look; live: boolean; eager: boolean }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!live) return;
+    return onIdle(() => setReady(true));
+  }, [live]);
+  return live && ready ? (
     <PersonAvatar definition={person} mood={look.mood} state={look.state ?? 'idle'} followPointer label="" />
   ) : (
-    <img src={personImage(person, { mood: look.mood, state: look.state })} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    <RotatingStill person={person} look={look} eager={eager} />
   );
-}
+});
 
-function CastFace({ person, material, look }: { person: PersonDefinition; material: PersonMaterial; look: (typeof CAST_ROW_LOOKS)[number][number] }) {
-  const box = useRef<HTMLSpanElement>(null);
-  const [live, setLive] = useState(false);
-  useEffect(() => {
-    const el = box.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([entry]) => setLive(entry.isIntersecting), { rootMargin: '80px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return (
-    <span ref={box} className="cast-live">
-      {live ? (
-        <PersonAvatar definition={person} material={material} mood={look.mood} state={look.state ?? 'idle'} label="" />
-      ) : (
-        <img src={personImage(person, { material, ...look })} alt="" loading="lazy" decoding="async" width={128} height={128} />
-      )}
-    </span>
-  );
+function CastFace({ person, material, look }: { person: PersonDefinition; material: PersonMaterial; look: Look }) {
+  return <RotatingStill person={person} material={material} look={look} size={128} />;
 }
 
 function HeroColumns() {
-  const tick = useLookTick();
+  const order = useSwappedLooks(HERO_LOOKS.length, 2500);
   return (
     <div className="hero-art" aria-hidden="true">
       {HERO_COLUMNS.map((column, c) => {
@@ -189,7 +241,7 @@ function HeroColumns() {
             <div className="hero-track">
               {[...cast, ...cast].map(({ person, bg }, i) => (
                 <div key={i} className="hero-card" style={{ '--bg': bg } as CSSProperties}>
-                  <HeroCard person={person} look={HERO_LOOKS[(c * 5 + (i % cast.length) + tick) % HERO_LOOKS.length]} eager={i <= 3} />
+                  <HeroCard person={person} look={HERO_LOOKS[order[(c * 5 + (i % cast.length)) % HERO_LOOKS.length]]} live={i === 1 || i === cast.length + 1} eager={i <= 3} />
                 </div>
               ))}
             </div>
@@ -201,7 +253,7 @@ function HeroColumns() {
 }
 
 function CastWall() {
-  const tick = useLookTick();
+  const orders = [useSwappedLooks(16, 7500), useSwappedLooks(16, 7900), useSwappedLooks(16, 8300)];
   const rows = useMemo(() => {
     const third = Math.ceil(people.length / 3);
     return [
@@ -232,7 +284,7 @@ function CastWall() {
                   {row.people.map((p, j) => (
                     <li key={p.id}>
                       <a className="cast-face" href={studioLink(p.id, row.material === 'flat' ? {} : { material: row.material })} tabIndex={copy === 1 ? -1 : undefined} aria-label={`Open ${p.name} in the studio`}>
-                        <CastFace person={p} material={row.material} look={CAST_ROW_LOOKS[r % 3][(j + tick) % CAST_ROW_LOOKS[r % 3].length]} />
+                        <CastFace person={p} material={row.material} look={CAST_ROW_LOOKS[r % 3][orders[r % 3][j % 16]]} />
                         <span className="cast-name">{p.name}</span>
                       </a>
                     </li>
