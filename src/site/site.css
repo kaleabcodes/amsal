@@ -394,7 +394,7 @@ svg {
 
   h1 {
     margin: 22px 0 0;
-    font-size: clamp(42px, 5.4vw, 78px);
+    font-size: clamp(42px, 5.4vw, 72px);
     line-height: 0.98;
     font-weight: 750;
     letter-spacing: -0.055em;
