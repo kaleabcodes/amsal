@@ -15,7 +15,6 @@ describe('eye shapes', () => {
   it('draws each shape differently, and almond as before', () => {
     const svgs = EYE_SHAPES.map((shape) => renderPersonSvg(shaped(shape), still));
     expect(new Set(svgs).size).toBe(EYE_SHAPES.length);
-    // Ids come from the definition's hash, so give both the same prefix to compare the drawing.
     const same = { ...still, idPrefix: 'x-' };
     expect(renderPersonSvg(shaped('almond'), same)).toBe(renderPersonSvg(getPerson('selam')!, same));
   });
@@ -25,7 +24,6 @@ describe('eye shapes', () => {
     expect(up).toContain('rotate(11)');
     expect(up).toContain('rotate(-11)');
     expect(renderPersonSvg(shaped('monolid'), still)).not.toContain('Q-.7-4.8');
-    // Blinks and lids act on the eye around the shape, so they work the same for every shape.
     const blink = (shape: string) => personFrame(shaped(shape), { ...still, expression: { eyeBlinkLeft: 1 } }).eye1.transform;
     expect(blink('hooded')).toBe(blink('almond'));
     for (const shape of EYE_SHAPES) {

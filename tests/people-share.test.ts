@@ -7,7 +7,7 @@ const base = "https://example.test/amsal/";
 describe("person links", () => {
   it("links a cast member by id and keeps only what differs from the defaults", () => {
     const link = personLink(base, getPerson("mei")!, { state: "done", mood: "neutral", material: "porcelain" });
-    expect(link).toBe(`${base}?person=mei&state=done&material=porcelain#/people`);
+    expect(link).toBe(`${base}?person=mei&state=done&material=porcelain`);
     const read = readPersonShare(new URL(link).search);
     expect(read.definition?.id).toBe("mei");
     expect(read).toMatchObject({ state: "done", material: "porcelain" });

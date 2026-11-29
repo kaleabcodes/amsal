@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
 import type { AvatarMood } from '../core/types';
 import type { ChatStatus } from '../assistant';
@@ -10,14 +12,8 @@ import { CodeBlock, Glyph } from './parts';
 import { href } from './router';
 
 const selam = asPortrait(getPerson('selam')!);
-/** Selam looks straight out at the person talking to her, not at the cursor. */
 const LOOK_AHEAD = { x: 0, y: 0 };
 
-/**
- * The site is static, so this Selam answers from a script rather than a model, but it runs on
- * the same `useAvatarAssistant` a real app uses: the reply streams in with a mood tag, then the
- * browser's voice reads it and the lips follow.
- */
 const SCRIPT: { match: RegExp; reply: string }[] = [
   { match: /\b(down|outage|crash|crashed|broke|broken|fire|panic)\b/i, reply: '[mood:scared] Oh no, that’s alarming! [mood:calm] Okay, deep breath. Roll back the last deploy first, then we’ll read the logs together.' },
   { match: /\b(shipped|launched|released|finished|did it|passed|won)\b/i, reply: '[mood:proud] You shipped it! That’s a real achievement. [mood:excited] Go celebrate, you earned it!' },
@@ -36,14 +32,11 @@ const FALLBACK = '[mood:curious] Interesting! In a real app a model would answer
 const SUGGESTIONS = ['Hello!', 'Tell me a joke', 'I shipped my app!', 'I’m having a rough day', 'Production is down!', 'Guess what?'];
 
 type Line = { id: number; role: 'user' | 'assistant'; text: string };
-/** `live`: answers come from Gemini through /api/chat. `script`: no model is connected here. */
 type Source = 'checking' | 'live' | 'script';
 
-/** The chat endpoint, relative so it works under any base path. */
 const CHAT_URL = 'api/chat';
 const SPEAK_URL = 'api/speak';
 
-/** Selam's voice from the server (Gemini speech), in a tone that fits the mood. */
 async function speakOnServer(text: string, signal: AbortSignal, mood?: AvatarMood): Promise<Blob> {
   const res = await fetch(SPEAK_URL, {
     method: 'POST',
@@ -61,10 +54,11 @@ export function AssistantDemo() {
   const [status, setStatus] = useState<ChatStatus>('ready');
   const [source, setSource] = useState<Source>('checking');
   const [notice, setNotice] = useState('');
-  // The server's voice failed once (busy, offline): use the browser's own voice from then on.
   const [serverVoiceFailed, setServerVoiceFailed] = useState(false);
   const serverVoice = source === 'live' && !serverVoiceFailed;
-  const canSpeak = serverVoice || canSay();
+  const [browserVoice, setBrowserVoice] = useState(false);
+  useEffect(() => setBrowserVoice(canSay()), []);
+  const canSpeak = serverVoice || browserVoice;
   const [input, setInput] = useState('');
   const [log, setLog] = useState<Line[]>([{ id: 0, role: 'assistant', text: '[mood:excited] Hi, I’m Selam. Tell me something and watch my face!' }]);
   const timers = useRef<number[]>([]);
@@ -85,7 +79,6 @@ export function AssistantDemo() {
     },
   });
 
-  // Is a model connected? A static host has no /api/chat, so the demo keeps to its script.
   useEffect(() => {
     const controller = new AbortController();
     fetch(CHAT_URL, { signal: controller.signal })
@@ -108,7 +101,6 @@ export function AssistantDemo() {
 
   const setReply = (id: number, text: string) => setLog((l) => l.map((line) => (line.id === id ? { ...line, text } : line)));
 
-  /** Stream a scripted reply a few characters at a time, as a model would. */
   const playScript = (question: string, id: number, delay: number) => {
     const reply = SCRIPT.find((s) => s.match.test(question))?.reply ?? FALLBACK;
     const at = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
@@ -123,7 +115,6 @@ export function AssistantDemo() {
     });
   };
 
-  /** Ask the real model and stream its words in. Resolves false if nothing came back. */
   const askModel = async (history: Line[], id: number, progress: { started: boolean }) => {
     const controller = new AbortController();
     request.current = controller;
@@ -169,9 +160,7 @@ export function AssistantDemo() {
     const progress = { started: false };
     askModel(history, id + 1, progress).catch((error: unknown) => {
       if (request.current?.signal.aborted) return;
-      // Cut off partway: keep what arrived.
       if (progress.started) return setStatus('ready');
-      // Nothing arrived (busy model, network): answer from the script so the demo still works.
       setNotice(`${error instanceof Error ? error.message : 'The model did not answer.'} Showing a scripted reply.`);
       playScript(question, id + 1, 0);
     });

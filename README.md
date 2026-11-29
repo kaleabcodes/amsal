@@ -20,11 +20,11 @@
 <p>
   <a href="https://amsal.kaleabcodes.dev"><b>Website</b></a>
   &nbsp;·&nbsp;
-  <a href="https://amsal.kaleabcodes.dev/#/docs"><b>Documentation</b></a>
+  <a href="https://amsal.kaleabcodes.dev/docs"><b>Documentation</b></a>
   &nbsp;·&nbsp;
-  <a href="https://amsal.kaleabcodes.dev/#/studio"><b>Studio</b></a>
+  <a href="https://amsal.kaleabcodes.dev/studio"><b>Studio</b></a>
   &nbsp;·&nbsp;
-  <a href="https://amsal.kaleabcodes.dev/#/home/assistant"><b>AI demo</b></a>
+  <a href="https://amsal.kaleabcodes.dev/#assistant"><b>AI demo</b></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/kaleabcodes/amsal-avatars"><b>GitHub</b></a>
 </p>
@@ -76,7 +76,7 @@ npm install amsal-avatars
 
 ## AI skill for Codex
 
-Install the [Amsal skill](public/skills/amsal-avatars/SKILL.md) in your project as `.agents/skills/amsal-avatars/SKILL.md`. Then ask Codex: `Use $amsal-avatars to add Hirut to my save form and animate her while it saves.` The [AI skill guide](https://amsal.kaleabcodes.dev/#/docs/ai-skill) includes a copyable install command.
+Install the [Amsal skill](public/skills/amsal-avatars/SKILL.md) in your project as `.agents/skills/amsal-avatars/SKILL.md`. Then ask Codex: `Use $amsal-avatars to add Hirut to my save form and animate her while it saves.` The [AI skill guide](https://amsal.kaleabcodes.dev/docs#ai-skill) includes a copyable install command.
 
 ## Quick start
 
@@ -97,7 +97,7 @@ export function Greeter() {
 }
 ```
 
-That's it: Selam blinks, breathes, follows the cursor and talks. Design your own person in the [Studio](https://amsal.kaleabcodes.dev/#/studio) and paste the code it gives you.
+That's it: Selam blinks, breathes, follows the cursor and talks. Design your own person in the [Studio](https://amsal.kaleabcodes.dev/studio) and paste the code it gives you.
 
 ## Frameworks
 
@@ -203,7 +203,7 @@ A **state** is what the person is doing; a **mood** is how they feel. They combi
 | **Moods** | `neutral` `happy` `sad` `angry` `worried` `curious` `shy` `excited` `surprised` `confused` `calm` `proud` `loving` `scared` |
 | **Finishes** | `flat` `porcelain` `paper` |
 
-Try every combination in the [Studio](https://amsal.kaleabcodes.dev/#/studio).
+Try every combination in the [Studio](https://amsal.kaleabcodes.dev/studio).
 
 **Face controls.** For expressions the moods don't cover, set the face muscle by muscle. Each control is 0 to 1, adds to the mood, and uses Apple ARKit's blend-shape names, a common animation standard:
 
@@ -249,7 +249,7 @@ export default function Chat() {
 }
 ```
 
-Replies are read aloud with the browser's voice by default. Pass `speak: (text, signal, mood) => fetch('/api/tts', …)` to use any text-to-speech service; the lips follow the real audio. See it live in the [AI demo](https://amsal.kaleabcodes.dev/#/home/assistant).
+Replies are read aloud with the browser's voice by default. Pass `speak: (text, signal, mood) => fetch('/api/tts', …)` to use any text-to-speech service; the lips follow the real audio. See it live in the [AI demo](https://amsal.kaleabcodes.dev/#assistant).
 
 **Exact lip shapes.** For the right mouth shape on every sound, return visemes with the audio. Amsal draws the 15 standard shapes (`sil PP FF TH DD kk CH SS nn RR aa E ih oh ou`) and has adapters for common speech services:
 
@@ -279,7 +279,7 @@ Shared by `<PersonAvatar />` and `mountPerson`. The React component also takes `
 | `still` | `boolean` | One fixed pose, no animation. |
 | `label` | `string` | Accessible name. Defaults to the person's name; `""` marks it decorative. |
 
-The full list is in the [documentation](https://amsal.kaleabcodes.dev/#/docs/options).
+The full list is in the [documentation](https://amsal.kaleabcodes.dev/docs#options).
 
 ## Lists and grids
 
@@ -316,7 +316,7 @@ Person files get autocomplete and checking from the bundled JSON Schema:
 
 ## Your own people
 
-A person is plain JSON. Design one in the [Studio](https://amsal.kaleabcodes.dev/#/studio), or write it by hand:
+A person is plain JSON. Design one in the [Studio](https://amsal.kaleabcodes.dev/studio), or write it by hand:
 
 ```json
 {
@@ -340,7 +340,7 @@ import kai from './kai.json';
 const person = definePerson(kai); // checked and typed
 ```
 
-Every field and value is listed in the [person format](https://amsal.kaleabcodes.dev/#/docs/contract) docs, and in [`docs/person-contract.md`](https://unpkg.com/amsal-avatars/docs/person-contract.md) inside the package.
+Every field and value is listed in the [person format](https://amsal.kaleabcodes.dev/docs#contract) docs, and in [`docs/person-contract.md`](https://unpkg.com/amsal-avatars/docs/person-contract.md) inside the package.
 
 For places that can't run JavaScript, the Studio's **Export** menu makes an animated **GIF** (email, chat, READMEs), a **video** (MP4 or WebM) and a **Lottie** file (Flutter and native iOS/Android apps).
 

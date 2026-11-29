@@ -1,15 +1,3 @@
-/**
- * Renders a person (see types.ts) as one SVG: a head-and-shoulders bust in a
- * 0 0 100 100 box, shaded like soft clay with gradients (no filters, so it
- * stays cheap). The pose comes from the same deterministic model as object
- * avatars (motion.ts), so states, moods, blinking and gaze carry over: the
- * turn of the body becomes parallax between face, hair and ears.
- *
- * personFrame() gives the few attributes that change from frame to frame,
- * keyed by part; renderPersonSvg() writes the whole SVG with them inlined.
- * A live host (dom/person.ts) writes the SVG once and then only sets those
- * attributes.
- */
 import { mix, parseHex, shade, tint, toHex, toOklch, type Rgb } from '../color.ts';
 import { VISEME_SHAPES, type Viseme } from './viseme.ts';
 import { portraitGeometry, portraitHead } from './portrait.ts';
@@ -22,52 +10,24 @@ import { AUDIO_ACCESSORIES, FACE_COVERINGS } from './types.ts';
 import type { AccessoryKind, Age, HairStyle, MouthStyle, PersonDefinition } from './types.ts';
 
 export interface PersonRenderOptions {
-  /** Horizontal viewing angle in radians. Zero faces forward. */
   yaw?: number;
-  /** Vertical viewing angle in radians, positive when tilting up. */
   pitch?: number;
-  /** Animation clock in seconds. Same inputs, same SVG. */
   time?: number;
-  /** Look target, -1..1 per axis (x right, y down), with an optional 0..1 weight. */
   gaze?: { x: number; y: number; weight?: number };
   state?: AvatarState | AvatarStateDefinition;
   mood?: AvatarMood;
-  /** Seconds since `state` began (see RenderOptions.stateAge). */
   stateAge?: number;
   motionBlend?: AvatarMotionBlend;
-  /** Hold a calm pose; gaze still applies. */
   reducedMotion?: boolean;
-  /** Rendered width and height in CSS pixels. Omit for a fluid SVG. */
   size?: number;
-  /**
-   * Prefix for the SVG's gradient and clip ids. Defaults to one derived from the definition, so
-   * identical people share identical ids; a live host passes its own.
-   */
   idPrefix?: string;
-  /**
-   * The finish of skin, hair, beard, outfit and hats (eyes, brows, mouth and glasses always stay
-   * crisp): `flat` (default) smooth clay; `porcelain` glazed ceramic; `paper` layered matte cutouts.
-   */
   material?: PersonMaterial;
-  /**
-   * How loud the person's voice is right now, 0..1 (see `amsal-avatars/voice`). When set, it opens the
-   * mouth to match, in place of the state's own talking loop, so the lips follow real speech.
-   */
   speech?: number;
   viseme?: Viseme;
-  /**
-   * Face controls laid over the mood, 0..1 each, named as ARKit blend shapes (see
-   * `FACE_CONTROLS`): `{ eyeBlinkRight: 1 }` winks, `{ browInnerUp: .6, mouthFrownLeft: .4 }` worries.
-   */
   expression?: FaceExpression;
-  /**
-   * `low` leaves out fine shading too small to see (face planes, hair shine, lip sheen, tear ducts
-   * and the like), for avatars drawn small: far fewer shapes to paint. Default `full`.
-   */
   detail?: 'full' | 'low';
 }
 
-/** The mouth opening for a voice level: quiet sounds barely part the lips, loud ones open wide. */
 export function mouthForSpeech(level: number, reducedMotion = false): number {
   const v = Number.isFinite(level) ? clamp(level, 0, 1) : 0;
   const open = v < 0.04 ? 0 : 0.12 + 0.88 * Math.pow(v, 0.8);
@@ -77,27 +37,14 @@ export function mouthForSpeech(level: number, reducedMotion = false): number {
 export const PERSON_MATERIALS = ['flat', 'porcelain', 'paper'] as const;
 export type PersonMaterial = (typeof PERSON_MATERIALS)[number];
 
-/** Shallow relief where one cutout overlaps the next. */
 function paperFilter(id: string): string {
   return `<filter id="${id}" x="-15%" y="-15%" width="135%" height="140%" color-interpolation-filters="sRGB"><feDropShadow dx=".65" dy="1.1" stdDeviation=".35" flood-color="#352031" flood-opacity=".32"/></filter>`;
 }
 
-/**
- * The attributes that change per frame, by the `data-p` name of the element they belong to. The
- * key `html` is the element's content instead (the ribbons, whose pieces come and go).
- */
 export type PersonFrame = Record<string, Record<string, string>>;
 
 const prefixOf = (def: PersonDefinition, options: PersonRenderOptions) => options.idPrefix ?? `obp${hashString(JSON.stringify(def)).toString(36)}-`;
 
-/**
- * A person's ribbons are a halo: one tilted hoop round the crown (the working hoop from
- * effects.ts, with its sweep and colour runs). Its near side runs over the hair and its far side
- * behind the head, so the face stays clear, whether working or celebrating.
- *
- * The ribbons are sized for a body about 80 units across; the halo is laid out at a rim
- * 1 / RIBBON_SCALE larger and drawn RIBBON_SCALE as large, which keeps the ribbons slim on a head.
- */
 const HALO_CENTER = { x: 50, y: 23 };
 const HALO_REACH = { x: 21, y: 8 };
 const HEAD_BOUNDS = { minX: 29, maxX: 71, minY: 12, maxY: 34 };
@@ -116,7 +63,6 @@ function haloRim(lift: number): Rim {
   };
 }
 
-/** Where the sparkles of a celebration twinkle, round the head. */
 const SPARKLES: [number, number, number][] = [[20, 30, 1], [81, 24, 0.8], [15, 55, 0.7], [86, 50, 1], [72, 8, 0.6], [27, 9, 0.75]];
 const STAR = 'M0-1C.12-.3.3-.12 1 0C.3.12.12.3 0 1C-.12.3-.3.12-1 0C-.3-.12-.12-.3 0-1Z';
 
@@ -124,7 +70,6 @@ function sparklesMarkup(def: PersonDefinition, amount: number, time: number): st
   if (amount <= 0.01) return '';
   const palette = ribbonPalette(ribbonColor(def), hashString(def.id));
   return SPARKLES.map(([x, y, size], i) => {
-    // Each pops in turn and twinkles on its own beat.
     const beat = Math.max(0, Math.sin(time * 3.1 + i * 2.3));
     const k = amount * (0.35 + 0.65 * beat) * size * 4.2;
     if (k < 0.05) return '';
@@ -132,10 +77,6 @@ function sparklesMarkup(def: PersonDefinition, amount: number, time: number): st
   }).join('');
 }
 
-/**
- * What the ribbons are coloured from: the hair, the most characterful colour a person has, unless
- * it is near grey (black, white, silver), then the outfit, then the skin.
- */
 function ribbonColor(def: PersonDefinition): string | undefined {
   const vivid = (c: string | undefined) => {
     const rgb = parseHex(c);
@@ -144,13 +85,11 @@ function ribbonColor(def: PersonDefinition): string | undefined {
   return [def.hair?.tips, def.hair?.color, def.outfit?.color].find(vivid) ?? def.skin;
 }
 
-/** The ribbons in front of the head, or behind it, as SVG: one gradient per piece, tail to head. */
 function ribbonsMarkup(def: PersonDefinition, presence: number, sweep: number, lift: number, time: number, front: boolean, p: string): string {
   if (presence <= 0.01) return '';
   const seed = hashString(def.id);
   const palette = ribbonPalette(ribbonColor(def), seed);
   let out = '';
-  // Always the one hoop: a celebration's cage of three would cross the face.
   ribbonPieces(HEAD_BOUNDS, presence, seed, time, sweep, 0, haloRim(lift)).forEach((r, i) => {
     if (r.front !== front) return;
     const run = palette[r.ribbon] ?? palette[0];
@@ -198,26 +137,13 @@ export const ACCESSORY_COLORS: Record<AccessoryKind, string> = {
   'hearing-aids': '#c9b49e',
 };
 
-/** Where things sit, viewBox units. */
 const EYE_Y = 46.4;
-/** The white of the eye before it takes on the skin's warmth. */
 const SCLERA: Rgb = [248, 241, 232];
-/** A warm hazel-brown for irises left unset. */
 const IRIS_DEFAULT: Rgb = [122, 84, 54];
-/**
- * Skin turns toward these, not toward black and white: a shadow on skin keeps its warmth (blood
- * under the surface) and a highlight is warm light, so dark skin stays rich instead of going gray
- * in the shade or chalky in the light.
- */
 const SKIN_SHADOW: Rgb = [84, 30, 26];
 const SKIN_LIGHT: Rgb = [255, 226, 198];
-/** The red in lips, mixed into a deepened skin tone. */
 const LIP_PIGMENT: Rgb = [186, 74, 86];
 
-/**
- * Each lip shape as scales on the resting lips: the upper and lower lip's thickness, the mouth's
- * width, and how deep the cupid's bow dips.
- */
 const LIP_FORMS: Record<string, { upper: number; lower: number; width: number; dip: number }> = {
   medium: { upper: 1, lower: 1, width: 1, dip: .8 },
   full: { upper: 1.45, lower: 1.45, width: 1.03, dip: .9 },
@@ -233,26 +159,13 @@ const NECK_PATH = 'M42.3 58H57.7V68.6C57.7 72.6 59.5 75.4 63.4 77.6Q50 84.6 36.6
 
 const HEAD = 'M50 20C62.5 20 69 29 69 42C69 48 67.5 50.7 66.5 54.6C65.4 58.5 65.6 60.1 62.7 62.7C60 65.1 56.4 66.8 54.2 67.9C52.3 68.8 47.7 68.8 45.8 67.9C43.6 66.8 40 65.1 37.3 62.7C34.4 60.1 34.6 58.5 33.5 54.6C32.5 50.7 31 48 31 42C31 29 37.5 20 50 20Z';
 
-/* ------------------------------------------------------------------ pose */
-
-/**
- * What age changes. The young get bigger eyes, a smaller nose and mouth and narrower shoulders
- * (so the head reads larger), and rosier cheeks; the old get lines: crow's feet and smile lines
- * from middle age, then a lined forehead and bags under the eyes. Hair keeps its chosen color.
- */
 interface AgeLook {
-  /** Eye size. */
   eye: number;
   nose: number;
-  /** Mouth width. */
   mouth: number;
-  /** Shoulder and neck width (the height stays, so the shoulders still run off the bottom). */
   body: number;
-  /** Added to the cheeks' blush. */
   blush: number;
-  /** How deep the lines are, 0..1. */
   lines: number;
-  /** Facial hair grows. */
   facialHair: boolean;
 }
 const AGE_LOOKS: Record<Age, AgeLook> = {
@@ -264,7 +177,6 @@ const AGE_LOOKS: Record<Age, AgeLook> = {
 };
 const ageOf = (def: PersonDefinition): AgeLook => AGE_LOOKS[def.age ?? 'adult'] ?? AGE_LOOKS.adult;
 
-/** The lines of age, drawn on the face (so they turn with it). */
 function ageLinesMarkup(look: AgeLook, pal: Palette): string {
   if (!look.lines) return '';
   const deep = look.lines >= 1;
@@ -293,7 +205,6 @@ const MOUTHS: Record<MouthStyle, { s: number; o: number }> = {
   open: { s: 0.45, o: 0.35 },
 };
 
-/** The attributes of every moving part for one moment. */
 export function personFrame(def: PersonDefinition, options: PersonRenderOptions = {}): PersonFrame {
   const reducedMotion = options.reducedMotion ?? false;
   const time = Number.isFinite(options.time) ? (options.time as number) : 0;
@@ -310,13 +221,9 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   if (options.speech !== undefined) pose.mouthOpen = mouthForSpeech(options.speech, reducedMotion);
   const extras = applyExpression(pose, options.expression);
 
-  // The motion rests in a three-quarter turn; a person faces the viewer, and only the turn on top of the
-  // resting one (toward a look target, a state's sway) shows, as parallax.
   const w = options.gaze && !reducedMotion ? clamp(Number.isFinite(options.gaze.weight) ? (options.gaze.weight as number) : 1, 0, 1) : 0;
   const dyaw = pose.yaw - BASE_YAW * (1 - w);
   const dpitch = pose.pitch - BASE_PITCH * (1 - w / 2);
-  // A celebration's motion spins round and round; a person stays facing out and beams while the
-  // ribbons fly, so only a little of the spin shows, as a sway.
   const celebrating = clamp(pose.cage, 0, 1) * clamp(pose.ribbons * 3, 0, 1);
   const fx = clamp(Math.sin(dyaw), -0.6, 0.6) * (1 - 0.8 * celebrating);
   const fy = clamp(-Math.sin(dpitch), -0.4, 0.4);
@@ -352,7 +259,6 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
     const front = Math.cos(yaw);
     const aroundCenter = (offset: number, width: number) =>
       `translate(${f(50 + offset)} 0) scale(${f(width)} 1) translate(-50 0)`;
-    // The shoulders retain their depth in profile. Surface details travel around the head.
     frame.torso.transform += ' ' + aroundCenter(0, Math.hypot(front, 0.55 * side));
     frame.outfitFront = {
       transform: aroundCenter(9 * side, Math.max(0, front)),
@@ -367,8 +273,6 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
     frame.mic = { transform: aroundCenter(9 * side, Math.max(0.2, front)), opacity: f(smoothstep(0, 0.4, front)) };
     frame.brim = { transform: aroundCenter(6 * side, Math.max(0.3, Math.abs(front))), opacity: f(smoothstep(-0.35, 0, front)) };
     frame.front.transform = `translate(0 ${f(-2 * tilt)})`;
-    // Front features orbit toward the visible temple, rear hair moves toward the nape.
-    // Keep the fringe broad enough in profile to cover the forehead.
     frame.hairline = {
       transform: aroundCenter((geometry ? 4 : 9) * side, 0.54 + 0.46 * Math.max(0, front)),
       opacity: f(smoothstep(-0.48, -0.12, front)),
@@ -380,7 +284,6 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
     const rearWidth = Math.hypot(front, (tied ? 0.8 : 0.72) * side);
     const backHair = aroundCenter(-rearDepth * side, rearWidth) + ` translate(0 ${f(3 * tilt)})`;
     frame.backHair = { transform: backHair };
-    // In profile the forehead, nose and chin form the outside contour.
     const profile = side * side;
     const flank = -Math.sign(side || 1);
     const x = (offset: number) => f(50 + flank * offset);
@@ -390,7 +293,6 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
       C${x(-14 - 3 * profile)} 62 ${x(-7 - 4 * profile)} 68 50 68
       C${x(11)} 68 ${x(19)} 56 ${x(19)} 42C${x(19)} 29 ${x(12.5)} 20 50 20Z` };
     if (geometry) frame.skull.d = portraitHead(geometry, yaw);
-    // Reveal the existing hair behind the cheek. The edge runs from temple to ear to nape.
     const temple = 28 * front;
     const nape = temple + 3 * profile;
     frame.skinWindow = { d: `M${x(-40)} 0H${x(temple)}V30
@@ -398,8 +300,6 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
       C${x(temple + 2 * profile)} 51 ${x(nape)} 55 ${x(nape)} 59
       Q${x(nape)} 66 ${x(nape - 4 * profile)} 74V90H${x(-40)}Z` };
     if (style === 'bangs' || style === 'long') {
-      // One continuous curtain of hair. Its ends trail the crown, and the opening
-      // around the face travels around the head until it disappears at the back.
       const width = 1 - 0.2 * profile;
       const hem = (offset: number) => x(6 * Math.abs(side) + width * offset);
       frame.hairShell = { d: `M50 12C${x(-17)} 12 ${x(-22)} 24 ${x(-23)} 38
@@ -418,7 +318,6 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
     }
     frame.rearLocks = { transform: backHair, opacity: f(smoothstep(0, 0.72, -front)) };
     for (const [i, direction] of [-1, 1].entries()) {
-      // Each lock keeps its thickness while its root follows a circle around the skull.
       const root = direction * 19;
       const lockShift = root * (front - 1) + 3 * side;
       frame[`lock${i}`] = {
@@ -438,7 +337,6 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
     }
   }
 
-  // Eyes: the pill blinks, squints and narrows to a waiting slit; a happy arc fades over it.
   const gx = pose.gazeX * 1.4;
   const gy = pose.gazeY * 1.1;
   [-1, 1].forEach((side, i) => {
@@ -457,12 +355,10 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
     frame[`arc${i}`] = { opacity: f(smoothstep(0.45, 0.8, arc)), transform: `translate(${f(50 + side * eyeSpacing)} ${f(EYE_Y + 0.6)}) scale(${f(age.eye)})` };
   });
 
-  // Brows: up when happy or thinking (one more than the other), knit when blocked.
   const lift = -0.7 * arc - 1.1 * dots + 0.4 * slit;
   frame.browL = { transform: `translate(${f(50 - eyeSpacing)} ${f(BROW_Y + lift + pose.leftBrowLift + 0.6 * bang)}) rotate(${f(-11 * bang + 3 * slit + pose.browAngle)})` };
   frame.browR = { transform: `translate(${f(50 + eyeSpacing)} ${f(BROW_Y + lift + pose.rightBrowLift - 0.9 * dots + 0.6 * bang)}) scale(-1 1) rotate(${f(-11 * bang + 3 * slit + pose.browAngle)})` };
 
-  // Mouth: s is the smile (negative frowns), o how far it opens.
   const rest = MOUTHS[def.face?.mouth ?? 'smile'] ?? MOUTHS.smile;
   let s = lerp(rest.s, 0.95, arc);
   let o = lerp(rest.o, 0.75, arc);
@@ -474,13 +370,11 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   o = Math.max(lerp(o, 0, slit), pose.mouthOpen);
   s = clamp(s + pose.smileOffset, -1, 1);
   o = clamp(o, 0, 1);
-  // A viseme sets the mouth for the sound being spoken; unknown names are ignored.
   const shape = options.viseme ? VISEME_SHAPES[options.viseme] : undefined;
   if (shape) {
     o = shape.open;
     s *= .24;
   }
-  // A pucker pushes the lips forward into a small round mouth.
   s *= 1 - .75 * extras.pucker;
   const narrow = lerp(1, 0.5, dots) * (shape?.width ?? 1) * (1 - .42 * extras.pucker);
   const mx = 50 + 1.6 * dots;
@@ -490,7 +384,6 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   const top = cy + s * 3.4 - o * 1.1;
   const bottom = cy + s * 3.4 + o * 5.4;
   const d = `M${f(mx - half)} ${f(cy)}Q${f(mx)} ${f(top)} ${f(mx + half)} ${f(cy)}Q${f(mx)} ${f(bottom)} ${f(mx - half)} ${f(cy)}Z`;
-  // Shape the vermilion around the moving mouth opening, including the cupid’s bow.
   const left = f(mx - half), right = f(mx + half), center = f(mx);
   const bow = (cy + top) / 2 - (1.25 + (geometry?.lips ?? 0) * .7) * lips.upper;
   const lowerDepth = (3.3 + (geometry?.lips ?? 0) * 1.6) * lips.lower;
@@ -498,22 +391,17 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   frame.lowerLip = { d: `M${left} ${f(cy)}Q${center} ${f(bottom)} ${right} ${f(cy)}Q${center} ${f(bottom + lowerDepth)} ${left} ${f(cy)}Z` };
   frame.mouth = { d };
   frame.mouthclip = { d };
-  // The lower lip's middle: halfway between the opening's lower edge and the lip's outer edge.
   const lowerMid = (cy + bottom) / 2 + lowerDepth / 4;
   frame.lipShine = { cx: f(mx - .5), cy: f(lowerMid + .1), rx: f(half * .36), ry: '.62' };
   frame.lipShadow = { cx: f(mx), cy: f(lowerMid + 2.15), rx: f(half * .52), ry: '1' };
-  // Teeth show once the mouth parts; f, s and th show them even through a narrow gap.
   const show = shape?.teeth ? Math.max(smoothstep(0.02, 0.1, o), smoothstep(0.14, 0.34, o)) : smoothstep(0.14, 0.34, o);
   const topMid = (cy + top) / 2;
   const bottomMid = (cy + bottom) / 2;
   frame.teeth = { cx: f(mx), cy: f(topMid + 0.3), rx: f(half * 0.89), ry: f(1.15), opacity: f(show * (1 - dots)) };
-  // For th, t, n and l the tongue rises to the teeth.
   frame.tongue = shape?.tongue
     ? { cx: f(mx), cy: f(topMid + 1.1), rx: f(half * 0.42), ry: f(Math.max(0.5, o * 1.6)), opacity: f(Math.max(show, smoothstep(0.1, 0.2, o))) }
     : { cx: f(mx), cy: f(bottomMid + 0.2), rx: f(half * 0.5), ry: f(Math.max(0.1, o * 1.7)), opacity: f(show) };
 
-  // States' marks, outside the head: a typing bubble while thinking, a badge when blocked, a band
-  // of ribbons round the head while working and celebrating.
   const t = reducedMotion ? 0 : time;
   frame.dots = { opacity: f(dots), transform: `translate(77 13) scale(${f(0.6 + 0.4 * dots)}) translate(-77 -13)` };
   [0, 1, 2].forEach((i) => {
@@ -527,8 +415,6 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   frame.sparkles = { html: sparklesMarkup(def, celebrating, ribbonTime) };
   return frame;
 }
-
-/* ---------------------------------------------------------------- drawing */
 
 interface Palette {
   skin: Rgb;
@@ -544,7 +430,6 @@ interface Palette {
 function paletteOf(def: PersonDefinition): Palette {
   const hair = parseHex(def.hair?.color) ?? [60, 40, 30];
   const skin = parseHex(def.skin) ?? [232, 180, 143];
-  // Light hair gets brows a few shades deeper, so the face still reads.
   const brow = mix(shade(hair, 0.25), [70, 46, 34], 0.25);
   return {
     skin,
@@ -568,12 +453,10 @@ function paperGradient(id: string, c: Rgb, light = 0.16, dark = 0.24) {
   return `<linearGradient id="${id}" x2="42%" y2="100%"><stop stop-color="${toHex(tint(c, light * .65))}"/><stop offset="1" stop-color="${toHex(shade(c, dark * .32))}"/></linearGradient>`;
 }
 
-/** A soft clay ball light: bright up and to the left, deeper toward the far edge. */
 function clay(id: string, c: Rgb, light = 0.16, dark = 0.24, at = { cx: 0.38, cy: 0.3, r: 0.8 }) {
   return `<radialGradient id="${id}" cx="${at.cx}" cy="${at.cy}" r="${at.r}"><stop offset="0" stop-color="${toHex(tint(c, light))}"/><stop offset=".55" stop-color="${toHex(c)}"/><stop offset="1" stop-color="${toHex(shade(c, dark))}"/></radialGradient>`;
 }
 
-/** How far down each hairstyle reaches, for dyed tips. */
 const HAIR_END: Record<HairStyle, number> = {
   none: 30, buzz: 38, short: 42, 'side-part': 44, quiff: 42, spiky: 42, curly: 46, afro: 52, puffs: 30,
   bun: 40, ponytail: 62, bob: 60, wavy: 56, long: 86, bangs: 86, mohawk: 28,
@@ -581,17 +464,12 @@ const HAIR_END: Record<HairStyle, number> = {
   'taper-fade': 43, 'high-top': 38, 'short-twists': 41,
 };
 
-/** Smooth styles that catch a highlight across the crown. */
 const SHINY = new Set<HairStyle>(['short', 'side-part', 'quiff', 'bob', 'wavy', 'long', 'bangs', 'bun', 'ponytail', 'puffs', 'pixie', 'curtains', 'slick-back', 'pigtails', 'braids']);
 
 interface HairLayers {
-  /** Behind the head and the torso. */
   back: string;
-  /** In front of the torso, behind the head: locks that fall over the shoulders. */
   side: string;
-  /** Over the head. */
   front: string;
-  /** The front's main outline, which casts a soft shadow on the forehead. */
   shadow?: string;
 }
 
@@ -605,7 +483,6 @@ function hairLayers(style: HairStyle, seed: number, fill: string, dark: string):
   const path = (d: string, extra = '') => `<path d="${d}" fill="${fill}"${extra}/>`;
   const ball = (x: number, y: number, r: number) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${fill}"/>`;
   const jitter = (n: number, amount: number) => (noise(seed, n) * 2 - 1) * amount;
-  /** Curls along an arc about (cx, cy): a from..to in degrees, 0 = right, 90 = up. */
   const curls = (cx: number, cy: number, rx: number, ry: number, from: number, to: number, count: number, r: number, salt: number) => {
     let out = '';
     for (let i = 0; i < count; i++) {
@@ -739,11 +616,7 @@ function hairLayers(style: HairStyle, seed: number, fill: string, dark: string):
       return { back: path(back), side: braid(29.4, 1) + braid(70.6, -1), front: path(FRONT_PART), shadow: FRONT_PART };
     }
     case 'shuruba': {
-      // Ethiopian shuruba: thin cornrows braided straight back from the hairline, each a raised
-      // plait with thin partings of scalp between them, then plaited braids that hang to the
-      // shoulders, each ending in a small fluffy tip.
       const strand = dark;
-      /** A plait along a quadratic curve a → c → b: a raised ridge with a herringbone of crossing strands. */
       const plait = (a: [number, number], c: [number, number], b: [number, number], w: number) => {
         let out =
           `<path d="M${f(a[0])} ${f(a[1])}Q${f(c[0])} ${f(c[1])} ${f(b[0])} ${f(b[1])}" fill="none" stroke="${fill}" stroke-width="${f(w)}" stroke-linecap="round"/>` +
@@ -761,25 +634,20 @@ function hairLayers(style: HairStyle, seed: number, fill: string, dark: string):
           tx /= m;
           ty /= m;
           const nx = -ty, ny = tx, r = w * 0.42, back = w * 0.34;
-          // A V of two strands meeting on the plait's middle, pointing along it.
           ticks += `M${f(x + nx * r - tx * back)} ${f(y + ny * r - ty * back)}L${f(x)} ${f(y)}L${f(x - nx * r - tx * back)} ${f(y - ny * r - ty * back)}`;
         }
         return out + `<path d="${ticks}" fill="none" stroke="${strand}" stroke-width="${f(w * 0.13)}" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>`;
       };
-      // The scalp under the rows shows in the partings: the hair's shade, part way to skin.
       const cap = 'M30.4 45C28.8 27 37.4 15.2 50 15.2C62.6 15.2 71.2 27 69.6 45C68.4 37 65 31.4 59 29.2C53 27.8 47 27.8 41 29.2C35 31.4 31.6 37 30.4 45Z';
       let rows = '';
-      // Rows straight back over the crown, from a hairline that curves down to the temples.
       for (let k = -4; k <= 4; k++) {
         const x0 = 50 + k * 3.35;
         const y0 = 27.8 + k * k * 0.3;
         rows += plait([x0, y0], [50 + k * 3.7, 21.4], [50 + k * 3.9, 16.6 + k * k * 0.42], 2.7);
       }
-      // Side rows from the temples, sweeping up and back.
       rows += plait([32.2, 42.6], [30.8, 33.4], [34.6, 23.6], 2.6) + plait([67.8, 42.6], [69.2, 33.4], [65.4, 23.6], 2.6);
       const hanging = (x: number, sway: number, end: number) =>
         plait([x, 38], [x + sway, (38 + end) / 2], [x - sway * 0.4, end], 2.7) +
-        // The fluffy tip (gelel): a few small curls where the plait ends.
         ball(x - sway * 0.4, end + 1.6, 1.7) + ball(x - sway * 0.4 - 0.9, end + 2.6, 1.2) + ball(x - sway * 0.4 + 0.9, end + 2.7, 1.2);
       const back =
         `<path d="M28.4 50C25.4 34 32 14.6 50 14.6C68 14.6 74.6 34 71.6 50Z" fill="${dark}"/>` +
@@ -870,7 +738,6 @@ function outfitMarkup(def: PersonDefinition, p: string, pal: Palette, torso: str
   }
 }
 
-/** Jano: a white festive shawl over both shoulders, its signature broad red band near the edge. */
 function jano(def: PersonDefinition, pal: Palette): string {
   const cloth = '#f6f1e6';
   const fold = '#d9d0bd';
@@ -878,7 +745,6 @@ function jano(def: PersonDefinition, pal: Palette): string {
   const redDark = def.outfit.accent ? toHex(shade(pal.accent, .3)) : '#8e2a1f';
   const left = 'M37 79.2C29 80.6 18 86 14.4 104L30.6 104C31.6 95 36.4 87.6 43.2 82.4C41.6 81 39.6 79.8 37 79.2Z';
   const right = 'M63 79.2C71 80.6 82 86 85.6 104L69.4 104C68.4 95 63.6 87.6 56.8 82.4C58.4 81 60.4 79.8 63 79.2Z';
-  // The red band runs a little in from the shawl's front edge.
   const bands = ['M27.2 104C28.4 94.6 33.2 86.6 40.2 81.2', 'M72.8 104C71.6 94.6 66.8 86.6 59.8 81.2'];
   return (
     `<g transform="translate(.8 1.2)" fill="${toHex(shade(pal.outfit, 0.3))}" opacity=".25"><path d="${left}"/><path d="${right}"/></g>` +
@@ -888,10 +754,6 @@ function jano(def: PersonDefinition, pal: Palette): string {
   );
 }
 
-/**
- * Kaba: a ceremonial cape of velvet (the outfit color), worn open over a white shirt, its standing
- * collar and front edges embroidered in gold.
- */
 function kaba(p: string, pal: Palette): string {
   const velvet = toHex(pal.outfit);
   const deep = toHex(shade(pal.outfit, .45));
@@ -900,7 +762,6 @@ function kaba(p: string, pal: Palette): string {
   const gold = TIBEB_GOLD;
   const goldDark = '#a8781f';
   const cape = 'M10 104L10 98C10 88 20 81.5 36 80C40 79.6 44 79.5 50 79.5C56 79.5 60 79.6 64 80C80 81.5 90 88 90 98L90 104Z';
-  // The cape opens in a V down the front, showing the shirt.
   const opening = 'M43.4 80.6L50 104L56.6 80.6Z';
   const edges = ['M43.4 80.6L49.4 104', 'M56.6 80.6L50.6 104'];
   let flowers = '';
@@ -912,19 +773,16 @@ function kaba(p: string, pal: Palette): string {
     `<path d="${opening}" fill="${shirt}"/><path d="M50 84V104" stroke="#d9d0bd" stroke-width=".5"/>` +
     edges.map((d) => `<path d="${d}" fill="none" stroke="${goldDark}" stroke-width="3"/><path d="${d}" fill="none" stroke="${gold}" stroke-width="2"/>`).join('') +
     flowers +
-    // A standing collar embroidered in gold.
     `<path d="M41.6 80.6C42.2 77.6 44 76.6 45 76.8L45.4 80.4M58.4 80.6C57.8 77.6 56 76.6 55 76.8L54.6 80.4" fill="${velvet}" stroke="${gold}" stroke-width=".9" stroke-linejoin="round"/>` +
     `<path d="M42.6 79.4C43.6 85.2 56.4 85.2 57.4 79.4Z" fill="url(#${p}skinDeep)" opacity=".001"/>`
   );
 }
 
-/** Zuria: a white dress with a wide yoke of tibeb across the chest and shoulders. */
 function zuriaYoke(p: string, t: Tibeb, cloth: string): string {
   const yoke = 'M30 82Q50 99 70 82L66 80Q50 92 34 80Z';
   let pattern = '';
   for (let i = 0; i <= 8; i++) {
     const u = i / 8;
-    // Along the yoke's middle curve, a row of gold diamonds and small crosses.
     const x = 32 + u * 36;
     const y = 81 + 4.2 * Math.sin(u * Math.PI) + 2.6 * Math.sin(u * Math.PI);
     pattern += diamond(x, y, 1.3, 1.1, TIBEB_GOLD);
@@ -940,10 +798,6 @@ function zuriaYoke(p: string, t: Tibeb, cloth: string): string {
   );
 }
 
-/**
- * Tibeb: the woven border of Ethiopian cotton clothes, here as bands of the accent colour with
- * gold diamonds and small crosses. Without an accent of its own the tibeb is green.
- */
 const TIBEB_GOLD = '#e2b13c';
 const TIBEB_DEFAULT: Rgb = [47, 143, 90];
 
@@ -960,13 +814,11 @@ function tibebOf(def: PersonDefinition, pal: Palette): Tibeb {
 const diamond = (x: number, y: number, rx: number, ry: number, fill: string) =>
   `<path d="M${f(x)} ${f(y - ry)}L${f(x + rx)} ${f(y)}L${f(x)} ${f(y + ry)}L${f(x - rx)} ${f(y)}Z" fill="${fill}"/>`;
 
-/** A rounded neckline edged with a band of tibeb, gold stitched along it. */
 function habeshaNeck(p: string, t: Tibeb): string {
   const edge = 'M41.4 79.2C42.6 86.8 57.4 86.8 58.6 79.2';
   let dots = '';
   for (let i = 1; i < 10; i++) {
     const u = i / 10, v = 1 - u;
-    // A point on the edge's cubic, for a diamond.
     const x = v * v * v * 41.4 + 3 * v * v * u * 42.6 + 3 * v * u * u * 57.4 + u * u * u * 58.6;
     const y = v * v * v * 79.2 + 3 * v * v * u * 86.8 + 3 * v * u * u * 86.8 + u * u * u * 79.2;
     dots += diamond(x, y, 0.75, 0.75, TIBEB_GOLD);
@@ -979,19 +831,16 @@ function habeshaNeck(p: string, t: Tibeb): string {
   );
 }
 
-/** The kemis's panel of tibeb down the chest: a band of diamonds and crosses between gold rules. */
 function tibebPanel(t: Tibeb, cloth: string): string {
   let out = `<path d="M45.2 86.2H54.8V104H45.2Z" fill="${t.base}"/><path d="M45.2 86.2V104M54.8 86.2V104" stroke="${t.dark}" stroke-width=".9"/>`;
   out += `<path d="M46.4 86.6V104M53.6 86.6V104" stroke="${TIBEB_GOLD}" stroke-width=".45"/>`;
   for (let y = 89; y < 104; y += 4) {
     out += diamond(50, y, 2.2, 1.8, TIBEB_GOLD) + diamond(50, y, 1, 0.8, t.dark);
-    // A small cross between diamonds.
     out += `<path d="M50 ${f(y + 1.4)}V${f(y + 2.6)}M49.4 ${f(y + 2)}H50.6" stroke="${cloth}" stroke-width=".45" stroke-linecap="round"/>`;
   }
   return out;
 }
 
-/** A netela: a light cotton shawl over both shoulders, its edges finished in tibeb. */
 function netela(pal: Palette, t: Tibeb): string {
   const cloth = toHex(tint(pal.outfit, 0.5));
   const fold = toHex(shade(pal.outfit, 0.2));
@@ -999,7 +848,6 @@ function netela(pal: Palette, t: Tibeb): string {
   const right = 'M63 79.2C71 80.6 82 86 85.6 104L69.4 104C68.4 95 63.6 87.6 56.8 82.4C58.4 81 60.4 79.8 63 79.2Z';
   const edges = ['M30.6 104C31.6 95 36.4 87.6 43.2 82.4', 'M69.4 104C68.4 95 63.6 87.6 56.8 82.4'];
   return (
-    // The shawl's soft shadow on the dress, so it reads as a drape over it.
     `<g transform="translate(.8 1.2)" fill="${toHex(shade(pal.outfit, 0.3))}" opacity=".28"><path d="${left}"/><path d="${right}"/></g>` +
     `<path d="${left}" fill="${cloth}"/><path d="${right}" fill="${cloth}"/>` +
     `<path d="M22 92Q25.4 97.6 24.2 104M78 92Q74.6 97.6 75.8 104M28 86Q30 92 27.6 98M72 86Q70 92 72.4 98" fill="none" stroke="${fold}" stroke-width=".55" stroke-linecap="round" opacity=".5"/>` +
@@ -1027,10 +875,6 @@ function browMarkup(style: string, color: string): string {
   }
 }
 
-/**
- * Each nose as numbers: width and length scales, how far the tip sits from the usual place (down is
- * positive), how big the nostrils are, and whether the bridge has a hook's bump.
- */
 const NOSE_FORMS: Record<string, { width: number; length: number; tip: number; nostrils: number; hook?: boolean }> = {
   button: { width: 1, length: 1, tip: 0, nostrils: 1 },
   round: { width: 1.22, length: 1, tip: 0, nostrils: 1 },
@@ -1045,18 +889,13 @@ function noseMarkup(style: string, p: string, pal: Palette, bridge?: number): st
   const form = NOSE_FORMS[style] ?? NOSE_FORMS.button;
   const width = form.width * (1 + (bridge ?? 0) * .26);
   const length = form.length;
-  // Nostrils scaled about where they sit, and moved with the tip.
   const nostrilsAt = (y: number) => `translate(0 ${f(form.tip)}) translate(0 ${y}) scale(${form.nostrils}) translate(0 ${-y})`;
-  // A hook: the bridge bulges partway down, catching the light on top and shading below.
   const hook = form.hook
     ? `<ellipse cx="-.2" cy="4.6" rx="1" ry="1.5" fill="url(#${p}planeLight)"/><path d="M1 2.4Q2.3 4.6 1.3 7" fill="none" stroke="${toHex(mix(pal.skin, SKIN_SHADOW, .5))}" stroke-width=".55" stroke-linecap="round" opacity=".38"/>`
     : '';
   if (bridge !== undefined) {
     const wing = 2.9 + .55 * bridge;
     const tip = 8.7 + form.tip;
-    // A nose built from light, not lines: the side away from the light in shade, rounded wings
-    // either side of the tip, nostril openings, a soft shadow cast onto the upper lip, and a lit
-    // tip. Colors come from the skin, so the nose works on every tone.
     const deep = toHex(mix(pal.skin, SKIN_SHADOW, .52));
     const nostril = toHex(mix(pal.skin, SKIN_SHADOW, .8));
     return `<g transform="translate(50 44) scale(${width} ${length})">
@@ -1082,25 +921,20 @@ function noseMarkup(style: string, p: string, pal: Palette, bridge?: number): st
   </g>`;
 }
 
-/** Where moles may sit: cheeks, beside the nose, by the mouth, on the chin and brow. */
 const MOLE_SPOTS: readonly [number, number][] = [[40.6, 55.2], [58.8, 52.6], [55.4, 63.4], [44.2, 49.8], [61.8, 58.4], [47.2, 33.6], [37.4, 46.2], [53.6, 57.6]];
 
-/** Two or three moles at spots chosen for this person. */
 function molesMarkup(seed: number): string {
   const count = 2 + Math.floor(noise(seed, 3100) * 2);
   const order = MOLE_SPOTS.map((spot, i) => ({ spot, key: noise(seed, 3110 + i) })).sort((a, b) => a.key - b.key);
   return order.slice(0, count).map(({ spot: [x, y] }, i) => `<circle cx="${x}" cy="${y}" r="${f(.36 + noise(seed, 3130 + i) * .18)}"/>`).join('');
 }
 
-/** Where vitiligo patches may be: round an eye, on a cheek, by the mouth, on the chin, the brow. */
 const VITILIGO_SPOTS: readonly [number, number, number][] = [[40, 46.6, 4.6], [60.4, 46.4, 4.2], [61.4, 55.4, 4.4], [44.6, 60.8, 3.2], [51.6, 65.4, 3.6], [45, 32.4, 4.8], [37.4, 53.4, 3.4]];
 
-/** Two to four soft, uneven patches at spots chosen for this person. */
 function vitiligoMarkup(seed: number): string {
   const count = 2 + Math.floor(noise(seed, 3200) * 3);
   const order = VITILIGO_SPOTS.map((spot, i) => ({ spot, key: noise(seed, 3210 + i) })).sort((a, b) => a.key - b.key);
   return order.slice(0, count).map(({ spot: [cx, cy, r] }, k) => {
-    // An uneven blob: eight points at seeded distances, joined with smooth curves.
     const points = Array.from({ length: 8 }, (_, j) => {
       const a = (j / 8) * Math.PI * 2;
       const d = r * (.62 + noise(seed, 3300 + k * 10 + j) * .55);
@@ -1127,7 +961,6 @@ function beardMarkup(kind: string, p: string, pal: Palette): string {
 
   const full = kind === 'beard';
   const edge = 'M30 47C33.5 48.6 33.5 53.2 37.6 55.5C40.4 57 41.8 59.2 44 61.2Q46.1 63.3 48.4 62.8Q50 61.7 51.6 62.8Q54 63.3 56 61.2C58.2 59.2 59.6 57 62.4 55.5C66.5 53.2 66.5 48.6 70 47V72H30Z';
-  // Broken, tapered strokes follow the grain from the sideburns toward the chin.
   const strokes = Array.from({ length: full ? 670 : 460 }, (_, i) => {
     const x = 30 + noise(17, i) * 40;
     const y = 48 + noise(23, i) * 21;
@@ -1155,7 +988,6 @@ function hatMarkup(kind: AccessoryKind, color: Rgb, p: string, brimAttrs: string
       `<path d="M27.6 39.4C42 37 58 37 72.4 39.4" fill="none" stroke="${dark}" stroke-width=".6" opacity=".4"/>`
     );
   }
-  // A cap, worn forward.
   return (
     `<path d="M29.6 37C29 22 38 13.6 50 13.6C62 13.6 71 22 70.4 37C58 34.6 42 34.6 29.6 37Z" fill="url(#${p}hat)"/>` +
     `<path d="M50 13.8V35.2" stroke="${dark}" stroke-width=".6" opacity=".4"/><circle cx="50" cy="14.2" r="1.5" fill="${base}"/>` +
@@ -1185,22 +1017,18 @@ function attrs(frame: PersonFrame, part: string): string {
   return ` data-p="${part}"` + Object.entries(a).filter(([k]) => k !== 'html').map(([k, v]) => ` ${k}="${v}"`).join('');
 }
 
-/** A static image for directories. The browser paints it without mounting an animation tree. */
 export function personImageUrl(def: PersonDefinition, options: PersonRenderOptions = {}): string {
   const svg = renderPersonSvg(def, { reducedMotion: true, ...options });
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-/** An SVG string for one moment of a person. Validate definitions you did not write first (validatePerson). */
 export function renderPersonSvg(def: PersonDefinition, options: PersonRenderOptions = {}): string {
   return renderFrameSvg(def, options, personFrame(def, options));
 }
 
-/** Mounted renderers already have the pose to use for subsequent change detection. */
 export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptions, frame: PersonFrame): string {
   const p = prefixOf(def, options);
   const A = (part: string) => attrs(frame, part);
-  /** Fine detail, left out when drawing small. */
   const fine = options.detail !== 'low';
   const ifFine = (markup: string) => (fine ? markup : '');
   const pal = paletteOf(def);
@@ -1219,16 +1047,11 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
   const hairDark = toHex(shade(pal.hair, 0.35));
   const layers = hairLayers(style, seed, hairFill, hairDark);
   const skinDeep = shade(pal.skin, 0.3);
-  // Lips take their color from the skin: deeper and warmer than it, with a touch of red, so they
-  // read as lips on every tone instead of a pale gray on dark skin. The upper lip faces down, out
-  // of the light, so it sits a little deeper than the lower.
   const makeup = face.makeup ?? {};
   const lipstick = parseHex(makeup.lipstick);
   const lidColor = parseHex(makeup.eyeshadow);
   const cheekColor = parseHex(makeup.blush);
   const naturalLip = mix(mix(pal.skin, SKIN_SHADOW, .3), LIP_PIGMENT, .3);
-  // Lipstick takes over the lip's color but keeps a little of the natural tone, so the lips keep
-  // their shading.
   const lip = lipstick ? mix(naturalLip, lipstick, .82) : naturalLip;
   const upperLip = mix(lip, SKIN_SHADOW, .2);
   const ink = toHex(pal.ink);
@@ -1269,8 +1092,6 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
     shading(`${p}outfit`, pal.outfit, 0.14, 0.32, { cx: 0.45, cy: 0.05, r: 1 }) +
     shading(`${p}hat`, hatColor, 0.2, 0.3) +
     `<radialGradient id="${p}blush"><stop offset="0" stop-color="${cheekColor ? toHex(cheekColor) : '#e87c70'}" stop-opacity="${cheekColor ? .42 : .25}"/><stop offset="1" stop-color="${cheekColor ? toHex(cheekColor) : '#ff6f6f'}" stop-opacity="0"/></radialGradient>` +
-    // The shine is clipped to the hair's main outline. Styles built from separate curls have none;
-    // each curl already carries its own light.
     (layers.shadow ? `<clipPath id="${p}hairShape"><path d="${layers.shadow}"/></clipPath>` : '') +
     `<radialGradient id="${p}hairSheen"><stop stop-color="${toHex(mix(pal.tips ?? pal.hair, [255, 244, 228], .55))}" stop-opacity=".7"/><stop offset="1" stop-color="${toHex(mix(pal.hair, [255, 244, 228], .3))}" stop-opacity="0"/></radialGradient>` +
     (mantle ? `<path id="${p}mantle"${A('hairShell')} fill="${hairFill}"/><mask id="${p}opening" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="white"/><path${A('hairOpening')} fill="black"/></mask>` : '') +
@@ -1291,8 +1112,6 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
     [-1, 1]
       .map((side) => {
         const x = 50 + side * 19;
-        // An ear, not an oval: wider at the top, curling round to a soft lobe. The rim catches the
-        // light, the bowl inside is in shade, and the fold of the inner rim runs down its middle.
         const X = (dx: number) => f(x + side * dx);
         const ear = `<path d="M${X(-1.6)} 42.2C${X(1.4)} 40.6 ${X(3.6)} 42 ${X(3.5)} 45.2C${X(3.4)} 48 ${X(2.6)} 49.6 ${X(1.9)} 51.4C${X(1.4)} 53.2 ${X(.2)} 53.6 ${X(-.8)} 52.4C${X(-1.6)} 51.4 ${X(-1.8)} 46 ${X(-1.6)} 42.2Z" fill="url(#${p}skin)"/>` +
           `<ellipse cx="${X(1)}" cy="47.2" rx="1.25" ry="2.3" fill="url(#${p}planeShade)"/>` +
@@ -1308,7 +1127,6 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
         const side = i === 0 ? -1 : 1;
         const X = (dx: number) => f(50 + side * (19 + dx));
         const body = toHex(aids), edge = toHex(shade(aids, .35)), shine = toHex(tint(aids, .45));
-        // A behind-the-ear aid: a curved pod over the back of the ear, a thin tube into it.
         return ear +
           `<path d="M${X(-.2)} 41.4C${X(2.2)} 39.4 ${X(4.8)} 41.2 ${X(4.5)} 45.2C${X(4.3)} 47.4 ${X(3.4)} 48.4 ${X(2.6)} 48" fill="none" stroke="${edge}" stroke-width="2.3" stroke-linecap="round"/>` +
           `<path d="M${X(-.2)} 41.4C${X(2.2)} 39.4 ${X(4.8)} 41.2 ${X(4.5)} 45.2C${X(4.3)} 47.4 ${X(3.4)} 48.4 ${X(2.6)} 48" fill="none" stroke="${body}" stroke-width="1.6" stroke-linecap="round"/>` +
@@ -1319,15 +1137,8 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
   const ears = withAids.join('');
   const nearEars = orbit ? withAids.map((ear, i) => `<g${A(`ear${i}`)}>${ear}</g>`).join('') : '';
 
-  // Eyes, drawn like real ones: the upper lid tucks over the top of the iris, the white sits in
-  // the lid's shadow and takes a little of the skin's warmth, the iris has a dark limbal ring and
-  // a lit lower half, and the light from the upper left leaves a main catchlight and a faint one.
-  // Each eye knows its outer corner (screen-left for the left eye) for the lash flick and the
-  // inner corner for the tear duct.
   const lashColor = toHex(mix(pal.ink, pal.brow, .35));
   const eyeShape = face.eyeShape ?? 'almond';
-  // The lid fold above the eye: the usual crease, a heavier fold sitting low for hooded eyes, and
-  // none for a monolid.
   const crease = eyeShape === 'monolid'
     ? ''
     : eyeShape === 'hooded'
@@ -1335,8 +1146,6 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
       : `<path d="M-4.2-.95Q-.7-4.8 3.95-1.4" fill="none" stroke="${toHex(skinDeep)}" opacity=".62" stroke-width=".45"/>`;
   const eyes = [0, 1].map((i) => {
     const out = i === 0 ? -1 : 1;
-    // Each shape reworks the whole eye in its own space, so blinks, gaze and lids still apply.
-    // A tilt lifts (or lowers) the outer corner: the left eye's outer corner is on its left.
     const shapeTransform = {
       almond: '',
       round: 'scale(.95 1.16)',
@@ -1405,14 +1214,10 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"${size} style="display:block;width:100%;height:100%;overflow:visible" aria-hidden="true" focusable="false">` +
     defs +
-    // Framed like a portrait: the head fills most of the box and the shoulders run off the bottom.
     `<g transform="translate(50 60) scale(1.1) translate(-50 -60)">` +
     `<g${A('back')}><g${finishAttr}><g${underHat}>${mantle ? `<use href="#${p}mantle"/>` : orbit ? `<g${A('backHair')}>${layers.back}</g>` : layers.back}</g></g></g>` +
     `<g${A('torso')}>` +
     (age.body !== 1 ? `<g transform="translate(50 74) scale(${f(age.body)} 1) translate(-50 -74)">` : '') +
-    // A neck about half the head's width, a little narrower under the jaw, flaring into the
-    // shoulders. The chin casts a shadow down it; the side away from the light is deeper; two
-    // faint lines are the neck muscles running to the notch at the base of the throat.
     `<g${finishAttr}><path d="${NECK_PATH}" fill="url(#${p}skinDeep)"/>` +
     ifFine(`<g clip-path="url(#${p}neckclip)"><ellipse cx="56.4" cy="69" rx="3.4" ry="10" fill="url(#${p}planeShade)" opacity=".75"/>` +
     `<path d="M44.4 61.5Q46.6 70 48.9 76.6M55.6 61.5Q53.4 70 51.1 76.6" fill="none" stroke="${toHex(mix(pal.skin, SKIN_SHADOW, .45))}" stroke-width=".55" stroke-linecap="round" opacity=".09"/>` +
@@ -1440,7 +1245,6 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
     (orbit ? jawHair : '') +
     (face.blush === false ? '' : `<g${A('blush')}><ellipse cx="39.4" cy="54.6" rx="4.4" ry="2.8" fill="url(#${p}blush)"/><ellipse cx="60.6" cy="54.6" rx="4.4" ry="2.8" fill="url(#${p}blush)"/></g>`) +
     (freckles ? `<g fill="${toHex(shade(pal.skin, 0.4))}" opacity=".6">${freckles}</g>` : '') +
-    // Vitiligo: lighter, faintly pink patches with soft edges (a wider, fainter copy under each).
     (face.vitiligo ? (() => {
       const patches = vitiligoMarkup(seed);
       const pale = toHex(mix(pal.skin, [244, 220, 206], .7));
@@ -1464,9 +1268,7 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
     `<g${A('front')}><g${finishAttr}>` +
     (mantle ? `<g${underHat}><use href="#${p}mantle" mask="url(#${p}opening)"/><g${A('hairline')}><path d="M37.4 23Q44 17.8 52.6 18.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".22"/></g></g>` :
       `<g${underHat}${orbit ? A('hairline') : ''}>${layers.front}${layers.shadow && fine ? `<g clip-path="url(#${p}hairShape)">${SHINY.has(style)
-        // Smooth hair: a band of shine across the crown, as light runs along the strands.
         ? `<ellipse cx="45.5" cy="21.5" rx="14" ry="3.4" transform="rotate(-9 45.5 21.5)" fill="url(#${p}hairSheen)"/>`
-        // Curls and coils scatter light: a broad, soft glow instead of a band.
         : `<ellipse cx="44" cy="22" rx="13" ry="9" fill="url(#${p}hairSheen)" opacity=".55"/>`}</g>` : ''}</g>`) +
     (orbit && !mantle && layers.side ? ['leftLocks', 'rightLocks'].map((clip, i) =>
       `<g${A(`lock${i}`)}><g clip-path="url(#${p}${clip})"><use href="#${p}locks"/></g></g>`).join('') : '') +

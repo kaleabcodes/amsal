@@ -1,7 +1,3 @@
-/**
- * Amsal on a phone: one big avatar to try every state and mood on (touch anywhere and they
- * look at your finger), and a grid of the ready-made cast to check many avatars stay smooth.
- */
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';

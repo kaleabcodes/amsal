@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-/** The npm package: `amsal-avatars` (core), `amsal-avatars/dom`, `amsal-avatars/react`, `amsal-avatars/native`, `amsal-avatars/examples`, `amsal-avatars/element`, `amsal-avatars/voice` and `amsal-avatars/assistant`. */
 export default defineConfig({
   plugins: [react()],
   build: {
@@ -16,7 +15,6 @@ export default defineConfig({
     },
     rolldownOptions: {
       external: [/^react($|\/)/, /^react-dom($|\/)/, /^react-native($|\/)/, /^react-native-svg($|\/)/],
-      // Next.js (App Router) needs the hook-using entry marked as client code, so server pages can import it.
       output: { banner: (chunk) => (chunk.isEntry && chunk.name === 'react' ? "'use client';" : '') },
     },
   },

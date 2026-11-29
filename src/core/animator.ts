@@ -1,47 +1,32 @@
-/**
- * The per-avatar state a live renderer keeps between frames, independent of
- * any platform: the eased look toward a target (follow.ts) and the eased
- * change between states and moods (mood.ts). Feed it once per frame; it
- * returns the `gaze`, `motionBlend` and `stateAge` render options for that
- * frame and whether it is still easing.
- */
 import { REST, followGaze, followStep, type FollowState } from './follow.ts';
 import { lookOf, stateDefinition, stateId, type AvatarStateDefinition } from './motion.ts';
 import { moodProgress, settleMood, type MoodState } from './mood.ts';
 import type { AvatarMood, AvatarMotionBlend, AvatarState } from './types.ts';
 
 export interface AnimatorInput {
-  /** Wall clock, ms (e.g. performance.now()). Easing runs on it even when the animation clock stops. */
   now: number;
   state?: AvatarState | AvatarStateDefinition;
   mood?: AvatarMood;
-  /** Look target, -1..1 per axis (x right, y down), e.g. from pointerGaze; null eases back to rest. */
   target: { x: number; y: number } | null;
-  /** Keep the current look as it is (e.g. while the user drags the view). */
   hold?: boolean;
-  /** Snap instead of easing. */
   reducedMotion: boolean;
 }
 
 export interface AnimatorStep {
   gaze?: { x: number; y: number; weight: number };
   motionBlend?: AvatarMotionBlend;
-  /** Seconds since the state began (a change of mood alone does not restart it). */
   stateAge: number;
-  /** True while the look or a change of state or mood is still easing. */
   moving: boolean;
 }
 
 export interface Animator {
   step(input: AnimatorInput): AnimatorStep;
-  /** Back to rest with no history, e.g. when the avatar is remounted. */
   reset(): void;
 }
 
 export function createAnimator(): Animator {
   let follow: FollowState = REST;
   let last: number | null = null;
-  // What is on screen, when its change began and when its state began.
   let shown: { state: AvatarState | AvatarStateDefinition; mood: AvatarMood; blend?: AvatarMotionBlend; since: number; began: number } | null = null;
 
   return {
@@ -51,10 +36,8 @@ export function createAnimator(): Animator {
       let moving = false;
       if (!hold) ({ state: follow, moving } = followStep(follow, target, dt, reducedMotion));
 
-      // A new state or mood eases in from the pose on screen (a change under way included); reduced motion switches at once.
       const { state, mood } = lookOf(given);
       const same = shown !== null && stateId(state) === stateId(shown.state);
-      // The same state given again may be a newer definition of it: that one is on screen from now on.
       if (shown && same) shown.state = state;
       if (shown && (!same || mood !== shown.mood)) {
         const before: MoodState = {
@@ -71,8 +54,6 @@ export function createAnimator(): Animator {
           began: same ? shown.began : now,
         };
       }
-      // An avatar that mounts done starts it at rest, as if it had just finished celebrating; any
-      // other state starts afresh (a working avatar's first sweep comes a second or two in).
       const startAge = stateDefinition(state).startAge;
       shown ??= { state, mood, since: now, began: now - (Number.isFinite(startAge) ? Math.max(0, startAge as number) : 0) * 1000 };
       const t = reducedMotion ? 1 : moodProgress(now - shown.since);

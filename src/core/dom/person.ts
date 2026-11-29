@@ -1,14 +1,3 @@
-/**
- * A live person (see person/types.ts) in any DOM element.
- *
- *   const person = mountPerson(el, { definition: getPerson('mei')!, followPointer: true });
- *   person.update({ state: 'thinking', mood: 'happy' });
- *   person.destroy();
- *
- * The SVG is written once per definition; each frame then sets only the few
- * attributes that changed (transforms, the mouth's path, opacities). It runs
- * on the page's shared animation loop with every other avatar.
- */
 import type { Viseme } from '../person/viseme.ts';
 import { createAnimator } from '../animator.ts';
 import { pointerGaze } from '../follow.ts';
@@ -23,38 +12,19 @@ import { prefersReducedMotion } from './reduced.ts';
 
 export interface PersonOptions {
   definition: PersonDefinition;
-  /** Horizontal viewing angle in radians. */
   yaw?: number;
-  /** Vertical viewing angle in radians. */
   pitch?: number;
-  /** What the person is doing (default `idle`). */
   state?: AvatarState | AvatarStateDefinition;
-  /** How they feel (default `neutral`). */
   mood?: AvatarMood;
-  /** Look at the mouse, pen or finger anywhere on the page. */
   followPointer?: boolean;
-  /** Fixed look direction (-1..1 per axis, x right, y down). Wins over the pointer. */
   lookAt?: { x: number; y: number } | null | (() => { x: number; y: number } | null);
-  /** Keep the current look as it is. */
   holdGaze?: boolean;
-  /** true or false to force; 'system' (default) follows prefers-reduced-motion. */
   reducedMotion?: boolean | 'system';
-  /** One fixed pose, no animation. */
   still?: boolean;
-  /** Accessible name; defaults to the definition's name. "" marks it decorative. */
   label?: string;
-  /** `flat` (default), `porcelain` or `paper` (see PersonRenderOptions.material). */
   material?: PersonMaterial;
-  /**
-   * The voice level, 0..1, that moves the mouth: a number, or a function read on every frame (a
-   * `Voice`'s `level` from `amsal-avatars/voice`), so speech animates without re-rendering anything.
-   */
   speech?: number | (() => number);
   viseme?: Viseme | (() => Viseme | undefined);
-  /**
-   * Face controls over the mood, 0..1 each (see `FACE_CONTROLS`): an object, or a function read on
-   * every frame, so the face can change without re-rendering anything.
-   */
   expression?: FaceExpression | (() => FaceExpression | undefined);
 }
 
@@ -63,10 +33,8 @@ export interface MountedPerson {
   destroy(): void;
 }
 
-/** The look starts between the eyes, as a fraction of the box. */
 const EYES_ORIGIN = { x: 0.5, y: 0.47 };
 const SMALL_SIZE = 128;
-/** Below this size (CSS px) an avatar is drawn with less fine detail: it couldn't be seen anyway. */
 const LOW_DETAIL_SIZE = 80;
 const SMALL_FPS = 30;
 const MAX_FPS = 60;
@@ -125,7 +93,6 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
     }
   };
 
-  /** Write the whole SVG, then keep handles to the parts that move. */
   const build = (frameOptions: PersonRenderOptions) => {
     const options = { ...frameOptions, idPrefix: prefix, material: opts.material };
     last = personFrame(opts.definition, options);
@@ -158,7 +125,6 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
     const reducedMotion = p.still ? true : p.reducedMotion === 'system' || p.reducedMotion === undefined ? prefersReducedMotion() : p.reducedMotion;
     const look = lookOf({ state: p.state, mood: p.mood });
     try {
-      // A lookAt function is read on every frame; null from it means no target.
       const fixed = typeof p.lookAt === 'function' ? p.lookAt() : p.lookAt;
       const target = fixed ? fixed : p.followPointer && pointer && rect && rect.width > 0 ? pointerGaze(pointer, rect, EYES_ORIGIN) : null;
       const step = p.still
@@ -233,7 +199,6 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
   };
 }
 
-/** A voice level from a callback that may throw or return junk: 0 then. */
 function safeLevel(read: () => number): number {
   try {
     const v = read();

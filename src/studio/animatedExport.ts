@@ -1,10 +1,3 @@
-/**
- * Animated exports, for places the live avatar can't run: GIF (email, chat, READMEs), video
- * (MP4 or WebM, for social and slides) and Lottie (Flutter, native iOS and Android, After Effects).
- *
- * The renderer is a pure function of time ("same inputs, same SVG"), so frames are drawn at exact
- * moments instead of being recorded off the screen: renderPersonSvg at t, onto a canvas.
- */
 import { GIFEncoder, applyPalette, quantize } from 'gifenc';
 import { renderPersonSvg, type AvatarMood, type AvatarState, type PersonDefinition, type PersonMaterial } from '../core';
 
@@ -15,20 +8,16 @@ export interface ExportLook {
 }
 
 export interface ClipOptions {
-  /** Width and height in pixels. */
   size: number;
   fps: number;
   seconds: number;
-  /** A color behind the person, or none for transparent. */
   background?: string;
 }
 
-/** How long a clip of each state runs: long enough for one full beat of it. */
 export function clipSeconds(state: AvatarState): number {
   return state === 'done' || state === 'working' || state === 'stretching' ? 4 : 3;
 }
 
-/** The moments to draw, in seconds. */
 export function frameTimes(fps: number, seconds: number): number[] {
   const count = Math.max(1, Math.round(fps * seconds));
   return Array.from({ length: count }, (_, i) => i / fps);
@@ -46,7 +35,6 @@ async function svgImage(svg: string): Promise<HTMLImageElement> {
   }
 }
 
-/** Draw each frame onto one canvas, calling `onFrame` after each. */
 async function drawFrames(person: PersonDefinition, look: ExportLook, clip: ClipOptions, onFrame: (ctx: CanvasRenderingContext2D, index: number, total: number) => void | Promise<void>) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = clip.size;
@@ -68,7 +56,6 @@ async function drawFrames(person: PersonDefinition, look: ExportLook, clip: Clip
   return canvas;
 }
 
-/** An animated GIF that loops forever. GIF has no soft transparency, so it needs a background. */
 export async function exportGif(person: PersonDefinition, look: ExportLook, clip: ClipOptions): Promise<Blob> {
   const gif = GIFEncoder();
   const delay = Math.round(1000 / clip.fps);
@@ -81,7 +68,6 @@ export async function exportGif(person: PersonDefinition, look: ExportLook, clip
   return new Blob([gif.bytes() as Uint8Array<ArrayBuffer>], { type: 'image/gif' });
 }
 
-/** The video format this browser can record: MP4 where it can, WebM otherwise. */
 export function videoFormat(): { mime: string; extension: 'mp4' | 'webm' } | null {
   if (typeof MediaRecorder === 'undefined') return null;
   for (const mime of ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) {
@@ -90,7 +76,6 @@ export function videoFormat(): { mime: string; extension: 'mp4' | 'webm' } | nul
   return null;
 }
 
-/** Paint into a capture canvas as frames become ready, retaining only the current frame. */
 export async function exportVideo(person: PersonDefinition, look: ExportLook, clip: ClipOptions): Promise<{ blob: Blob; extension: string }> {
   const format = videoFormat();
   if (!format) throw new Error('This browser can’t record video. Try Chrome, Edge, Firefox or Safari.');
@@ -129,7 +114,6 @@ export async function exportVideo(person: PersonDefinition, look: ExportLook, cl
   }
 }
 
-/** Estimate frame-based downloads from one actual encoded frame of this portrait. */
 export async function estimateClipSizes(person: PersonDefinition, look: ExportLook, seconds: number) {
   const gif = await exportGif(person, look, {size: 320, fps: 1, seconds: 1});
   const lottie = await exportLottie(person, look, {size: 256, fps: 1, seconds: 1});
@@ -140,10 +124,6 @@ export async function estimateClipSizes(person: PersonDefinition, look: ExportLo
   };
 }
 
-/**
- * A Lottie animation made of the clip's frames (one image layer per frame), which every Lottie
- * player shows: lottie-web, lottie-ios, lottie-android, Flutter's lottie and After Effects.
- */
 export function lottieFromFrames(frames: string[], clip: { size: number; fps: number; name: string }) {
   const { size, fps, name } = clip;
   const still = (k: number | number[]) => ({ a: 0, k });
@@ -175,7 +155,6 @@ export function lottieFromFrames(frames: string[], clip: { size: number; fps: nu
   };
 }
 
-/** A Lottie JSON file of the clip, with a transparent background. */
 export async function exportLottie(person: PersonDefinition, look: ExportLook, clip: ClipOptions): Promise<Blob> {
   const frames: string[] = [];
   await drawFrames(person, look, clip, (ctx) => {

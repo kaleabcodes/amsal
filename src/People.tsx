@@ -52,11 +52,8 @@ import { Icon, MenuButton, type Choice } from './studio/ui';
 import { snippet, type Look, type SnippetTarget } from './studio/snippets';
 import './studio.css';
 
-/* What people can be made of, as the page offers it. */
-
 const HATS: AccessoryKind[] = ['beanie', 'cap'];
 
-/* What "random person" varies, kept to what looks natural. */
 const NATURAL_HAIR = ['#14100e', '#21170f', '#2f2017', '#3d2a1c', '#55382a', '#6e4630', '#8a5a36', '#a8743f', '#c9995a', '#dcbd7a', '#9b4a2c'];
 const GRAY_HAIR = ['#8d8d8d', '#a9a9a9', '#c8c8c8', '#e2e2e2'];
 const NATURAL_EYES = ['almond', 'almond', 'round', 'upturned', 'downturned', 'hooded', 'monolid'] as const;
@@ -80,7 +77,6 @@ const STATES: Choice<AvatarState>[] = [
   { value: 'sleeping', label: 'Sleeping', hint: 'Closes their eyes and breathes slowly' },
 ];
 
-/** An icon for each state, from Hugeicons. */
 const STATE_ICONS: Record<AvatarState, IconSvgElement> = {
   idle: SmileIcon,
   thinking: BulbIcon,
@@ -126,12 +122,9 @@ const NAMES: Partial<Record<string, string>> = {
 const nameOf = (s: string) => NAMES[s] ?? s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, ' ');
 const choices = <T extends string>(values: readonly T[]): Choice<T>[] => values.map((value) => ({ value, label: nameOf(value), hint: nameOf(value) }));
 
-/** The part of the portrait a tile shows, as a viewBox: the head for hair and hats, the eyes for glasses, the chest for clothes. */
 const CROP = { head: '14 2 72 72', face: '24 26 52 52', bust: '18 46 64 64' } as const;
 
-/** People: human avatars made of parts. */
 export function People({ brand }: { brand?: ReactNode }) {
-  // A shared link (see peopleShare.ts) opens on its person, finish, state and mood.
   const [shared] = useState(() => readPersonShare(window.location.search));
   const [person, setPerson] = useState<PersonDefinition>(() => structuredClone(shared.definition ?? people[0]) as PersonDefinition);
   const [state, setState] = useState<AvatarState>(shared.state ?? 'idle');
@@ -150,13 +143,11 @@ export function People({ brand }: { brand?: ReactNode }) {
 
   useEffect(() => {
     if (shared.material) setMaterial(shared.material);
-    // Take the link once, then tidy the address so a reload doesn't undo later edits.
     if (window.location.search) window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`);
   }, [shared, setMaterial]);
 
   const json = useMemo(() => `${JSON.stringify(person, null, 2)}\n`, [person]);
   const typescript = useMemo(() => `import type { PersonDefinition } from 'amsal-avatars';\n\nconst person: PersonDefinition = ${JSON.stringify(person, null, 2)};\n\nexport default person;\n`, [person]);
-  // History for undo and redo: every change keeps the person it replaced (up to 60 steps).
   const current = useRef(person);
   current.current = person;
   const past = useRef<PersonDefinition[]>([]);
@@ -200,19 +191,11 @@ export function People({ brand }: { brand?: ReactNode }) {
     change(next);
   };
 
-  /**
-   * A random person who still looks like a person: one of the designed cast as the starting point
-   * (their skin, hairstyle and outfit already belong together), then a natural variation of it: a
-   * portrait face with its own proportions, a natural hair color, a new outfit color and natural
-   * eye, nose and lip shapes.
-   */
   const shuffle = () => {
     const r = (n: number) => Math.floor(Math.random() * n);
     const base = people[r(people.length)];
     const id = `shuffle-${Math.random().toString(36).slice(2, 8)}`;
     const senior = base.age === 'senior';
-    // Half the time the cast member's own hair color (chosen to suit them); otherwise a natural
-    // shade, from the darker ones on darker skin, as hair naturally is.
     const [sr, sg, sb] = [1, 3, 5].map((i) => parseInt(base.skin.length === 4 ? base.skin[(i + 1) / 2].repeat(2) : base.skin.slice(i, i + 2), 16));
     const darkSkin = 0.3 * sr + 0.59 * sg + 0.11 * sb < 140;
     const shades = darkSkin ? NATURAL_HAIR.slice(0, 6) : NATURAL_HAIR;
@@ -232,7 +215,6 @@ export function People({ brand }: { brand?: ReactNode }) {
     change(asPortrait(next));
   };
 
-
   const copy = async (text: string, fallback: string) => {
     if (await copyText(text)) {
       setProblem(null);
@@ -250,7 +232,6 @@ export function People({ brand }: { brand?: ReactNode }) {
   };
 
   const [exporting, setExporting] = useState<string | null>(null);
-  /** Render an animated export of the person as they are now; one at a time. */
   const exportClip = async (kind: 'gif' | 'video' | 'lottie') => {
     if (exporting) return;
     const look = { state, mood, material };
@@ -289,7 +270,7 @@ export function People({ brand }: { brand?: ReactNode }) {
     try {
       const sizes = await estimateClipSizes(person, {state, mood, material}, clipSeconds(state));
       if (request === estimateRequest.current) setEstimate({key: estimateKey, sizes});
-    } catch { /* Encoding support varies. The export action reports any failure. */ }
+    } catch {}
   };
   const sizeHint = (kind: 'gif' | 'lottie' | 'video') => estimate?.key === estimateKey
     ? ` · about ${(estimate.sizes[kind] / 1_000_000).toFixed(1)} MB` : '';
@@ -456,7 +437,6 @@ export function People({ brand }: { brand?: ReactNode }) {
 
 type Edit = (change: (draft: PersonDefinition) => void) => void;
 
-/** "Describe someone": a sentence in, a matching person out, made by the site's model. */
 function DescribeBox({ name, onPerson }: { name: string; onPerson: (person: PersonDefinition) => void }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -490,8 +470,6 @@ function DescribeBox({ name, onPerson }: { name: string; onPerson: (person: Pers
   );
 }
 
-/* ------------------------------------------------------------------ panels */
-
 function CastPanel({ person, material, onPick }: { person: PersonDefinition; material: PersonMaterial; onPick: (p: PersonDefinition) => void }) {
   return (
     <ul className="people-grid people-cast" aria-label="Cast">
@@ -510,7 +488,6 @@ function CastPanel({ person, material, onPick }: { person: PersonDefinition; mat
 }
 
 function HairPanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
-  // Hats hide the hair: the tiles show each style bare.
   const bare = { ...person, accessories: person.accessories?.filter((a) => !HATS.includes(a.kind)) };
   return (
     <>
@@ -680,7 +657,6 @@ function FacePanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
   );
 }
 
-/** Makeup shades offered in the studio; the color picker reaches any other. */
 const MAKEUP_COLORS = {
   lipstick: ['#b3263e', '#d94f5c', '#8e2c48', '#c76b5f', '#7a3b2e', '#e07a8a'],
   eyeshadow: ['#8a6d9e', '#5b7fa8', '#b88a5a', '#6b8f6b', '#c98aa0', '#4a4a58'],
@@ -693,7 +669,6 @@ function OutfitPanel({ person, edit }: { person: PersonDefinition; edit: Edit })
   const traditional = TRADITIONAL.includes(person.outfit.style);
   const pick = (style: OutfitStyle) =>
     edit((d) => {
-      // Traditional cotton is white: switching to it from a coloured top starts from cream.
       if (TRADITIONAL.includes(style) && !TRADITIONAL.includes(d.outfit.style)) d.outfit.color = '#f7f2e7';
       d.outfit.style = style;
     });
@@ -799,7 +774,6 @@ const TARGETS: Choice<SnippetTarget>[] = [
   { value: 'html', label: 'HTML', hint: 'Any page, no build step' },
 ];
 
-/** Use in code: the install line and a file to paste, for this person in this state, mood and finish. */
 function CodePanel({ person, look, onCopy }: { person: PersonDefinition; look: Look; onCopy: (text: string) => void }) {
   const [target, setTarget] = useStoredState<SnippetTarget>('amsal:code-target', 'react', (v) =>
     TARGETS.some((t) => t.value === v) ? (v as SnippetTarget) : undefined,
@@ -832,9 +806,6 @@ function CodePanel({ person, look, onCopy }: { person: PersonDefinition; look: L
   );
 }
 
-/* ------------------------------------------------------------------ pieces */
-
-/** Choices shown as small portraits of the person wearing each one, cropped to the part that changes. */
 function TileGrid<T extends string>({ label, crop, options, value, variant, onPick }: { label: string; crop: string; options: readonly T[]; value: T; variant: (option: T) => PersonDefinition; onPick: (option: T) => void }) {
   return (
     <ul className="people-grid" aria-label={label}>
@@ -870,7 +841,6 @@ function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange:
   );
 }
 
-/** The editor's color bar: presets, then any color from the system picker. */
 function Swatches({ label, colors, value, onPick }: { label: string; colors: string[]; value: string; onPick: (color: string) => void }) {
   const current = value.toLowerCase();
   const custom = !colors.includes(current);

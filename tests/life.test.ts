@@ -5,7 +5,6 @@ const seed = 4242;
 const dt = 1 / 240;
 const idle = (time: number, reducedMotion = false) => computePose({ seed, time, state: 'idle', mood: 'neutral', reducedMotion });
 
-/** Every blink in `seconds` of idle: when it started, how long it took to close and to open. */
 function blinks(seconds: number) {
   const found: { start: number; close: number; open: number; depth: number }[] = [];
   let prev = 0, start = 0, top = 0, topAt = 0;

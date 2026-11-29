@@ -1,62 +1,27 @@
-/**
- * amsal/voice: what moves a person's lips. A Voice plays speech and reports how loud it is right
- * now, 0..1, as `level()`; pass that function as an avatar's `speech` and the mouth follows it
- * on every frame.
- *
- *   const voice = createVoice();
- *   <PersonAvatar definition={kai} state="speaking" speech={voice.level} />
- *   await voice.play(await fetch('/api/tts', { method: 'POST', body: text }).then((r) => r.blob()));
- *   await voice.say('Hello!');            // the browser's own voice, no server needed
- *   voice.attachStream(remoteStream);     // a live call, e.g. a realtime voice API over WebRTC
- *
- * Audio from any text-to-speech service works: the level is measured from the sound itself with
- * the Web Audio API. The browser's built-in speech can't be measured, so `say` moves the mouth in
- * a talking rhythm, nudged on each word.
- */
-
 export interface VoiceOptions {
-  /** Loudness to mouth gain: raise it for quiet voices. Default 1. */
   gain?: number;
-  /** Volume of played audio, 0..1. Default 1. */
   volume?: number;
 }
 
 export interface SayOptions {
-  /** One of `speechSynthesis.getVoices()`. */
   voice?: SpeechSynthesisVoice;
-  /** BCP 47 language, e.g. "en-US". */
   lang?: string;
-  /** 0.1..10, default 1. */
   rate?: number;
-  /** 0..2, default 1. */
   pitch?: number;
 }
 
 export interface Voice {
-  /** How loud the voice is now, 0..1. A stable function: pass it as an avatar's `speech`. */
   readonly level: () => number;
-  /** True while something is being spoken. */
   readonly speaking: () => boolean;
-  /**
-   * How far the current speech has played, in seconds (0 when nothing plays). A stable function:
-   * with viseme cues, `viseme={() => visemeAt(cues, voice.time())}` keeps the mouth on the sound.
-   */
   readonly time: () => number;
-  /** Play audio (a URL, a Blob, or an <audio>/<video> element); resolves when it ends or is stopped. */
   play(source: string | Blob | HTMLMediaElement): Promise<void>;
-  /** Speak text with the browser's built-in voice; resolves when it's done or stopped. */
   say(text: string, options?: SayOptions): Promise<void>;
-  /** Follow a live MediaStream (it isn't played, only measured). Returns a function that detaches it. */
   attachStream(stream: MediaStream): () => void;
-  /** Subscribe to speaking starting and stopping. Returns an unsubscribe function. */
   onChange(listener: (speaking: boolean) => void): () => void;
-  /** Stop whatever is being spoken. */
   stop(): void;
-  /** Stop and release the audio graph. */
   destroy(): void;
 }
 
-/** True where the browser can speak text itself. */
 export function canSay(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
 }
@@ -98,7 +63,6 @@ export function createVoice(options: VoiceOptions = {}): Voice {
     return { ctx, analyser: analyser! };
   };
 
-  /** Root-mean-square loudness of the last few milliseconds, shaped so speech spans most of 0..1. */
   const measure = (): number => {
     if (!analyser || !buffer) return 0;
     analyser.getFloatTimeDomainData(buffer);
@@ -108,7 +72,6 @@ export function createVoice(options: VoiceOptions = {}): Voice {
     return Math.min(1, Math.max(0, (rms - 0.012) * 7 * gain));
   };
 
-  /** The browser's voice can't be measured: a syllable rhythm, with a lift on each new word. */
   const rhythm = (now: number): number => {
     if (!synth) return 0;
     const t = (now - synth.started) / 1000;
@@ -120,11 +83,9 @@ export function createVoice(options: VoiceOptions = {}): Voice {
 
   const level = () => {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    // Several avatars may read one voice in the same frame: measure once per frame.
     if (now - sampledAt < 8) return smoothed;
     sampledAt = now;
     const raw = synth ? rhythm(now) : element || streamNode ? measure() : 0;
-    // Open quickly, close a little slower, as lips do.
     smoothed += (raw - smoothed) * (raw > smoothed ? 0.65 : 0.3);
     if (smoothed < 0.005) smoothed = 0;
     return smoothed;
@@ -168,7 +129,6 @@ export function createVoice(options: VoiceOptions = {}): Voice {
 
     play(source) {
       stop();
-      // Playback goes to the speakers through the analyser: a measured-only stream must leave it first.
       streamNode?.disconnect();
       streamNode = null;
       const { ctx, analyser } = audio();
@@ -244,7 +204,6 @@ export function createVoice(options: VoiceOptions = {}): Voice {
       const { ctx, analyser } = audio();
       streamNode?.disconnect();
       streamNode = ctx.createMediaStreamSource(stream);
-      // Measured only: the page plays the stream itself, so it isn't heard twice.
       analyser.disconnect();
       streamNode.connect(analyser);
       notify();

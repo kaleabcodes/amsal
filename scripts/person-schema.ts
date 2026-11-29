@@ -1,6 +1,3 @@
-// Writes schema/person.schema.json: a JSON Schema for person definitions, built from the same
-// lists the validator uses, so editors and AI tools see exactly the allowed values.
-//   node scripts/person-schema.ts
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {

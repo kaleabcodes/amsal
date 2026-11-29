@@ -13,13 +13,11 @@ export function downloadBlob(filename: string, blob: Blob) {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-/** Copies `text`; false when no clipboard could be reached. */
 export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    // Clipboard API needs a secure context; fall back to a hidden textarea.
     const area = document.createElement("textarea");
     area.value = text;
     area.setAttribute("readonly", "");

@@ -1,9 +1,3 @@
-/**
- * The site's describe endpoint: POST { description, name? } and get back a person definition that
- * matches it, e.g. "a grandmother with gray locs and round glasses". Gemini picks from the allowed
- * values and the result is checked with validatePerson before it's returned, so the studio only
- * ever receives a valid person. The API key stays here (GOOGLE_GENERATIVE_AI_API_KEY).
- */
 import {
   ACCESSORY_KINDS,
   AGES,
@@ -87,7 +81,6 @@ export async function handleDescribe(request: Request, apiKey: string | undefine
   const description = typeof body.description === 'string' ? body.description.trim().slice(0, MAX_CHARS) : '';
   if (!description) return json(400, { error: 'Send { description }.' });
 
-  // Two tries: a model now and then returns something that doesn't validate.
   for (let attempt = 0; attempt < 2; attempt++) {
     let raw: unknown;
     try {

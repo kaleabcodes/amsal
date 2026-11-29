@@ -1,5 +1,3 @@
-/** Minimal hex color handling for the renderer. Only #rgb / #rrggbb are accepted. */
-
 export type Rgb = [number, number, number];
 
 export function parseHex(input: unknown): Rgb | null {
@@ -20,10 +18,6 @@ export function mix(a: Rgb, b: Rgb, t: number): Rgb {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
 
-/**
- * Darken while keeping the hue rich: blend toward a deeper, slightly
- * saturated version of the color rather than toward gray-black.
- */
 export function shade(c: Rgb, t: number): Rgb {
   const max = Math.max(...c);
   const deep: Rgb = [c[0] * 0.35 - (max - c[0]) * 0.1, c[1] * 0.35 - (max - c[1]) * 0.1, c[2] * 0.35 - (max - c[2]) * 0.1];
@@ -34,15 +28,12 @@ export function tint(c: Rgb, t: number): Rgb {
   return mix(c, [255, 255, 255], t);
 }
 
-// OKLCH, for colors that look equally bright whatever their hue.
-
 const toLinear = (v: number) => {
   const s = v / 255;
   return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 };
 const fromLinear = (v: number) => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
 
-/** A color as OKLCH: lightness 0..1, chroma, hue in degrees. */
 export function toOklch(c: Rgb): [number, number, number] {
   const [r, g, b] = c.map(toLinear);
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
@@ -67,7 +58,6 @@ function oklchLinear(L: number, C: number, h: number): [number, number, number] 
   ];
 }
 
-/** An OKLCH color in sRGB, its chroma lowered as far as it takes to fit (lightness and hue are kept). */
 export function oklch(L: number, C: number, h: number): Rgb {
   const fits = (c: number) => oklchLinear(L, c, h).every((v) => v >= -1e-4 && v <= 1 + 1e-4);
   let lo = 0, hi = C;

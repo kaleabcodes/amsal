@@ -1,18 +1,3 @@
-/**
- * `<amsal-person>`: a live person in any HTML page, no framework or build step.
- *
- *   <script type="module" src="https://unpkg.com/amsal-avatars/lib/element.js"></script>
- *   <amsal-person preset="dawit" state="working" mood="happy" follow-pointer style="width: 160px"></amsal-person>
- *   <amsal-person src="/avatars/kai.json"></amsal-person>
- *   <amsal-person person='{"version":1,"kind":"person",…}'></amsal-person>
- *
- * Attributes: `person` (a definition as JSON), `src` (a URL to one), `preset` (a ready-made person's
- * id), `state`, `mood`, `material`, `label`, `follow-pointer`, `still`, `reduced-motion`
- * ("true", "false" or "system") and `expression` (face controls as JSON, e.g.
- * `expression='{"eyeBlinkRight":1}'`). Each can change later and the person follows. Properties:
- * `definition` (set an object directly), plus `state` and `mood`.
- * It fires `amsal-error` (detail: the problems) when the person can't be loaded.
- */
 import { mountPerson, type MountedPerson, type PersonOptions } from './core/dom/person.ts';
 import { getPerson } from './core/person/examples.ts';
 import { PERSON_MATERIALS, type PersonMaterial } from './core/person/render.ts';
@@ -23,7 +8,6 @@ import { isMood, isState } from './core/motion.ts';
 
 const ATTRIBUTES = ['person', 'src', 'preset', 'state', 'mood', 'material', 'label', 'follow-pointer', 'still', 'reduced-motion', 'expression'] as const;
 
-// Server rendering (Node, Next.js) has no custom elements: define the class only where it can exist.
 const Base: typeof HTMLElement = typeof HTMLElement === 'undefined' ? (class {} as typeof HTMLElement) : HTMLElement;
 
 export class AmsalPersonElement extends Base {
@@ -33,10 +17,8 @@ export class AmsalPersonElement extends Base {
   #definition: PersonDefinition | null = null;
   #given: PersonDefinition | null = null;
   #loading: AbortController | null = null;
-  /** Set once connected: attribute callbacks that come before (while the element upgrades) are covered by the first load. */
   #ready = false;
 
-  /** The person shown. Setting it wins over the `person`, `src` and `preset` attributes. */
   get definition(): PersonDefinition | null {
     return this.#definition;
   }
@@ -103,7 +85,6 @@ export class AmsalPersonElement extends Base {
     };
   }
 
-  /** The `expression` attribute's face controls, or nothing (with an amsal-error) if it isn't valid. */
   #expression(): FaceExpression | undefined {
     const raw = this.getAttribute('expression');
     if (raw === null || raw.trim() === '') return undefined;

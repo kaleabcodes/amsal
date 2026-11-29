@@ -2,7 +2,6 @@ import { BROW_STYLES, HAIR_STYLES, MOUTH_STYLES, type PersonDefinition } from '.
 import { hashString, noise } from '../motion.ts';
 import { SKINS, HAIR_COLORS, CLOTH } from './colors.ts';
 
-/** Version 1. Persist the returned definition for a permanent snapshot. */
 export function personFromId(key: string, name = 'Avatar'): PersonDefinition {
   if (!key.trim()) throw new TypeError('Amsal requires a nonempty identity key');
   const label = name.trim();
@@ -11,12 +10,7 @@ export function personFromId(key: string, name = 'Avatar'): PersonDefinition {
   return generatePerson(seed, label, `v1-${seed.toString(36)}`);
 }
 
-/**
- * The noses generated people pick from. Fixed at the original three: picks go by position, so
- * adding styles to the list would quietly give existing ids a different face.
- */
 const GENERATED_NOSES = ['button', 'round', 'long'] as const;
-/** The outfits generated people pick from, fixed at the original ten for the same reason. */
 const GENERATED_OUTFITS = ['tee', 'collar', 'jacket', 'hoodie', 'sweater', 'habesha-kemis', 'netela', 'embroidered-tunic', 'kuta', 'gabi'] as const;
 
 export function generatePerson(seed: number, name: string, id: string): PersonDefinition {

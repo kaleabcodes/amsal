@@ -22,7 +22,6 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 export type IconName = "copy" | "check" | "download" | "upload" | "spark" | "arrow" | "trash" | "eye" | "rotate" | "plus" | "gear" | "chevron" | "moon" | "sun" | "undo" | "redo" | "shuffle";
 
-/** The studio's icons, from Hugeicons. */
 const ICONS: Record<IconName, IconSvgElement> = {
   copy: Copy01Icon,
   check: Tick02Icon,
@@ -47,10 +46,6 @@ export function Icon({ name }: { name: IconName }) {
   return <HugeiconsIcon className="icon" icon={ICONS[name]} size={16} strokeWidth={1.8} color="currentColor" aria-hidden="true" focusable="false" />;
 }
 
-/**
- * Open state for a popover anchored in `root`: closes on a click or focus outside it and on Escape
- * (which returns focus to the trigger).
- */
 export function usePopover() {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -83,10 +78,6 @@ export interface MenuItem {
   onSelect: () => void;
 }
 
-/**
- * A button that opens a short menu of choices. Arrow keys move between them; choosing one closes
- * the menu. `done` swaps the button's icon and label for a moment (e.g. "Copied").
- */
 export function MenuButton({ icon, label, items, done, placement = "top", primary, onOpen }: { icon: IconName; label: string; items: MenuItem[]; done?: string; placement?: "top" | "bottom"; primary?: boolean; onOpen?: () => void }) {
   const { open, setOpen, root, trigger } = usePopover();
   const list = useRef<HTMLDivElement>(null);
@@ -144,6 +135,5 @@ export function MenuButton({ icon, label, items, done, placement = "top", primar
 export interface Choice<T extends string> {
   value: T;
   label: string;
-  /** One line on what it shows. */
   hint: string;
 }

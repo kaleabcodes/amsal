@@ -1,4 +1,3 @@
-// The declarations keep the source's .ts/.tsx import paths; point them at the .js the package ships.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 

@@ -4,13 +4,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
-/**
- * The page's entrances, scoped to `root`:
- *   [data-intro]          the hero, in order of the attribute's number, once on load
- *   [data-reveal]         rises in as it scrolls into view; children marked [data-stagger] follow one by one
- *   .squiggle path        draws itself under the headline
- * Nothing moves for people who ask for reduced motion; everything is visible without JavaScript.
- */
 export function usePageMotion(root: RefObject<HTMLElement | null>, deps: unknown[] = []) {
   useLayoutEffect(() => {
     const scope = root.current;

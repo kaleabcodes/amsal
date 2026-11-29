@@ -8,3 +8,6 @@ lib/
 .env*
 !.env.example
 .npm-package/
+.next/
+next-env.d.ts
+AGENTS.md

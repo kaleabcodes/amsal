@@ -1,4 +1,3 @@
-// Build the checkout and give an example a stable local tarball filename.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, copyFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

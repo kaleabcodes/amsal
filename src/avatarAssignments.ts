@@ -3,7 +3,6 @@ import { people } from './examples';
 import { personFromName } from './personFromName';
 import { CLOTH, SKINS } from './studio/look';
 
-// These four choices remain visible regardless of facial expression or hair dye.
 export function appearanceKey(person: PersonDefinition): string {
   return [person.skin, person.hair.style, person.outfit.style, person.outfit.color].join('|');
 }
@@ -16,7 +15,6 @@ export function* candidates(base: PersonDefinition) {
     * OUTFIT_STYLES.length + OUTFIT_STYLES.indexOf(base.outfit.style)) * CLOTH.length + CLOTH.indexOf(base.outfit.color);
 
   for (let attempt = 0; attempt < count; attempt++) {
-    // Step backwards through the whole palette, starting at the original design.
     let slot = (start - attempt + count) % count;
     const color = CLOTH[slot % CLOTH.length];
     slot = Math.floor(slot / CLOTH.length);
@@ -34,10 +32,8 @@ export function* candidates(base: PersonDefinition) {
 
 let connection: Promise<IDBDatabase> | undefined;
 
-/** The database's name before the project was renamed Amsal; its reservations are moved over once. */
 const LEGACY_DB = 'kinfigure-avatars';
 
-/** Open the old database only if it exists (opening a missing one would create it). */
 function openLegacy(): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
     const request = indexedDB.open(LEGACY_DB);
@@ -47,7 +43,6 @@ function openLegacy(): Promise<IDBDatabase | null> {
   });
 }
 
-/** Copy every name the old database reserved, keeping any the new one already has, then delete it. */
 async function moveLegacyAssignments(db: IDBDatabase) {
   const legacy = await openLegacy();
   if (!legacy) return;
@@ -62,7 +57,6 @@ async function moveLegacyAssignments(db: IDBDatabase) {
       const tx = db.transaction('assignments', 'readwrite');
       const store = tx.objectStore('assignments');
       for (const row of rows) {
-        // add() fails on a name or appearance that's already taken; skip that one, keep the rest.
         const request = store.add(row);
         request.onerror = (event) => {
           event.preventDefault();
@@ -91,7 +85,6 @@ function openAssignments() {
         const db = request.result;
         db.onversionchange = () => { db.close(); connection = undefined; };
         db.onclose = () => { connection = undefined; };
-        // A failed move only loses old reservations; the new database still works.
         moveLegacyAssignments(db).catch(() => {}).finally(() => resolve(db));
       };
     }).catch((error) => { connection = undefined; throw error; });
@@ -105,7 +98,6 @@ export async function assignedAvatar(input: string): Promise<PersonDefinition | 
   const name = base.name.toLowerCase();
   const db = await openAssignments();
   return new Promise((resolve, reject) => {
-    // Read and reserve inside one write transaction, including when two tabs generate at once.
     const tx = db.transaction('assignments', 'readwrite');
     const store = tx.objectStore('assignments');
     let chosen: PersonDefinition;

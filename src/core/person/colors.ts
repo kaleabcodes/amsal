@@ -1,6 +1,5 @@
 export const SIGNATURE = "#ff6a1a";
 
-/** Saturated body colors, in the order of the reference picker. */
 export const PALETTE = [
   { value: "#f4f4f4", name: "White" },
   { value: "#a8693f", name: "Brown" },

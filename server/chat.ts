@@ -1,14 +1,5 @@
-/**
- * The site's chat endpoint: takes the conversation, asks Gemini, and streams the reply back as
- * plain text. The API key only ever lives here on the server (GOOGLE_GENERATIVE_AI_API_KEY).
- * Used by the Vite dev/preview server (vite.config.ts) and as a Vercel function (api/chat.ts).
- */
 import { MOOD_INSTRUCTIONS } from '../src/assistant.ts';
 
-/**
- * Tried in order: a busy model (503/429) falls through to the next. Fast models suit a chat that
- * is read aloud: both start answering in about a second.
- */
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
 const MAX_MESSAGES = 12;
 const MAX_CHARS = 1000;
@@ -36,7 +27,6 @@ function readMessages(body: unknown): ChatMessage[] | null {
     .map((m) => ({ role: m.role, text: m.text.slice(0, MAX_CHARS) }))
     .filter((m) => m.text.trim())
     .slice(-MAX_MESSAGES);
-  // Gemini wants the conversation to start with the user.
   while (messages[0]?.role === 'assistant') messages.shift();
   return messages.length && messages[messages.length - 1].role === 'user' ? messages : null;
 }
@@ -45,8 +35,6 @@ async function askGemini(messages: ChatMessage[], apiKey: string, signal?: Abort
   const contents = messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] }));
   let last: Response | undefined;
   for (const model of MODELS) {
-    // Small talk needs little thinking, and thinking tokens count against maxOutputTokens: keep
-    // it low so the reply is fast and never cut off. (Gemini 2.x and 3.x name the setting differently.)
     const thinkingConfig = model.startsWith('gemini-2') ? { thinkingBudget: 0 } : { thinkingLevel: 'minimal' };
     const body = JSON.stringify({
       systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
@@ -64,7 +52,6 @@ async function askGemini(messages: ChatMessage[], apiKey: string, signal?: Abort
   return last!;
 }
 
-/** Turns Gemini's server-sent events into a stream of the reply's text. */
 function textStream(upstream: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
@@ -83,7 +70,6 @@ function textStream(upstream: ReadableStream<Uint8Array>): ReadableStream<Uint8A
             const text = parts.filter((p) => !p.thought).map((p) => p.text ?? '').join('');
             if (text) controller.enqueue(encoder.encode(text));
           } catch {
-            // A malformed event: skip it.
           }
         }
       },
@@ -92,7 +78,6 @@ function textStream(upstream: ReadableStream<Uint8Array>): ReadableStream<Uint8A
 }
 
 export async function handleChat(request: Request, apiKey: string | undefined): Promise<Response> {
-  // GET tells the page whether a model is connected, so it can fall back to its script if not.
   if (request.method === 'GET') {
     return new Response(JSON.stringify({ ready: !!apiKey, provider: 'gemini' }), {
       headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },

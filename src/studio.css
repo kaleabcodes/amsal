@@ -1,8 +1,3 @@
-/*
- * The studio: a dotted workspace with floating cards. The look column on the left, the person in
- * the middle with the states in a dock beneath them, the editor card on the right. Light by
- * default; [data-theme="dark"] swaps the tokens.
- */
 .studio {
   --canvas: #eef0ec;
   --dot: rgba(20, 24, 20, 0.1);
@@ -106,8 +101,6 @@
     stroke-linejoin: round;
   }
 
-  /* ------------------------------------------------------------------ top bar */
-
   .studio-top {
     position: sticky;
     top: 0;
@@ -146,8 +139,6 @@
     gap: 8px;
     flex: none;
   }
-
-  /* ------------------------------------------------------------------ buttons & menus */
 
   .btn {
     display: inline-flex;
@@ -247,8 +238,6 @@
       outline: none;
     }
   }
-
-  /* ------------------------------------------------------------------ layout */
 
   .people-app {
     flex: 1;
@@ -377,8 +366,6 @@
       font-weight: 600;
     }
   }
-
-  /* The stage */
 
   .people-stage {
     grid-area: stage;
@@ -542,8 +529,6 @@
     color: var(--err);
   }
 
-  /* ------------------------------------------------------------------ the editor card */
-
   .picker {
     grid-area: picker;
     position: sticky;
@@ -623,8 +608,6 @@
     font-weight: 500;
   }
 
-  /* Tiles: the person wearing each choice */
-
   .people-grid {
     list-style: none;
     margin: 0;
@@ -693,8 +676,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-
-  /* Rows of choices */
 
   .people-rows {
     display: flex;
@@ -787,8 +768,6 @@
     }
   }
 
-  /* Swatches: the card's foot, and small rows inside panels */
-
   .swatches {
     flex: none;
     display: flex;
@@ -860,8 +839,6 @@
     width: 22px;
     height: 22px;
   }
-
-  /* JSON & code */
 
   .people-json {
     display: flex;
@@ -957,8 +934,6 @@
     overflow-wrap: anywhere;
   }
 
-  /* Tooltips */
-
   @media (hover: hover) {
     [data-tip] {
       position: relative;
@@ -1016,8 +991,6 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-
-  /* ------------------------------------------------------------------ smaller screens */
 
   @media (max-width: 1180px) {
     .people-app {
@@ -1108,7 +1081,6 @@
       font-size: 20px;
     }
 
-    /* The look controls: theme and follow side by side, then finish and emotion at full width. */
     .studio-tools {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);
@@ -1174,7 +1146,6 @@
       display: none;
     }
 
-    /* Editor tabs on one line that scrolls, never wrapping. */
     .tablist {
       flex-wrap: nowrap;
       overflow-x: auto;
@@ -1257,8 +1228,6 @@
 .studio .portrait-preset:hover { background: var(--raised); }
 .studio .portrait-preset.is-on { box-shadow: inset 0 0 0 1px var(--line-strong); background: var(--accent-soft); color: var(--text); }
 
-/* Undo, redo and shuffle in the studio's top bar: one pill the same height and outline as the
-   Copy and Export buttons beside it. */
 .studio .studio-history {
   display: inline-flex;
   align-items: center;
@@ -1291,7 +1260,6 @@
   }
 }
 
-/* "Describe someone" at the top of the People tab. */
 .studio .describe-box {
   display: flex;
   flex-direction: column;

@@ -30,8 +30,8 @@ export function SaveAvatar({ status }: { status: 'idle' | 'saving' | 'saved' | '
 }
 ```
 
-For a chat integration, bind the existing chat lifecycle to `useAvatarAssistant` from `amsal-avatars/react`. The app supplies the model response. Consult the [assistant examples](https://amsal.kaleabcodes.dev/#/docs/assistant) for the hook inputs and optional voice wiring.
+For a chat integration, bind the existing chat lifecycle to `useAvatarAssistant` from `amsal-avatars/react`. The app supplies the model response. Consult the [assistant examples](https://amsal.kaleabcodes.dev/docs#assistant) for the hook inputs and optional voice wiring.
 
-Check the avatar through the app interaction that drives it, including the return to idle or the error state where applicable. The [person format](https://amsal.kaleabcodes.dev/#/docs/contract) documents supported appearance fields.
+Check the avatar through the app interaction that drives it, including the return to idle or the error state where applicable. The [person format](https://amsal.kaleabcodes.dev/docs#contract) documents supported appearance fields.
 
 For SDK versions exporting `asPortrait` and `personFromId`, opt an existing definition into authored facial geometry with `asPortrait(person)`, or derive one from a stable account ID with `personFromId(id, displayName)`. Use still portraits for profile directories and the live renderer for the active speaker. If the audio provider supplies timestamps, sample `visemeAt(cues, audio.currentTime)` and clear mouth cues when playback stops.

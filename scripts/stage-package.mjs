@@ -1,6 +1,3 @@
-// Stages the npm package in .npm-package/ for publishing: the built files plus a package.json
-// without the fields that only matter inside this repo (dev dependencies, build scripts, the
-// package manager pin). Run `pnpm build:lib` first; publish with `npm publish .npm-package`.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

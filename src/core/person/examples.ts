@@ -1,4 +1,3 @@
-/** Ready-made people, a varied cast to start from. */
 import type { PersonDefinition } from './types.ts';
 
 const person = (p: Omit<PersonDefinition, 'version' | 'kind'>): PersonDefinition => ({ version: 1, kind: 'person', ...p });
@@ -54,7 +53,6 @@ export const people: readonly PersonDefinition[] = [
   person({ id: 'tigist', name: 'Tigist', skin: '#a8714c', hair: { style: 'shuruba', color: '#22150f' }, face: { mouth: 'grin' }, accessories: [{ kind: 'earrings', color: '#e8b730' }], outfit: { style: 'netela', color: '#fbf7ee', accent: '#6a3fb0' } }),
 ];
 
-// Preserve the definition referenced by previously shared links.
 const archivedMei = person({ id: 'mei', name: 'Mei', skin: '#f2c6a0', hair: { style: 'bangs', color: '#1c1a1f' }, face: { mouth: 'smile' }, outfit: { style: 'collar', color: '#2c4fb8' } });
 
 export function getPerson(id: string): PersonDefinition | undefined {

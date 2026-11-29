@@ -34,7 +34,6 @@ describe('nose and lip shapes', () => {
   });
 
   it('keeps generated people exactly as they were', () => {
-    // Generated noses come from the original three, so adding nose styles changes no one's face.
     expect(personFromId('acct-42', 'A').face?.nose).toMatch(/^(button|round|long)$/);
     const sample = Array.from({ length: 200 }, (_, i) => personFromId(`user-${i}`).face?.nose);
     expect(sample.every((nose) => ['button', 'round', 'long'].includes(nose!))).toBe(true);

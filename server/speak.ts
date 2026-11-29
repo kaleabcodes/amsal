@@ -1,19 +1,9 @@
-/**
- * The site's text-to-speech endpoint: POST { text, mood? } and get back a WAV file of Selam saying
- * it, in a tone that fits the mood. Uses Gemini's speech models with the same server-side key as
- * /api/chat, so the voice works in every browser (many Linux browsers have no built-in voices).
- */
 import { AVATAR_MOODS, type AvatarMood } from '../src/core/types.ts';
 
-/** Tried in order: a busy model falls through to the next. */
 const MODELS = ['gemini-3.8-flash-tts', 'gemini-2.5-flash-preview-tts'];
 const VOICE = 'Kore';
 const MAX_CHARS = 600;
 
-/**
- * How each mood should sound, as an audio tag Gemini 3 speech models act on without saying it
- * (`[excitedly] Hello!`). Older models would read the tag aloud, so they get the plain text.
- */
 const TONE: Record<AvatarMood, string> = {
   neutral: 'warmly',
   happy: 'cheerfully',
@@ -34,7 +24,6 @@ const TONE: Record<AvatarMood, string> = {
 const json = (status: number, error: string) =>
   new Response(JSON.stringify({ error }), { status, headers: { 'content-type': 'application/json' } });
 
-/** Wraps raw 16-bit mono PCM in a WAV header so any browser can play it. */
 function wav(pcm: Uint8Array<ArrayBuffer>, rate: number): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(44 + pcm.length);
   const view = new DataView(out.buffer);
@@ -44,8 +33,8 @@ function wav(pcm: Uint8Array<ArrayBuffer>, rate: number): Uint8Array<ArrayBuffer
   text(8, 'WAVE');
   text(12, 'fmt ');
   view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, 1, true); // mono
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
   view.setUint32(24, rate, true);
   view.setUint32(28, rate * 2, true);
   view.setUint16(32, 2, true);

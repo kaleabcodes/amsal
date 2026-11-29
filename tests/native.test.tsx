@@ -6,7 +6,6 @@ import { people } from '../src/core/person/examples.ts';
 import { renderPersonSvg } from '../src/core/person/render.ts';
 import { parseSvg } from '../src/core/svgTree.ts';
 
-// Stand-ins for the native views: each draws a DOM element named after the SVG tag, with its props as attributes.
 vi.mock('react-native-svg', () => {
   const as = (tag: string) => ({ children, ...props }: { children?: ReactNode }) =>
     createElement(`rn-${tag}`, Object.fromEntries(Object.entries(props).map(([k, v]) => [k.toLowerCase(), String(v)])), children);

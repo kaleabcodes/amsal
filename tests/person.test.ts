@@ -103,7 +103,6 @@ describe('renderPersonSvg', () => {
     expect(porcelain).not.toContain('<filter');
     expect(porcelain).toContain('fill="url(#a-sprigs)"');
     expect(renderPersonSvg(base, { material: 'paper' })).toContain('feDropShadow');
-    // A beard takes the finish.
     const bearded = renderPersonSvg({ ...base, face: { facialHair: 'beard' } }, { idPrefix: 'b-', material: 'paper' });
     expect(bearded).toContain('<g filter="url(#b-finish)"><clipPath id="b-whiskers">');
     expect(bearded).toContain('<g clip-path="url(#b-headclip)"><g filter="url(#b-finish)">');

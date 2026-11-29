@@ -96,7 +96,6 @@ describe('speech', () => {
   });
 });
 
-/** A Voice stand-in: `play` speaks until `finish()` is called. */
 function fakeVoice() {
   const listeners = new Set<(s: boolean) => void>();
   let finish: (() => void) | null = null;
@@ -155,7 +154,6 @@ describe('useAvatarAssistant', () => {
     expect(viseme()).toBe('aa');
     seek(0.7);
     expect(viseme()).toBeUndefined();
-    // Once the clip ends its cues are dropped, so the next clip can't reuse them.
     await act(async () => finish());
     seek(0.1);
     expect(viseme()).toBeUndefined();
@@ -246,7 +244,6 @@ describe('useAvatarAssistant', () => {
     expect(out.state).toBe('speaking');
     expect(out.speaking).toBe(true);
     expect(out.avatarProps.speech).toBeUndefined();
-    // Three words take about a second to say.
     await act(() => new Promise((r) => setTimeout(r, 1200)));
     expect(out.state).toBe('idle');
     expect(out.mood).toBe('calm');

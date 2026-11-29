@@ -1,5 +1,9 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 import { Brand, Glyph, NPM, REPO } from './parts';
+import type { ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import { href, type Route } from './router';
 
 const LINKS: { label: string; route: Route; section?: string }[] = [
@@ -9,7 +13,8 @@ const LINKS: { label: string; route: Route; section?: string }[] = [
   { label: 'Docs', route: 'docs' },
 ];
 
-export function Nav({ route }: { route: Route }) {
+export function Nav() {
+  const route: Route = usePathname()?.startsWith('/docs') ? 'docs' : 'home';
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -91,5 +96,18 @@ export function Footer() {
         <span>© {new Date().getFullYear()} Amsal. Open source under the MIT license.</span>
       </div>
     </footer>
+  );
+}
+
+export function SiteFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="site">
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); document.getElementById('main')?.scrollIntoView(); }}>
+        Skip to content
+      </a>
+      <Nav />
+      {children}
+      <Footer />
+    </div>
   );
 }

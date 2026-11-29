@@ -1,12 +1,9 @@
-// Fails when the published JavaScript grows past its budget (gzipped), so size creep is caught
-// in review instead of by users. Run after `pnpm build:lib`.
 import { readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 const lib = fileURLToPath(new URL('../lib', import.meta.url));
-/** Budgets in gzipped bytes: everything shipped, and the largest single file (the engine). */
 const BUDGET = { total: 75_000, largest: 50_000 };
 
 const files = readdirSync(lib).filter((f) => f.endsWith('.js'));

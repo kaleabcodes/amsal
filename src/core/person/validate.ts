@@ -1,4 +1,3 @@
-/** Validation for person definitions (see types.ts). Unknown fields are rejected. */
 import { LEGACY_PORTRAITS, PORTRAITS } from './portrait.ts';
 import { parseHex } from '../color.ts';
 import {
@@ -37,7 +36,6 @@ export function validatePerson(input: unknown): PersonValidationResult {
   };
 
   if (!isObject(input)) return { ok: false, errors: ['expected an object'] };
-  // `$schema` lets editors find the JSON Schema; it's allowed and ignored.
   unknownKeys(input, ['$schema', 'version', 'kind', 'id', 'name', 'skin', 'age', 'hair', 'face', 'outfit', 'accessories'], '');
   if (input.version !== 1) errors.push('version: expected 1');
   if (input.kind !== 'person') errors.push('kind: expected "person"');
@@ -133,28 +131,17 @@ export function validatePerson(input: unknown): PersonValidationResult {
   }
 
   if (errors.length) return { ok: false, errors };
-  // Normalize: trim the name and drop nothing else, so the value round-trips through JSON.
-  // A valid definition is plain JSON, so a JSON copy is exact (and works where structuredClone doesn't, like older React Native).
   const value = JSON.parse(JSON.stringify(input)) as PersonDefinition;
   value.name = value.name.trim();
   return { ok: true, value };
 }
 
-/**
- * A checked, typed person from anything: a JSON import, an API response, local storage.
- *
- *   import kaiJson from './kai.json';
- *   const kai = definePerson(kaiJson); // PersonDefinition
- *
- * Throws with every problem listed when the input isn't a valid definition.
- */
 export function definePerson(input: unknown): PersonDefinition {
   const result = validatePerson(input);
   if (result.ok) return result.value;
   throw new TypeError(`amsal: invalid person definition\n  ${result.errors.join('\n  ')}`);
 }
 
-/** True for anything shaped like a person definition (it may still fail validation). */
 export function isPersonDefinition(value: unknown): value is PersonDefinition {
   return isObject(value) && value.kind === 'person';
 }

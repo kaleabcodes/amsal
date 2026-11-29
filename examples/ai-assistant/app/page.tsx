@@ -8,7 +8,6 @@ import { useState } from 'react';
 
 const selam = asPortrait(getPerson('selam')!);
 
-/** The text of a UI message: its text parts, in order. */
 const textOf = (message: { parts: { type: string; text?: string }[] }) =>
   message.parts.map((part) => (part.type === 'text' ? part.text : '')).join('');
 
@@ -24,8 +23,6 @@ export default function Page() {
     reply: last?.role === 'assistant' ? textOf(last) : '',
     listening: input.length > 0,
     voice,
-    // 'browser' uses the built-in voice. For a natural voice, return audio from your own TTS route:
-    // speak: (text, signal) => fetch('/api/tts', { method: 'POST', body: text, signal }).then((r) => r.blob()),
     speak: voiceOn ? 'browser' : false,
   });
 
@@ -41,7 +38,6 @@ export default function Page() {
       <div className="log">
         {messages.map((m) => (
           <div key={m.id} className={`msg ${m.role}`}>
-            {/* Show the assistant's words without the mood tags. */}
             {m.role === 'assistant' && m === last ? assistant.text : m.role === 'assistant' ? textOf(m).replace(/\[\s*mood\s*:[^\]]*\]\s*/gi, '') : textOf(m)}
           </div>
         ))}

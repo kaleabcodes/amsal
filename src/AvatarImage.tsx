@@ -10,31 +10,16 @@ export interface AvatarImageProps {
   state?: AvatarState;
   mood?: AvatarMood;
   material?: PersonMaterial;
-  /** Width and height (default 64). */
   size?: number | string;
-  /** Accessible name; defaults to the person's name. "" marks it decorative. */
   label?: string;
-  /**
-   * When it comes alive: `hover` (default) on pointer hover or keyboard focus, `always` straight
-   * away, or `never` to stay a still image.
-   */
   live?: 'hover' | 'always' | 'never';
-  /** Extra props for the live avatar, e.g. `followPointer`. */
   liveProps?: Partial<PersonAvatarProps>;
   className?: string;
   style?: CSSProperties;
 }
 
-/**
- * A person as a lightweight image that comes alive on hover: for lists, directories and grids,
- * where dozens of live avatars would be too much work for a phone. The image is one decoded
- * picture; the animated avatar mounts only while it's being looked at.
- *
- *   {users.map((u) => <AvatarImage key={u.id} definition={u.avatar} size={48} />)}
- */
 export function AvatarImage({ definition, state, mood, material, size = 64, label, live = 'hover', liveProps, className, style }: AvatarImageProps) {
   const [active, setActive] = useState(live === 'always');
-  // Small images skip fine shading nobody could see; larger ones keep it.
   const detail = typeof size === 'number' && size < 80 ? 'low' : 'full';
   const src = useMemo(() => personImageUrl(definition, { state, mood, material, reducedMotion: true, time: 0, detail }), [definition, state, mood, material, detail]);
   const name = label ?? definition.name;

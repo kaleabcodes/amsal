@@ -94,7 +94,6 @@ document.querySelector('#start-trial').onclick = () => {
   });
 };
 
-// This finite study samples the renderer's normal blink and keeps both people in the same lighting.
 const studyCast = ['hirut','bontu'].map(id => matched(asPortrait(getPerson(id))));
 const motionHost = document.querySelector('#motion-study');
 const studyFrames = studyCast.map(person => {

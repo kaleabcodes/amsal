@@ -5,7 +5,6 @@ import { asPortrait } from '../src/core/person/portrait.ts';
 
 const selam = getPerson('selam')!;
 const still = { time: 0, reducedMotion: true } as const;
-/** How open each eye is drawn: the vertical scale of the classic eye groups. */
 const openness = (frame: ReturnType<typeof personFrame>) =>
   [frame.eye0, frame.eye1].map((eye) => Number(/scale\([\d.]+ ([\d.]+)\)/.exec(eye.transform)![1]));
 const mouthWidth = (frame: ReturnType<typeof personFrame>) => {

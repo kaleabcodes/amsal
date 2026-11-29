@@ -1,7 +1,3 @@
-/*
- * Amsal's site: black, warm off-white type and one electric lime. The studio has its own sheet
- * (studio.css) for its light workspace; both share the tokens here.
- */
 :root {
   --lime: #d4ff3a;
   --lime-deep: #b8e61a;
@@ -60,8 +56,6 @@ svg {
   background: var(--lime);
   color: var(--ink);
 }
-
-/* ------------------------------------------------------------------ site scope */
 
 .site {
   min-height: 100vh;
@@ -123,8 +117,6 @@ svg {
     transform: none;
   }
 }
-
-/* ------------------------------------------------------------------ buttons */
 
 .btn {
   display: inline-flex;
@@ -204,8 +196,6 @@ svg {
     text-underline-offset: 4px;
   }
 }
-
-/* ------------------------------------------------------------------ nav */
 
 .brand-link {
   display: inline-flex;
@@ -343,8 +333,6 @@ svg {
   }
 }
 
-/* ------------------------------------------------------------------ shared section bits */
-
 .section {
   width: min(100% - 40px, 1240px);
   margin: 0 auto;
@@ -387,8 +375,6 @@ svg {
 .hl-text {
   color: var(--lime);
 }
-
-/* ------------------------------------------------------------------ hero */
 
 .hero {
   position: relative;
@@ -522,8 +508,6 @@ svg {
   color: var(--lime);
 }
 
-/* The columns of people */
-
 .hero-art {
   position: relative;
   height: min(calc(100svh - 72px), 860px);
@@ -562,7 +546,6 @@ svg {
   animation-play-state: paused;
 }
 
-/* Each track holds its people twice; moving it by half (plus half a gap) lands it where it started. */
 @keyframes rise {
   from { transform: translateY(0); }
   to { transform: translateY(calc(-50% - 8px)); }
@@ -640,8 +623,6 @@ svg {
     }
   }
 }
-
-/* ------------------------------------------------------------------ cast wall */
 
 .cast-wall {
   position: relative;
@@ -768,8 +749,6 @@ svg {
   transition: opacity 200ms ease, transform 200ms var(--ease);
 }
 
-/* ------------------------------------------------------------------ shared controls */
-
 @keyframes pulse {
   50% { box-shadow: 0 0 0 7px rgba(212, 255, 58, 0.05); }
 }
@@ -829,8 +808,6 @@ svg {
     color: var(--ink);
   }
 }
-
-/* ------------------------------------------------------------------ finishes */
 
 .finishes {
   display: grid;
@@ -908,9 +885,6 @@ svg {
   }
 }
 
-/* ------------------------------------------------------------------ features */
-
-/* A bento of what Amsal does, each card showing the thing itself rather than an icon. */
 .bento {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1100,8 +1074,6 @@ svg {
   }
 }
 
-/* ------------------------------------------------------------------ install & code */
-
 .install {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
@@ -1284,8 +1256,6 @@ svg {
   }
 }
 
-/* ------------------------------------------------------------------ call to action */
-
 .cta {
   position: relative;
   display: grid;
@@ -1357,8 +1327,6 @@ svg {
   }
 }
 
-/* ------------------------------------------------------------------ footer */
-
 .footer {
   width: min(100% - 40px, 1240px);
   margin: clamp(72px, 10vw, 140px) auto 0;
@@ -1427,8 +1395,6 @@ svg {
     gap: 28px;
   }
 }
-
-/* ------------------------------------------------------------------ install card */
 
 .pm {
   margin-top: 16px;
@@ -1550,8 +1516,6 @@ svg {
   color: var(--text);
   font-weight: 600;
 }
-
-/* ------------------------------------------------------------------ docs */
 
 .docs {
   width: min(100% - 40px, 1240px);
@@ -1689,7 +1653,6 @@ svg {
       filter: invert(0.6);
     }
 
-    /* The box itself shows focus. */
     &:focus,
     &:focus-visible {
       outline: none;
@@ -2061,7 +2024,6 @@ table {
   }
 }
 
-/* The phone sheet (rendered only while open). */
 .docs-sheet {
   position: fixed;
   inset: 0;
@@ -2174,7 +2136,6 @@ table {
     padding: 0 20px 24px;
   }
 
-  /* A sticky contents bar under the site nav, with reading progress. */
   .docs-bar {
     position: sticky;
     top: 72px;
@@ -2293,7 +2254,6 @@ table {
 }
 
 @media (max-width: 860px) {
-  /* Phone tables: each row becomes a small card with its column names as labels. */
   .docs-section .table-wrap {
     overflow: visible;
     border: 0;
@@ -2350,7 +2310,6 @@ table {
 }
 
 @media (max-width: 560px) {
-  /* Segmented tabs swipe sideways instead of wrapping onto a second line. */
   .seg {
     flex-wrap: nowrap;
     max-width: 100%;
@@ -2395,8 +2354,6 @@ table {
   }
 }
 
-/* ------------------------------------------------------------------ motion */
-
 @media (prefers-reduced-motion: reduce) {
   .hero-track,
   .cast-track {
@@ -2424,8 +2381,6 @@ table {
   gap: 12px;
   align-content: center;
 }
-
-/* ------------------------------------------------------------------ AI assistant demo */
 
 .talk {
   display: grid;
@@ -2699,10 +2654,7 @@ table {
   font-size: 13px;
 }
 
-/* ------------------------------------------------------------------ home on phones */
-
 @media (max-width: 560px) {
-  /* The install panel: less frame, more room for the code inside it. */
   .install {
     padding: 22px 16px 16px;
     border-radius: 24px;
@@ -2714,7 +2666,6 @@ table {
     font-size: 12px;
   }
 
-  /* Demo chips: smaller, so the suggestion rows take less space. */
   .chips {
     gap: 5px;
   }

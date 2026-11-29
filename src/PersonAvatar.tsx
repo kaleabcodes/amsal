@@ -8,14 +8,6 @@ export interface PersonAvatarProps extends PersonOptions {
   style?: CSSProperties;
 }
 
-/**
- * A live person for React and Next.js, the React wrapper around mountPerson.
- *
- * The first render (on the server too) draws the person as a still SVG, so the
- * page shows them before any JavaScript runs; once mounted, mountPerson takes
- * over and animates them. The still is drawn once, from the first props: later
- * changes go to the live avatar, so React never rewrites the SVG under it.
- */
 export function PersonAvatar({ size, className, style, ...options }: PersonAvatarProps) {
   const host = useRef<HTMLDivElement>(null);
   const person = useRef<MountedPerson | null>(null);
@@ -55,13 +47,11 @@ export function PersonAvatar({ size, className, style, ...options }: PersonAvata
   }, []);
 
   const { definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, still: holdStill, label, material, speech, viseme, expression } = options;
-  // An inline expression object is new on every render: compare what it says, not which object it is.
   const expressionKey = typeof expression === 'object' ? JSON.stringify(expression) : expression;
   useEffect(() => {
     person.current?.update(latest.current);
   }, [definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, holdStill, label, material, speech, viseme, expressionKey]);
 
-  // The same accessible name mountPerson gives the host, so server and client markup agree.
   const decorative = label === '';
   return (
     <div

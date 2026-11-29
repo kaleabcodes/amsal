@@ -1,19 +1,6 @@
 import { PERSON_MATERIALS, isMood, isState, validatePerson, type AvatarMood, type AvatarState, type PersonDefinition, type PersonMaterial } from "./core";
 import { getPerson } from "./examples";
 
-/**
- * Links that open the People page on a person, read and written in the browser:
- *
- *   ?person=mei              one of the cast, by id
- *   &pdef=…                  a whole person, as base64url JSON (raw JSON works too), validated
- *   &state=done              any built-in avatar state
- *   &mood=happy              any avatar emotion
- *   &material=porcelain         flat, porcelain or paper
- *   #/people
- *
- * `pdef` and `person` are their own names, so a link to the editor and a link to a person never
- * read each other's avatar.
- */
 export interface SharedPerson {
   definition?: PersonDefinition;
   state?: AvatarState;
@@ -22,7 +9,7 @@ export interface SharedPerson {
   problem?: string;
 }
 
-function encode(definition: PersonDefinition): string {
+export function encode(definition: PersonDefinition): string {
   const bytes = new TextEncoder().encode(JSON.stringify(definition));
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -75,7 +62,6 @@ export function readPersonShare(search: string): SharedPerson {
   return shared;
 }
 
-/** A link to `definition` in this finish, state and mood: the cast by id when it is unchanged, else the whole person. */
 export function personLink(base: string, definition: PersonDefinition, look: { state: AvatarState; mood: AvatarMood; material: PersonMaterial }): string {
   const params = new URLSearchParams();
   const cast = getPerson(definition.id);
@@ -84,10 +70,9 @@ export function personLink(base: string, definition: PersonDefinition, look: { s
   if (look.state !== "idle") params.set("state", look.state);
   if (look.mood !== "neutral") params.set("mood", look.mood);
   if (look.material !== "flat") params.set("material", look.material);
-  return `${base}?${params}#/people`;
+  return `${base}?${params}`;
 }
 
-/** True when the query asks for a person, so the page should take it and then tidy the address. */
 export function hasPersonShare(search: string): boolean {
   const params = new URLSearchParams(search);
   return params.has("pdef") || params.has("person");

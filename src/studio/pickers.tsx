@@ -1,15 +1,7 @@
-
-/*
- * How the editor picks the avatar's state, mood and material: the state as a row of pills under
- * the preview, the mood as a toggle of eyes in one corner of the preview, the material as a
- * toggle of faces in the other.
- */
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { AVATAR_MOODS } from "../core/types";
 import type { AvatarMood } from "../core";
 import type { Choice } from "./ui";
-
-/* A radio group: one stop in the tab order, arrow keys (and Home/End) move the choice. */
 
 interface RadioGroupProps<T extends string> {
   label: string;
@@ -18,11 +10,8 @@ interface RadioGroupProps<T extends string> {
   onChange: (value: T) => void;
   className: string;
   itemClassName: string;
-  /** The button's content; `live` is true for the choice that is picked, hovered or focused. */
   render?: (option: Choice<T>, live: boolean) => ReactNode;
-  /** The content has no text: name each choice with an aria-label. */
   iconOnly?: boolean;
-  /** Show each choice's hint as a tooltip. */
   tips?: boolean;
 }
 

@@ -15,7 +15,6 @@ import { getPerson } from '../src/core/person/examples.ts';
 const kai = getPerson('kai')!;
 const still = { time: 0, reducedMotion: true } as const;
 const shapes = (cues: VisemeCue[]) => cues.map((c) => c.shape);
-/** Cues must run in order, never overlap, and never be empty. */
 const wellFormed = (cues: VisemeCue[]) =>
   cues.every((c, i) => c.end > c.start && (i === 0 || c.start >= cues[i - 1].end - 1e-9));
 
@@ -28,15 +27,12 @@ describe('visemes', () => {
       mouths.add(personFrame(kai, { ...still, viseme }).mouth.d);
     }
     expect(mouths.size).toBeGreaterThan(10);
-    // The older name `closed` is the same shape as PP.
     expect(personFrame(kai, { ...still, viseme: 'closed' }).mouth.d).toBe(personFrame(kai, { ...still, viseme: 'PP' }).mouth.d);
-    // An unknown name (from JavaScript) is ignored rather than breaking the frame.
     expect(personFrame(kai, { ...still, viseme: 'zz' as never }).mouth.d).toBe(personFrame(kai, still).mouth.d);
   });
 
   it('closes the lips for p, b and m, and opens wide for a', () => {
     const open = (viseme: (typeof VISEMES)[number]) => {
-      // The path is x,y pairs: every second number is a height.
       const ys = (personFrame(kai, { ...still, viseme }).mouth.d.match(/-?[\d.]+/g) ?? []).map(Number).filter((_, i) => i % 2 === 1);
       return Math.max(...ys) - Math.min(...ys);
     };

@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AVATAR_MOODS } from '../core/types';
 import { HAIR_STYLES, OUTFIT_STYLES, ACCESSORY_KINDS, LEGACY_PORTRAITS, asPortrait, personImageUrl, FACE_CONTROLS, EYE_SHAPES, NOSE_STYLES, LIP_SHAPES } from '../core';
@@ -8,7 +10,6 @@ import { CodeBlock, Command, Glyph, InstallCommand, NPM, REPO } from './parts';
 import { personLink } from '../peopleShare';
 import { href } from './router';
 
-/** Every section, in page order. `keys` are extra words the search matches. */
 const SECTIONS: { id: string; label: string; group: string; keys: string }[] = [
   { id: 'intro', label: 'Introduction', group: 'Getting started', keys: 'overview about what svg' },
   { id: 'install', label: 'Installation', group: 'Getting started', keys: 'npm pnpm yarn bun setup quick start' },
@@ -38,25 +39,29 @@ const portraitLinks = Object.keys(LEGACY_PORTRAITS).map(id => {
   return {
     name: person.name,
     image: personImageUrl(person),
-    href: personLink('', person, { state: 'idle', mood: 'neutral', material: 'flat' }),
+    href: personLink('/studio', person, { state: 'idle', mood: 'neutral', material: 'flat' }),
   };
 });
 
 const STATES = ['idle', 'thinking', 'working', 'waiting', 'blocked', 'done', 'listening', 'reading', 'speaking', 'surprised', 'stretching', 'sleeping'];
 
-export function Docs({ section }: { section?: string }) {
-  const [active, setActive] = useState(section ?? 'intro');
+export function Docs() {
+  const [active, setActive] = useState('intro');
   const [menuOpen, setMenuOpen] = useState(false);
   const progress = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    setMenuOpen(false);
-    const el = section ? document.getElementById(section) : null;
-    if (el) el.scrollIntoView({ block: 'start' });
-    else window.scrollTo(0, 0);
-  }, [section]);
+    const go = () => {
+      setMenuOpen(false);
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      const el = id ? document.getElementById(id) : null;
+      if (el) el.scrollIntoView({ block: 'start' });
+    };
+    go();
+    window.addEventListener('hashchange', go);
+    return () => window.removeEventListener('hashchange', go);
+  }, []);
 
-  // Scroll spy: the section nearest the top of the viewport is the current one.
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -72,7 +77,6 @@ export function Docs({ section }: { section?: string }) {
     return () => observer.disconnect();
   }, []);
 
-  // Reading progress for the phone bar, written straight to the DOM (no re-render per scroll).
   useEffect(() => {
     let frame = 0;
     const update = () => {
@@ -717,7 +721,6 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   );
 }
 
-/** The table of contents with a search box: the sidebar on wide screens, the sheet on phones. */
 function DocsNav({ active, shortcut, onPick }: { active: string; shortcut?: boolean; onPick?: () => void }) {
   const [query, setQuery] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -727,7 +730,6 @@ function DocsNav({ active, shortcut, onPick }: { active: string; shortcut?: bool
     [q],
   );
 
-  // "/" jumps to the search, as on most docs sites.
   useEffect(() => {
     if (!shortcut) return;
     const onKey = (e: KeyboardEvent) => {
@@ -752,7 +754,7 @@ function DocsNav({ active, shortcut, onPick }: { active: string; shortcut?: bool
           onKeyDown={(e) => {
             if (e.key === 'Escape') setQuery('');
             if (e.key === 'Enter' && matches[0]) {
-              window.location.hash = href('docs', matches[0].id).slice(1);
+              window.location.hash = matches[0].id;
               setQuery('');
               onPick?.();
             }
@@ -802,7 +804,6 @@ function DocsNav({ active, shortcut, onPick }: { active: string; shortcut?: bool
   );
 }
 
-/** The phone table of contents: a bottom sheet over the page. */
 function DocsSheet({ active, onClose }: { active: string; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();

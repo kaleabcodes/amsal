@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+'use client';
+
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { PersonDefinition, PersonMaterial } from '../core';
 import { people, getPerson } from '../examples';
 import { PersonAvatar } from '../PersonAvatar';
@@ -10,9 +12,6 @@ import { href, studioLink } from './router';
 
 const pick = (...ids: string[]) => ids.map((id) => getPerson(id)).filter((p): p is PersonDefinition => !!p);
 
-/* ------------------------------------------------------------------ data */
-
-/** The hero's three columns: who stands in them, and the colour behind each. */
 const HERO_COLUMNS: { id: string; bg: string }[][] = [
   [
     { id: 'kofi', bg: '#f08a2c' },
@@ -43,18 +42,9 @@ const FINISHES: { value: PersonMaterial; label: string; blurb: string }[] = [
   { value: 'paper', label: 'Cut Paper', blurb: 'Matte cutouts stacked in shallow relief.' },
 ];
 
-/* ------------------------------------------------------------------ page */
-
-export function Home({ section }: { section?: string }) {
+export function Home() {
   const root = useRef<HTMLElement>(null);
   usePageMotion(root);
-
-  // `#/home/install` and friends scroll to their section.
-  useEffect(() => {
-    if (!section) return;
-    const el = document.getElementById(section);
-    if (el) el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-  }, [section]);
 
   return (
     <main ref={root} className="home" id="main" tabIndex={-1}>
@@ -68,8 +58,6 @@ export function Home({ section }: { section?: string }) {
     </main>
   );
 }
-
-/* ------------------------------------------------------------------ hero */
 
 function Hero() {
   return (
@@ -131,7 +119,6 @@ function HeroColumns() {
         const cast = column.map(({ id, bg }) => ({ person: getPerson(id)!, bg })).filter((x) => x.person);
         return (
           <div key={c} className={`hero-col hero-col-${c}`}>
-            {/* Two copies of the column, so the loop has no seam. */}
             <div className="hero-track">
               {[...cast, ...cast].map(({ person, bg }, i) => (
                 <div key={i} className="hero-card" style={{ '--bg': bg } as CSSProperties}>
@@ -149,8 +136,6 @@ function HeroColumns() {
     </div>
   );
 }
-
-/* ------------------------------------------------------------------ cast wall */
 
 function CastWall() {
   const rows = useMemo(() => {
@@ -198,9 +183,6 @@ function CastWall() {
   );
 }
 
-/* ------------------------------------------------------------------ finishes */
-
-// Ethiopian traditional dress across the three finishes.
 const FINISH_CAST = [dressed('almaz', 'zuria', '#f4efe3', '#2f8f5a'), dressed('dawit', 'kaba', '#5c1f33'), dressed('tesfaye', 'jano', '#f4efe3')];
 
 function Finishes() {
@@ -231,9 +213,6 @@ function Finishes() {
   );
 }
 
-/* ------------------------------------------------------------------ features */
-
-/** A cast member dressed for the occasion: their own face, a chosen garment and colors. */
 function dressed(id: string, style: PersonDefinition['outfit']['style'], color?: string, accent?: string): PersonDefinition {
   const p = getPerson(id)!;
   return { ...p, outfit: { style, color: color ?? p.outfit.color, ...(accent ? { accent } : {}) } };
@@ -331,8 +310,6 @@ function Features() {
   );
 }
 
-/* ------------------------------------------------------------------ install */
-
 type Target = 'react' | 'next' | 'native' | 'html';
 
 const TARGET_CODE: Record<Target, { file: string; code: string }> = {
@@ -424,8 +401,6 @@ function Install() {
     </section>
   );
 }
-
-/* ------------------------------------------------------------------ call to action */
 
 function Cta() {
   const faces = pick('bontu', 'leo', 'hana', 'abdi', 'ivy', 'gus');

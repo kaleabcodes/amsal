@@ -1,10 +1,3 @@
-/**
- * The SVG the renderer writes, as a plain tree, for platforms without a DOM
- * (React Native, canvas, native views). It reads only the markup
- * renderPersonSvg produces: elements, quoted attributes and the five XML
- * entities. Text, comments and processing instructions are skipped.
- */
-
 export interface SvgNode {
   tag: string;
   attrs: Record<string, string>;
@@ -26,14 +19,13 @@ function decode(value: string): string {
 const TAG = /<(\/?)([A-Za-z][\w:-]*)((?:\s+[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>/g;
 const ATTR = /([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 
-/** Parse SVG markup into its element trees (the top-level elements, in order). */
 export function parseSvg(markup: string): SvgNode[] {
   const root: SvgNode = { tag: '#root', attrs: {}, children: [] };
   const stack: SvgNode[] = [root];
   TAG.lastIndex = 0;
   for (let m = TAG.exec(markup); m; m = TAG.exec(markup)) {
     const [, closing, tag, rawAttrs, selfClosing] = m;
-    if (!tag) continue; // comment or processing instruction
+    if (!tag) continue;
     if (closing) {
       for (let i = stack.length - 1; i > 0; i--) {
         if (stack[i].tag === tag) {

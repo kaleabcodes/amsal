@@ -1,15 +1,11 @@
-/** Ready-to-paste code that shows the person being edited, for each place the package runs. */
 import type { AvatarMood, AvatarState, PersonDefinition, PersonMaterial } from '../core';
 
 export type SnippetTarget = 'react' | 'next' | 'native' | 'html';
 
 export interface Snippet {
-  /** The install command. */
   install: string;
-  /** The file to create, and what goes in it. */
   file: string;
   code: string;
-  /** One line on anything to know. */
   note?: string;
 }
 
@@ -17,14 +13,11 @@ export interface Look {
   state: AvatarState;
   mood: AvatarMood;
   material: PersonMaterial;
-  /** Eyes follow the pointer. Default true. */
   follow?: boolean;
 }
 
-/** The definition as an indented object literal, continuing at `indent`. */
 const literal = (person: PersonDefinition, indent = '') => JSON.stringify(person, null, 2).replace(/\n/g, `\n${indent}`);
 
-/** Props beyond the defaults, in JSX. */
 function props(look: Look, native: boolean): string {
   const out: string[] = [];
   if (look.state !== 'idle') out.push(`state="${look.state}"`);
@@ -33,14 +26,8 @@ function props(look: Look, native: boolean): string {
   return out.map((p) => ` ${p}`).join('');
 }
 
-/** For an HTML attribute in single quotes. */
 const attr = (text: string) => text.replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
 
-/**
- * A name for the person usable as a JS identifier, from their display name ("Makeda" → makeda,
- * "Ama Lee" → amaLee), so code reads naturally whatever their id is. Falls back to the id, then
- * to "person".
- */
 function identifier(person: PersonDefinition): string {
   const camel = (text: string) => {
     const words = text.normalize('NFD').replace(/[^a-zA-Z0-9]+/g, ' ').trim().split(' ').filter(Boolean);

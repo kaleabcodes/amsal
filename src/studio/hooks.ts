@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/**
- * The project was called Kinfigure before Amsal: carry its saved settings over once, so returning
- * visitors keep their finish and code target. Runs before the first read.
- */
 export function migrateStoredSettings() {
   try {
     for (let i = localStorage.length - 1; i >= 0; i--) {
@@ -14,11 +10,9 @@ export function migrateStoredSettings() {
       localStorage.removeItem(old);
     }
   } catch {
-    // Storage may be disabled; there's nothing to carry over then.
   }
 }
 
-/** useState mirrored to localStorage. `revive` may reject stored data by returning undefined. */
 export function useStoredState<T>(key: string, initial: T, revive?: (raw: unknown) => T | undefined) {
   const [value, setValue] = useState<T>(() => {
     try {
@@ -35,13 +29,11 @@ export function useStoredState<T>(key: string, initial: T, revive?: (raw: unknow
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {
-      // Storage may be full or disabled; the studio still works for this session.
     }
   }, [key, value]);
   return [value, setValue] as const;
 }
 
-/** Returns a flash flag that turns on for a moment after `trigger()`. */
 export function useFlash(ms = 1600) {
   const [on, setOn] = useState(false);
   const timer = useRef<number | undefined>(undefined);
