@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import '@fontsource-variable/geist';
-import '@fontsource/geist-mono/400.css';
+import { GeistSans } from 'geist/font/sans';
+import { GeistMono } from 'geist/font/mono';
 import '../src/site/site.css';
 import Script from 'next/script';
 import { Analytics } from '@vercel/analytics/next';
@@ -33,7 +33,7 @@ export const viewport: Viewport = { themeColor: '#0a0a0b', viewportFit: 'cover',
 
 export function Document({ route, children }: { route?: 'studio'; children: ReactNode }) {
   return (
-    <html lang="en" data-route={route}>
+    <html lang="en" data-route={route} className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body>
         <Script id="legacy-hash-redirect" strategy="beforeInteractive">{LEGACY_REDIRECT}</Script>
         {children}
