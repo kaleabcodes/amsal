@@ -514,7 +514,7 @@ avatar.update({ viseme: () => visemeAt(cues, voice.time()) });`}
           <h3>Moods</h3>
           <div className="docs-tags">{AVATAR_MOODS.map((m) => <code key={m}>{m}</code>)}</div>
           <p>
-            Try every combination in the <a href={href('home', 'playground')}>playground</a>.
+            Try every combination in the <a href={href('studio')}>Studio</a>.
           </p>
           <h3>Face controls</h3>
           <p>

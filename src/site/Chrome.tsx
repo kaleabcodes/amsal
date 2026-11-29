@@ -4,7 +4,6 @@ import { href, type Route } from './router';
 
 const LINKS: { label: string; route: Route; section?: string }[] = [
   { label: 'Cast', route: 'home', section: 'cast' },
-  { label: 'Playground', route: 'home', section: 'playground' },
   { label: 'AI', route: 'home', section: 'assistant' },
   { label: 'Install', route: 'home', section: 'install' },
   { label: 'Docs', route: 'docs' },
@@ -70,7 +69,6 @@ export function Footer() {
             <h3>Product</h3>
             <a href={href('studio')}>Studio</a>
             <a href={href('home', 'cast')}>The cast</a>
-            <a href={href('home', 'playground')}>Playground</a>
             <a href={href('home', 'assistant')}>AI assistant demo</a>
           </div>
           <div>

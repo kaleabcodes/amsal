@@ -139,42 +139,8 @@
     color: var(--muted);
   }
 
-  .studio-generator {
-    flex: 1;
-    max-width: 440px;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 42px;
-    padding: 0 14px;
-    border-radius: 999px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow);
-    color: var(--faint);
-
-    &:focus-within {
-      border-color: var(--line-strong);
-      box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow);
-    }
-
-    input {
-      flex: 1;
-      min-width: 0;
-      border: 0;
-      outline: 0;
-      background: transparent;
-      color: var(--text);
-      font-size: 14.5px;
-    }
-
-    input::placeholder {
-      color: var(--faint);
-    }
-  }
-
   .studio-top-right {
+    margin-left: auto;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1109,12 +1075,6 @@
       row-gap: 10px;
     }
 
-    .studio-generator {
-      order: 3;
-      flex-basis: 100%;
-      max-width: none;
-    }
-
     .studio-top-right {
       margin-left: auto;
     }
@@ -1297,27 +1257,33 @@
 .studio .portrait-preset:hover { background: var(--raised); }
 .studio .portrait-preset.is-on { box-shadow: inset 0 0 0 1px var(--line-strong); background: var(--accent-soft); color: var(--text); }
 
-/* Undo, redo and shuffle in the studio's top bar. */
+/* Undo, redo and shuffle in the studio's top bar: one pill the same height and outline as the
+   Copy and Export buttons beside it. */
 .studio .studio-history {
   display: inline-flex;
-  gap: 2px;
-  margin-right: 6px;
-  padding: 3px;
+  align-items: center;
+  height: 36px;
+  padding: 0 4px;
   border-radius: 999px;
   background: var(--card);
-  border: 1px solid var(--line);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
 .studio .studio-icon-btn {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   color: var(--text);
 
+  .icon {
+    width: 16px;
+    height: 16px;
+  }
+
   &:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--text) 8%, transparent);
+    background: var(--hover);
   }
 
   &:disabled {

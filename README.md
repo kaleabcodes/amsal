@@ -200,7 +200,7 @@ A **state** is what the person is doing; a **mood** is how they feel. They combi
 | **Moods** | `neutral` `happy` `sad` `angry` `worried` `curious` `shy` `excited` `surprised` `confused` `calm` `proud` `loving` `scared` |
 | **Finishes** | `flat` `porcelain` `paper` |
 
-Try every combination in the [playground](https://amsal.kaleabcodes.dev/#/home/playground).
+Try every combination in the [Studio](https://amsal.kaleabcodes.dev/#/studio).
 
 **Face controls.** For expressions the moods don't cover, set the face muscle by muscle. Each control is 0 to 1, adds to the mood, and uses Apple ARKit's blend-shape names, a common animation standard:
 

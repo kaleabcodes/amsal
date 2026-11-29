@@ -1,8 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { AVATAR_MOODS } from '../core/types';
-import type { AvatarMood, AvatarState, PersonDefinition, PersonMaterial } from '../core';
-import { asPortrait } from '../core';
-import { personLink } from '../peopleShare';
+import type { PersonDefinition, PersonMaterial } from '../core';
 import { people, getPerson } from '../examples';
 import { PersonAvatar } from '../PersonAvatar';
 import { AssistantDemo } from './AssistantDemo';
@@ -40,28 +37,11 @@ const HERO_COLUMNS: { id: string; bg: string }[][] = [
   ],
 ];
 
-const STATES: { value: AvatarState; label: string }[] = [
-  { value: 'idle', label: 'Idle' },
-  { value: 'thinking', label: 'Thinking' },
-  { value: 'working', label: 'Working' },
-  { value: 'speaking', label: 'Speaking' },
-  { value: 'listening', label: 'Listening' },
-  { value: 'reading', label: 'Reading' },
-  { value: 'waiting', label: 'Waiting' },
-  { value: 'blocked', label: 'Blocked' },
-  { value: 'done', label: 'Done' },
-  { value: 'surprised', label: 'Surprised' },
-  { value: 'stretching', label: 'Stretching' },
-  { value: 'sleeping', label: 'Sleeping' },
-];
-
 const FINISHES: { value: PersonMaterial; label: string; blurb: string }[] = [
   { value: 'flat', label: 'Flat', blurb: 'Smooth, soft-lit clay. The default, crisp at any size.' },
   { value: 'porcelain', label: 'Porcelain', blurb: 'Warm satin shading and a painted leaf motif.' },
   { value: 'paper', label: 'Cut Paper', blurb: 'Matte cutouts stacked in shallow relief.' },
 ];
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /* ------------------------------------------------------------------ page */
 
@@ -80,7 +60,6 @@ export function Home({ section }: { section?: string }) {
     <main ref={root} className="home" id="main" tabIndex={-1}>
       <Hero />
       <CastWall />
-      <Playground />
       <AssistantDemo />
       <Finishes />
       <Features />
@@ -219,98 +198,9 @@ function CastWall() {
   );
 }
 
-/* ------------------------------------------------------------------ playground */
-
-const PLAY_CAST = pick('dawit', 'hirut', 'bontu', 'tesfaye', 'senait', 'kai', 'almaz', 'kofi', 'ruby', 'nova');
-const PLAY_PORTRAITS = PLAY_CAST.map(asPortrait);
-
-function Playground() {
-  const [selected, setSelected] = useState(0);
-  const [shape, setShape] = useState<'classic' | 'portrait'>('portrait');
-  const cast = shape === 'portrait' ? PLAY_PORTRAITS : PLAY_CAST;
-  const who = cast[selected];
-  const [state, setState] = useState<AvatarState>('idle');
-  const [mood, setMood] = useState<AvatarMood>('excited');
-  const [material, setMaterial] = useState<PersonMaterial>('flat');
-  const extra = [state !== 'idle' && `state="${state}"`, mood !== 'neutral' && `mood="${mood}"`, material !== 'flat' && `material="${material}"`].filter(Boolean).join(' ');
-  const castLookup = `getPerson('${who.id}')!`;
-  const definition = shape === 'portrait' ? `asPortrait(${castLookup})` : castLookup;
-  const code = `<PersonAvatar\n  definition={${definition}}\n  ${extra ? extra + '\n  ' : ''}followPointer\n/>`;
-  const share = personLink('', who, { state, mood, material });
-
-  return (
-    <section className="section" id="playground" aria-labelledby="play-title">
-      <div className="section-head" data-reveal>
-        <p className="kicker" data-stagger>Playground</p>
-        <h2 id="play-title" data-stagger>
-          They're <span className="hl-text">alive</span>. Try it.
-        </h2>
-        <p className="section-sub" data-stagger>
-          Move your cursor: they look at it. Change what they're doing and how they feel, and they ease from
-          one to the next. It's the same component you install.
-        </p>
-      </div>
-      <div className="play" data-reveal>
-        <div className="play-stage" data-stagger>
-          <div className="play-disc">
-            <PersonAvatar definition={who} state={state} mood={mood} material={material} followPointer label={`${who.name}, ${state}, ${mood}`} />
-          </div>
-          <div className="play-badge">
-            <span className="dot" /> {who.name} · {cap(state)} · {cap(mood)}
-          </div>
-        </div>
-        <div className="play-panel" data-stagger>
-          <div className="play-group">
-            <h3>Person</h3>
-            <div className="play-people" role="radiogroup" aria-label="Person">
-              {cast.map((p, index) => (
-                <button key={p.id} type="button" role="radio" aria-checked={who.id === p.id} aria-label={p.name} className="play-person" onClick={() => setSelected(index)}>
-                  <img src={personImage(p, { crop: '14 4 72 72' })} alt="" width={44} height={44} />
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="play-group">
-            <h3>Face</h3>
-            <Tabs label="Face" value={shape} options={[{ value: 'portrait', label: 'Portrait' }, { value: 'classic', label: 'Classic' }]} onChange={setShape} />
-          </div>
-          <div className="play-group">
-            <h3>State</h3>
-            <Chips label="State" value={state} options={STATES} onChange={setState} />
-          </div>
-          <div className="play-group">
-            <h3>Mood</h3>
-            <Chips label="Mood" value={mood} options={AVATAR_MOODS.map((m) => ({ value: m, label: cap(m) }))} onChange={setMood} />
-          </div>
-          <div className="play-group">
-            <h3>Finish</h3>
-            <Tabs label="Finish" value={material} options={FINISHES} onChange={setMaterial} />
-          </div>
-          <CodeBlock code={code} lang="tsx" compact />
-          <a className="btn btn-lime" href={share}>
-            Customize {who.name} in the studio <Glyph name="arrow" size={16} />
-          </a>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Chips<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void }) {
-  return (
-    <div className="chips" role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={o.value === value} className={o.value === value ? 'chip is-on' : 'chip'} onClick={() => onChange(o.value)}>
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /* ------------------------------------------------------------------ finishes */
 
-const FINISH_CAST = pick('selam', 'kai', 'tesfaye');
+const FINISH_CAST = pick('makeda', 'ivy', 'haile');
 
 function Finishes() {
   return (

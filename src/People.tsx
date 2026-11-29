@@ -31,7 +31,6 @@ import {
   PORTRAITS, PORTRAIT_FEATURES, asPortrait,
   type Portrait, type PortraitFeature,
   renderPersonSvg,
-  validatePerson,
   type AccessoryKind,
   type AvatarMood,
   type AvatarState,
@@ -48,7 +47,6 @@ import { copyText, downloadBlob, downloadText } from './studio/files';
 import { clipSeconds, estimateClipSizes, exportGif, exportLottie, exportVideo, videoFormat } from './studio/animatedExport';
 import { useFlash, useStoredState } from './studio/hooks';
 import { CLOTH, HAIR_COLORS, SKINS } from './studio/look';
-import { assignedAvatar } from './avatarAssignments';
 import { generatePerson } from './core/person/generate';
 import { Face, RadioGroup } from './studio/pickers';
 import { Icon, MenuButton, type Choice } from './studio/ui';
@@ -100,14 +98,13 @@ const FINISHES: Choice<PersonMaterial>[] = [
   { value: 'paper', label: 'Cut Paper', hint: 'Layered matte cutouts' },
 ];
 
-type Tab = 'people' | 'hair' | 'face' | 'outfit' | 'extras' | 'json' | 'code';
+type Tab = 'people' | 'hair' | 'face' | 'outfit' | 'extras' | 'code';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'people', label: 'People' },
   { id: 'hair', label: 'Hair' },
   { id: 'face', label: 'Face' },
   { id: 'outfit', label: 'Outfit' },
   { id: 'extras', label: 'Extras' },
-  { id: 'json', label: 'JSON' },
   { id: 'code', label: 'Code' },
 ];
 
@@ -131,7 +128,6 @@ export function People({ brand }: { brand?: ReactNode }) {
   // A shared link (see peopleShare.ts) opens on its person, finish, state and mood.
   const [shared] = useState(() => readPersonShare(window.location.search));
   const [person, setPerson] = useState<PersonDefinition>(() => structuredClone(shared.definition ?? people[0]) as PersonDefinition);
-  const [nameInput, setNameInput] = useState('');
   const [state, setState] = useState<AvatarState>(shared.state ?? 'idle');
   const activeState = STATES.find((option) => option.value === state)!;
   const [mood, setMood] = useState<AvatarMood>(shared.mood ?? 'neutral');
@@ -195,7 +191,6 @@ export function People({ brand }: { brand?: ReactNode }) {
   };
 
   const selectPerson = (next: PersonDefinition) => {
-    setNameInput('');
     change(next);
   };
 
@@ -206,21 +201,6 @@ export function People({ brand }: { brand?: ReactNode }) {
     change({ ...next, age: current.current.age, face: { ...next.face, eyeShape: EYE_SHAPES[seed % EYE_SHAPES.length], lips: LIP_SHAPES[(seed >> 3) % LIP_SHAPES.length] } });
   };
 
-  useEffect(() => {
-    if (!nameInput.trim()) return;
-    let active = true;
-    const timer = window.setTimeout(async () => {
-      try {
-        const next = await assignedAvatar(nameInput);
-        if (!active || !next) return;
-        setProblem(null);
-        change(current.current.id === next.id ? { ...current.current, name: next.name } : next);
-      } catch (error) {
-        if (active) setProblem(error instanceof Error ? error.message : 'Unable to reserve an avatar in this browser.');
-      }
-    }, 150);
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [nameInput]);
 
   const copy = async (text: string, fallback: string) => {
     if (await copyText(text)) {
@@ -310,12 +290,6 @@ export function People({ brand }: { brand?: ReactNode }) {
           <span className="studio-crumb" aria-hidden="true">/</span>
           <span className="studio-title">Studio</span>
         </div>
-        <label className="studio-generator">
-          <span className="sr-only">Generate an avatar from your name</span>
-          <Icon name="spark" />
-          <input type="text" autoComplete="given-name" placeholder="Type a name to generate a person…" maxLength={48}
-            value={nameInput} onChange={(event) => setNameInput(event.currentTarget.value)} />
-        </label>
         <div className="studio-top-right">
           <div className="studio-history" role="group" aria-label="History">
             <button type="button" className="studio-icon-btn" onClick={undo} disabled={!past.current.length} aria-label="Undo" title="Undo (Ctrl+Z)"><Icon name="undo" /></button>
@@ -428,6 +402,21 @@ export function People({ brand }: { brand?: ReactNode }) {
             </div>
           </div>
           <div className="people-panel" role="tabpanel" id={`ptabpanel-${tab}`} aria-labelledby={`ptab-${tab}`}>
+            {tab === 'people' ? (
+              <label className="people-field">
+                <span>Name</span>
+                <input
+                  value={person.name}
+                  maxLength={48}
+                  onChange={(e) =>
+                    edit((d) => {
+                      d.name = e.target.value || 'Person';
+                      d.id = slug(d.name);
+                    })
+                  }
+                />
+              </label>
+            ) : null}
             {tab === 'people' ? <DescribeBox name={person.name} onPerson={(p) => selectPerson(p)} /> : null}
             {tab === 'people' ? <CastPanel person={person} material={material} onPick={(p) => selectPerson(structuredClone(p) as PersonDefinition)} /> : null}
             {tab === 'hair' ? <HairPanel person={person} edit={edit} /> : null}
@@ -435,7 +424,6 @@ export function People({ brand }: { brand?: ReactNode }) {
             {tab === 'outfit' ? <OutfitPanel person={person} edit={edit} /> : null}
             {tab === 'extras' ? <ExtrasPanel person={person} edit={edit} /> : null}
             {tab === 'code' ? <CodePanel person={person} look={{ state, mood, material, follow }} onCopy={(text) => void copy(text, 'Couldn’t reach the clipboard; select the code and copy it.')} /> : null}
-            {tab === 'json' ? <JsonPanel person={person} json={json} edit={(change) => { setNameInput(''); edit(change); }} onLoad={selectPerson} onCopy={() => void copy(json, 'Couldn’t reach the clipboard.')} /> : null}
           </div>
           {tab === 'people' ? (
             <Swatches label="Skin tone" colors={SKINS} value={person.skin} onPick={(c) => edit((d) => void (d.skin = c))} />
@@ -824,69 +812,6 @@ function CodePanel({ person, look, onCopy }: { person: PersonDefinition; look: L
           Copy
         </button>
       </div>
-    </div>
-  );
-}
-
-function JsonPanel({ person, json, edit, onLoad, onCopy }: { person: PersonDefinition; json: string; edit: Edit; onLoad: (p: PersonDefinition) => void; onCopy: () => void }) {
-  const [text, setText] = useState('');
-  const [errors, setErrors] = useState<string[] | null>(null);
-  const load = () => {
-    let raw: unknown;
-    try {
-      raw = JSON.parse(text);
-    } catch {
-      setErrors(['That isn’t JSON.']);
-      return;
-    }
-    const result = validatePerson(raw);
-    if (!result.ok) {
-      setErrors(result.errors);
-      return;
-    }
-    setErrors(null);
-    setText('');
-    onLoad(result.value);
-  };
-  return (
-    <div className="people-json">
-      <label className="people-field">
-        <span>Name</span>
-        <input
-          value={person.name}
-          maxLength={48}
-          onChange={(e) =>
-            edit((d) => {
-              d.name = e.target.value || 'Person';
-              d.id = slug(d.name);
-            })
-          }
-        />
-      </label>
-      <div className="people-code">
-        <pre>
-          <code>{json}</code>
-        </pre>
-        <button type="button" className="btn btn-sm" onClick={onCopy}>
-          Copy
-        </button>
-      </div>
-      <label className="people-field people-field-stack">
-        <span>Import a person</span>
-        <textarea rows={4} value={text} placeholder='{ "version": 1, "kind": "person", … }' onChange={(e) => setText(e.target.value)} />
-      </label>
-      <div>
-        <button type="button" className="btn btn-sm" onClick={load} disabled={!text.trim()}>
-          Load
-        </button>
-      </div>
-      {errors ? (
-        <ul className="people-errors" role="alert">
-          {errors.map((e) => (
-            <li key={e}>{e}</li>
-          ))}
-        </ul>
-      ) : null}
     </div>
   );
 }
