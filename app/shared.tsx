@@ -5,6 +5,7 @@ import '@fontsource/geist-mono/400.css';
 import '../src/site/site.css';
 import Script from 'next/script';
 import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import { LEGACY_REDIRECT } from '../src/site/router';
 
 export const SITE = 'https://amsal.kaleabcodes.dev';
@@ -37,6 +38,7 @@ export function Document({ route, children }: { route?: 'studio'; children: Reac
         <Script id="legacy-hash-redirect" strategy="beforeInteractive">{LEGACY_REDIRECT}</Script>
         {children}
         <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
