@@ -231,6 +231,7 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   const mark = (id: string) => pose.marks.find((m) => m.mark.id === id)?.weight ?? 0;
   const dots = mark('dots');
   const bang = mark('bang');
+  const zzz = mark('zzz');
   const arc = Math.max(clamp(pose.eyes.arc, 0, 1), celebrating);
   const age = ageOf(def);
   const geometry = def.face?.portrait && portraitGeometry(def.face.portrait);
@@ -406,6 +407,12 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   frame.dots = { opacity: f(dots), transform: `translate(77 13) scale(${f(0.6 + 0.4 * dots)}) translate(-77 -13)` };
   [0, 1, 2].forEach((i) => {
     frame[`dot${i}`] = { cy: f(13 - 1.1 * Math.max(0, Math.sin(t * 6 - i * 0.9))) };
+  });
+  frame.zzz = { opacity: f(zzz), transform: `translate(70 26) scale(${f(0.6 + 0.4 * zzz)}) translate(-70 -26)` };
+  [0, 1, 2].forEach((i) => {
+    const p = reducedMotion ? 0.5 : (((t / 3 + i / 3) % 1) + 1) % 1;
+    const fade = reducedMotion ? 1 : Math.sin(Math.PI * p);
+    frame[`z${i}`] = { opacity: f(fade), transform: `translate(${f(1.5 * p)} ${f(-3 * p)})` };
   });
   frame.bang = { opacity: f(bang), transform: `translate(80 17) scale(${f(0.4 + 0.6 * bang)}) rotate(${f(8 * Math.sin(t * 9) * bang)}) translate(-80 -17)` };
   const p = prefixOf(def, options);
@@ -1282,6 +1289,11 @@ export function renderFrameSvg(def: PersonDefinition, options: PersonRenderOptio
     `</g>` +
     `<g${A('dots')}><rect x="66" y="7" width="22" height="12" rx="6" fill="#fff" stroke="#000" stroke-opacity=".08" stroke-width=".6"/>` +
     [0, 1, 2].map((i) => `<circle${A(`dot${i}`)} cx="${71 + i * 6}" r="1.6" fill="${ink}"/>`).join('') +
+    `</g>` +
+    `<g${A('zzz')}>` +
+    [[62, 33, 5], [69.5, 26, 6.6], [78, 18.5, 8.2]].map(([x, y, s], i) =>
+      `<g${A(`z${i}`)}><path d="M${x - s / 2} ${y - s / 2}H${x + s / 2}L${x - s / 2} ${y + s / 2}H${x + s / 2}" fill="none" stroke="#fff" stroke-width="${(s * 0.55).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M${x - s / 2} ${y - s / 2}H${x + s / 2}L${x - s / 2} ${y + s / 2}H${x + s / 2}" fill="none" stroke="${ink}" stroke-width="${(s * 0.24).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/></g>`).join('') +
     `</g>` +
     `<g${A('bang')}><circle cx="80" cy="17" r="6.2" fill="#ff4d4f"/><path d="M80 13.4V17.8" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="80" cy="20.6" r="1.1" fill="#fff"/></g>` +
     `</svg>`

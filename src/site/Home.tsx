@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo, useRef, useState, type CSSProperties } from 'react';
-import type { PersonDefinition, PersonMaterial } from '../core';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import type { AvatarMood, AvatarState, PersonDefinition, PersonMaterial } from '../core';
 import { people, getPerson } from '../examples';
 import { PersonAvatar } from '../PersonAvatar';
 import { AssistantDemo } from './AssistantDemo';
@@ -112,7 +112,70 @@ function Hero() {
   );
 }
 
+const HERO_LOOKS: { mood: AvatarMood; state?: AvatarState }[] = [
+  { mood: 'happy' }, { mood: 'curious', state: 'thinking' }, { mood: 'angry' }, { mood: 'calm', state: 'sleeping' }, { mood: 'proud' },
+  { mood: 'surprised' }, { mood: 'happy', state: 'done' }, { mood: 'shy' }, { mood: 'worried' }, { mood: 'excited', state: 'speaking' },
+  { mood: 'sad' }, { mood: 'curious', state: 'listening' }, { mood: 'loving' }, { mood: 'confused' }, { mood: 'scared' },
+];
+const HERO_STEP_MS = 4500;
+
+const CAST_LOOKS: { mood: AvatarMood; state?: AvatarState }[] = [
+  { mood: 'happy' }, { mood: 'happy', state: 'done' }, { mood: 'sad' }, { mood: 'curious', state: 'thinking' }, { mood: 'angry' },
+  { mood: 'calm', state: 'sleeping' }, { mood: 'surprised' }, { mood: 'curious', state: 'reading' }, { mood: 'shy' }, { mood: 'excited', state: 'speaking' },
+  { mood: 'worried' }, { mood: 'neutral', state: 'working' }, { mood: 'loving' }, { mood: 'curious', state: 'listening' }, { mood: 'confused' },
+  { mood: 'happy', state: 'stretching' }, { mood: 'proud' }, { mood: 'neutral', state: 'waiting' }, { mood: 'scared' }, { mood: 'surprised', state: 'surprised' },
+  { mood: 'excited' }, { mood: 'worried', state: 'blocked' }, { mood: 'calm' }, { mood: 'curious' },
+];
+
+function useLookTick() {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => setTick((t) => t + 1), HERO_STEP_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+  return tick;
+}
+
+function HeroCard({ person, look, eager }: { person: PersonDefinition; look: (typeof HERO_LOOKS)[number]; eager: boolean }) {
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
+    const id = idle ? idle(() => setLive(true)) : window.setTimeout(() => setLive(true), 300);
+    return () => {
+      if (!idle) window.clearTimeout(id);
+    };
+  }, []);
+  return live ? (
+    <PersonAvatar definition={person} mood={look.mood} state={look.state ?? 'idle'} followPointer label="" />
+  ) : (
+    <img src={personImage(person, { mood: look.mood, state: look.state })} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+  );
+}
+
+function CastFace({ person, material, look }: { person: PersonDefinition; material: PersonMaterial; look: (typeof CAST_LOOKS)[number] }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([entry]) => setLive(entry.isIntersecting), { rootMargin: '80px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <span ref={box} className="cast-live">
+      {live ? (
+        <PersonAvatar definition={person} material={material} mood={look.mood} state={look.state ?? 'idle'} label="" />
+      ) : (
+        <img src={personImage(person, { material, ...look })} alt="" loading="lazy" decoding="async" width={128} height={128} />
+      )}
+    </span>
+  );
+}
+
 function HeroColumns() {
+  const tick = useLookTick();
   return (
     <div className="hero-art" aria-hidden="true">
       {HERO_COLUMNS.map((column, c) => {
@@ -122,11 +185,7 @@ function HeroColumns() {
             <div className="hero-track">
               {[...cast, ...cast].map(({ person, bg }, i) => (
                 <div key={i} className="hero-card" style={{ '--bg': bg } as CSSProperties}>
-                  {i === 1 || i === cast.length + 1 ? (
-                    <PersonAvatar definition={person} mood="excited" followPointer label="" />
-                  ) : (
-                    <img src={personImage(person, { mood: 'excited' })} alt="" loading={i > 3 ? 'lazy' : 'eager'} decoding="async" />
-                  )}
+                  <HeroCard person={person} look={HERO_LOOKS[(c * 5 + (i % cast.length) + tick) % HERO_LOOKS.length]} eager={i <= 3} />
                 </div>
               ))}
             </div>
@@ -138,6 +197,7 @@ function HeroColumns() {
 }
 
 function CastWall() {
+  const tick = useLookTick();
   const rows = useMemo(() => {
     const third = Math.ceil(people.length / 3);
     return [
@@ -165,10 +225,10 @@ function CastWall() {
             <div className="cast-track">
               {[0, 1].map((copy) => (
                 <ul key={copy} className="cast-list" aria-hidden={copy === 1 ? true : undefined}>
-                  {row.people.map((p) => (
+                  {row.people.map((p, j) => (
                     <li key={p.id}>
                       <a className="cast-face" href={studioLink(p.id, row.material === 'flat' ? {} : { material: row.material })} tabIndex={copy === 1 ? -1 : undefined} aria-label={`Open ${p.name} in the studio`}>
-                        <img src={personImage(p, { material: row.material, mood: 'excited' })} alt="" loading="lazy" decoding="async" width={128} height={128} />
+                        <CastFace person={p} material={row.material} look={CAST_LOOKS[(j + r * 8 + tick) % CAST_LOOKS.length]} />
                         <span className="cast-name">{p.name}</span>
                       </a>
                     </li>

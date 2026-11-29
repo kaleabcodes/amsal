@@ -1,4 +1,4 @@
-import { BANG, DOTS, blendMarks, poseMarks, type PoseMark } from './marks.ts';
+import { BANG, DOTS, ZZZ, blendMarks, poseMarks, type PoseMark } from './marks.ts';
 import { AVATAR_MOODS, type AvatarMood, type AvatarMotionBlend, type AvatarState } from './types.ts';
 
 export interface EyeLook {
@@ -317,7 +317,7 @@ const STATE_DEFINITIONS: Record<AvatarState, AvatarStateDefinition> = {
     pose(ctx) {
       const breath = ctx.wave(4.8);
       return { blink: 1, eyes: { arc: 0, slit: 1 }, roll: 12, pitch: ctx.base.pitch - 0.2,
-        lift: 1 + 0.65 * breath, sy: 0.98 + 0.015 * breath };
+        lift: 1 + 0.65 * breath, sy: 0.98 + 0.015 * breath, marks: [{ mark: ZZZ, weight: 1 }] };
     },
   },
   thinking: {

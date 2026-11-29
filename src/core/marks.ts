@@ -69,6 +69,22 @@ export const DOTS: AvatarMark = {
   },
 };
 
+export const zigzag = (w: number) => {
+  const h = w;
+  return `M${f(-w / 2)} ${f(-h / 2)}H${f(w / 2)}L${f(-w / 2)} ${f(h / 2)}H${f(w / 2)}`;
+};
+
+export const ZZZ: AvatarMark = {
+  id: 'zzz',
+  parts({ unit: u, time: t, still }) {
+    return [0, 1, 2].map((i) => {
+      const size = (0.22 + 0.09 * i) * u;
+      const p = still ? 0.5 : (((t / 3 + i / 3) % 1) + 1) % 1;
+      return { shape: 'z', d: zigzag(size), box: { x: -size / 2, y: -size / 2, w: size, h: size }, x: (i - 1) * 0.3 * u + 0.05 * u * p, y: (0.25 - 0.3 * i) * u - 0.12 * u * p, turn: -0.15, scale: 1 };
+    });
+  },
+};
+
 export function blendMarks(a: readonly PoseMark[], b: readonly PoseMark[], mix: (x: number, y: number) => number): PoseMark[] {
   const weight = (list: readonly PoseMark[], id: string) => list.find((m) => m.mark.id === id)?.weight ?? 0;
   const marks = [...b, ...a.filter((m) => !b.some((n) => n.mark.id === m.mark.id))].map((m) => m.mark);
