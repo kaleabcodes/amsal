@@ -22,4 +22,4 @@ Desktop Chromium passed the packed fixture's front and three-quarter rendering c
 
 ## Reproduce
 
-Use the [packed browser fixture](https://github.com/kaleabcodes/amsal/tree/main/examples/portraits) for the live and static scenarios. Its browser check saves deterministic front and three-quarter screenshots, frame-interval summaries, and save success/failure checks. Use the [Expo example](https://github.com/kaleabcodes/amsal/tree/main/examples/expo) for native profiling. Run the same build on the same device when comparing changes.
+Use the [packed browser fixture](https://github.com/kaleabcodes/amsal-avatars/tree/main/examples/portraits) for the live and static scenarios. Its browser check saves deterministic front and three-quarter screenshots, frame-interval summaries, and save success/failure checks. Use the [Expo example](https://github.com/kaleabcodes/amsal-avatars/tree/main/examples/expo) for native profiling. Run the same build on the same device when comparing changes.

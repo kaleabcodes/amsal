@@ -188,7 +188,7 @@ const image = personImageUrl(member);
 export function TeamMember() {
   return <span><img src={image} alt="" width={48} height={48} /> {member.name}</span>;
 }`} />
-          <p>Try the <a href="https://github.com/kaleabcodes/amsal/tree/main/examples/portraits">team directory and save-form example</a>, or run the <a href="https://github.com/kaleabcodes/amsal/tree/main/examples/ai-assistant">talking assistant</a>. The portrait example includes matching views and a four-person recognition exercise.</p>
+          <p>Try the <a href="https://github.com/kaleabcodes/amsal-avatars/tree/main/examples/portraits">team directory and save-form example</a>, or run the <a href="https://github.com/kaleabcodes/amsal-avatars/tree/main/examples/ai-assistant">talking assistant</a>. The portrait example includes matching views and a four-person recognition exercise.</p>
           <Table head={['Feature', 'Browser / React', 'React Native']} rows={[
             ['Portraits, iris color, timed mouth shapes', 'Supported', 'Supported'],
             ['Flat / Porcelain / Cut Paper', 'All three', 'Flat'],

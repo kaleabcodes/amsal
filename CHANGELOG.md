@@ -2,8 +2,12 @@
 
 All notable changes to `amsal-avatars`. Versions follow [semver](https://semver.org): while the version is `0.x`, a minor release may change behavior, and the person format keeps `version: 1` until a breaking change, which would come with a migration.
 
+## 0.2.2 — 2026-11-29
+- The repository is now [kaleabcodes/amsal-avatars](https://github.com/kaleabcodes/amsal-avatars), matching the package name; old links redirect.
+- Studio: the random person starts from the designed cast and varies it naturally, so every result looks like a person. The Name field is gone.
+
 ## 0.2.1 — 2026-11-29
-- Amsal is open source under the MIT license. The source is at [github.com/kaleabcodes/amsal](https://github.com/kaleabcodes/amsal), and npm links to it.
+- Amsal is open source under the MIT license. The source is at [github.com/kaleabcodes/amsal-avatars](https://github.com/kaleabcodes/amsal-avatars), and npm links to it.
 - Releases are signed with npm provenance.
 
 ## 0.2.0 — 2026-11-28

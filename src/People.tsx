@@ -47,7 +47,6 @@ import { copyText, downloadBlob, downloadText } from './studio/files';
 import { clipSeconds, estimateClipSizes, exportGif, exportLottie, exportVideo, videoFormat } from './studio/animatedExport';
 import { useFlash, useStoredState } from './studio/hooks';
 import { CLOTH, HAIR_COLORS, SKINS } from './studio/look';
-import { generatePerson } from './core/person/generate';
 import { Face, RadioGroup } from './studio/pickers';
 import { Icon, MenuButton, type Choice } from './studio/ui';
 import { snippet, type Look, type SnippetTarget } from './studio/snippets';
@@ -56,6 +55,13 @@ import './studio.css';
 /* What people can be made of, as the page offers it. */
 
 const HATS: AccessoryKind[] = ['beanie', 'cap'];
+
+/* What "random person" varies, kept to what looks natural. */
+const NATURAL_HAIR = ['#14100e', '#21170f', '#2f2017', '#3d2a1c', '#55382a', '#6e4630', '#8a5a36', '#a8743f', '#c9995a', '#dcbd7a', '#9b4a2c'];
+const GRAY_HAIR = ['#8d8d8d', '#a9a9a9', '#c8c8c8', '#e2e2e2'];
+const NATURAL_EYES = ['almond', 'almond', 'round', 'upturned', 'downturned', 'hooded', 'monolid'] as const;
+const NATURAL_NOSES = ['button', 'round', 'long', 'wide', 'narrow'] as const;
+const NATURAL_LIPS = ['medium', 'medium', 'full', 'thin', 'wide'] as const;
 const GLASSES: AccessoryKind[] = ['glasses-round', 'glasses-square', 'sunglasses'];
 const TRADITIONAL: OutfitStyle[] = ['habesha-kemis', 'netela', 'embroidered-tunic', 'kuta', 'gabi'];
 
@@ -194,11 +200,36 @@ export function People({ brand }: { brand?: ReactNode }) {
     change(next);
   };
 
-  /** A random person: any skin, hair, face and outfit, kept on the current name. */
+  /**
+   * A random person who still looks like a person: one of the designed cast as the starting point
+   * (their skin, hairstyle and outfit already belong together), then a natural variation of it: a
+   * portrait face with its own proportions, a natural hair color, a new outfit color and natural
+   * eye, nose and lip shapes.
+   */
   const shuffle = () => {
-    const seed = Math.floor(Math.random() * 2 ** 31);
-    const next = generatePerson(seed, current.current.name, `shuffle-${seed.toString(36)}`);
-    change({ ...next, age: current.current.age, face: { ...next.face, eyeShape: EYE_SHAPES[seed % EYE_SHAPES.length], lips: LIP_SHAPES[(seed >> 3) % LIP_SHAPES.length] } });
+    const r = (n: number) => Math.floor(Math.random() * n);
+    const base = people[r(people.length)];
+    const id = `shuffle-${Math.random().toString(36).slice(2, 8)}`;
+    const senior = base.age === 'senior';
+    // Half the time the cast member's own hair color (chosen to suit them); otherwise a natural
+    // shade, from the darker ones on darker skin, as hair naturally is.
+    const [sr, sg, sb] = [1, 3, 5].map((i) => parseInt(base.skin.length === 4 ? base.skin[(i + 1) / 2].repeat(2) : base.skin.slice(i, i + 2), 16));
+    const darkSkin = 0.3 * sr + 0.59 * sg + 0.11 * sb < 140;
+    const shades = darkSkin ? NATURAL_HAIR.slice(0, 6) : NATURAL_HAIR;
+    const hairColor = base.hair.style === 'none' || Math.random() < 0.5 ? base.hair.color : senior ? GRAY_HAIR[r(GRAY_HAIR.length)] : shades[r(shades.length)];
+    const next: PersonDefinition = {
+      ...base,
+      id,
+      hair: { style: base.hair.style, color: hairColor },
+      face: {
+        ...base.face,
+        eyeShape: NATURAL_EYES[r(NATURAL_EYES.length)],
+        nose: NATURAL_NOSES[r(NATURAL_NOSES.length)],
+        lips: NATURAL_LIPS[r(NATURAL_LIPS.length)],
+      },
+      outfit: { ...base.outfit, color: CLOTH[r(CLOTH.length)] },
+    };
+    change(asPortrait(next));
   };
 
 
@@ -402,21 +433,6 @@ export function People({ brand }: { brand?: ReactNode }) {
             </div>
           </div>
           <div className="people-panel" role="tabpanel" id={`ptabpanel-${tab}`} aria-labelledby={`ptab-${tab}`}>
-            {tab === 'people' ? (
-              <label className="people-field">
-                <span>Name</span>
-                <input
-                  value={person.name}
-                  maxLength={48}
-                  onChange={(e) =>
-                    edit((d) => {
-                      d.name = e.target.value || 'Person';
-                      d.id = slug(d.name);
-                    })
-                  }
-                />
-              </label>
-            ) : null}
             {tab === 'people' ? <DescribeBox name={person.name} onPerson={(p) => selectPerson(p)} /> : null}
             {tab === 'people' ? <CastPanel person={person} material={material} onPick={(p) => selectPerson(structuredClone(p) as PersonDefinition)} /> : null}
             {tab === 'hair' ? <HairPanel person={person} edit={edit} /> : null}
@@ -892,6 +908,3 @@ function fullHex(c: string): string {
   return /^#[0-9a-f]{3}$/i.test(c) ? `#${c[1]}${c[1]}${c[2]}${c[2]}${c[3]}${c[3]}` : c;
 }
 
-function slug(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'person';
-}

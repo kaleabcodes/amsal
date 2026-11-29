@@ -13,8 +13,8 @@
   <a href="https://www.npmjs.com/package/amsal-avatars"><img src="https://img.shields.io/npm/dm/amsal-avatars?style=flat-square&color=d4ff3a&labelColor=0a0a0b" alt="npm downloads" /></a>
   <img src="https://img.shields.io/badge/types-TypeScript-d4ff3a?style=flat-square&labelColor=0a0a0b" alt="TypeScript" />
   <img src="https://img.shields.io/badge/dependencies-0-d4ff3a?style=flat-square&labelColor=0a0a0b" alt="Zero dependencies" />
-  <a href="https://github.com/kaleabcodes/amsal/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-d4ff3a?style=flat-square&labelColor=0a0a0b" alt="MIT license" /></a>
-  <a href="https://github.com/kaleabcodes/amsal"><img src="https://img.shields.io/github/stars/kaleabcodes/amsal?style=flat-square&color=d4ff3a&labelColor=0a0a0b" alt="GitHub stars" /></a>
+  <a href="https://github.com/kaleabcodes/amsal-avatars/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-d4ff3a?style=flat-square&labelColor=0a0a0b" alt="MIT license" /></a>
+  <a href="https://github.com/kaleabcodes/amsal-avatars"><img src="https://img.shields.io/github/stars/kaleabcodes/amsal-avatars?style=flat-square&color=d4ff3a&labelColor=0a0a0b" alt="GitHub stars" /></a>
 </p>
 
 <p>
@@ -26,7 +26,7 @@
   &nbsp;·&nbsp;
   <a href="https://amsal.kaleabcodes.dev/#/home/assistant"><b>AI demo</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/kaleabcodes/amsal"><b>GitHub</b></a>
+  <a href="https://github.com/kaleabcodes/amsal-avatars"><b>GitHub</b></a>
 </p>
 
 </div>
@@ -346,7 +346,7 @@ For places that can't run JavaScript, the Studio's **Export** menu makes an anim
 
 ## Contributing
 
-Amsal is open source, and contributions are welcome: bug reports, new hairstyles and outfits, docs fixes, ideas. See [CONTRIBUTING.md](https://github.com/kaleabcodes/amsal/blob/main/CONTRIBUTING.md) to get started, or [open an issue](https://github.com/kaleabcodes/amsal/issues).
+Amsal is open source, and contributions are welcome: bug reports, new hairstyles and outfits, docs fixes, ideas. See [CONTRIBUTING.md](https://github.com/kaleabcodes/amsal-avatars/blob/main/CONTRIBUTING.md) to get started, or [open an issue](https://github.com/kaleabcodes/amsal-avatars/issues).
 
 Use Node.js 24 and pnpm 12.
 
@@ -363,7 +363,7 @@ The AI demo needs `GOOGLE_GENERATIVE_AI_API_KEY` in `.env.local` (see `.env.exam
 
 ## License
 
-[MIT](https://github.com/kaleabcodes/amsal/blob/main/LICENSE) © 2026 kaleabcodes. Free to use, change and share, in personal and commercial projects.
+[MIT](https://github.com/kaleabcodes/amsal-avatars/blob/main/LICENSE) © 2026 kaleabcodes. Free to use, change and share, in personal and commercial projects.
 
 <div align="center">
 <br />

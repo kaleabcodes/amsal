@@ -7,8 +7,8 @@ Thanks for helping! Bug reports, new looks (hairstyles, outfits, accessories), d
 Use Node.js 24 and pnpm 12.
 
 ```sh
-git clone https://github.com/kaleabcodes/amsal.git
-cd amsal
+git clone https://github.com/kaleabcodes/amsal-avatars.git
+cd amsal-avatars
 pnpm install
 pnpm dev        # the website and studio at http://localhost:5173
 ```
@@ -55,4 +55,4 @@ Please don't append to lists that `src/core/person/generate.ts` picks from by po
 
 ## Reporting bugs
 
-[Open an issue](https://github.com/kaleabcodes/amsal/issues/new/choose) with what you did, what you expected and what happened, plus your browser or React Native version.
+[Open an issue](https://github.com/kaleabcodes/amsal-avatars/issues/new/choose) with what you did, what you expected and what happened, plus your browser or React Native version.

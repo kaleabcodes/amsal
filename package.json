@@ -8,10 +8,10 @@
   "homepage": "https://amsal.kaleabcodes.dev",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kaleabcodes/amsal.git"
+    "url": "git+https://github.com/kaleabcodes/amsal-avatars.git"
   },
   "bugs": {
-    "url": "https://github.com/kaleabcodes/amsal/issues"
+    "url": "https://github.com/kaleabcodes/amsal-avatars/issues"
   },
   "keywords": [
     "avatar",
