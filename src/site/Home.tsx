@@ -119,12 +119,16 @@ const HERO_LOOKS: { mood: AvatarMood; state?: AvatarState }[] = [
 ];
 const HERO_STEP_MS = 4500;
 
-const CAST_LOOKS: { mood: AvatarMood; state?: AvatarState }[] = [
-  { mood: 'happy' }, { mood: 'happy', state: 'done' }, { mood: 'sad' }, { mood: 'curious', state: 'thinking' }, { mood: 'angry' },
-  { mood: 'calm', state: 'sleeping' }, { mood: 'surprised' }, { mood: 'curious', state: 'reading' }, { mood: 'shy' }, { mood: 'excited', state: 'speaking' },
-  { mood: 'worried' }, { mood: 'neutral', state: 'working' }, { mood: 'loving' }, { mood: 'curious', state: 'listening' }, { mood: 'confused' },
-  { mood: 'happy', state: 'stretching' }, { mood: 'proud' }, { mood: 'neutral', state: 'waiting' }, { mood: 'scared' }, { mood: 'surprised', state: 'surprised' },
-  { mood: 'excited' }, { mood: 'worried', state: 'blocked' }, { mood: 'calm' }, { mood: 'curious' },
+const CAST_ROW_LOOKS: { mood: AvatarMood; state?: AvatarState }[][] = [
+  [{ mood: 'happy', state: 'done' }, { mood: 'happy' }, { mood: 'sad' }, { mood: 'angry' }, { mood: 'curious', state: 'thinking' }, { mood: 'shy' },
+    { mood: 'surprised' }, { mood: 'loving' }, { mood: 'curious', state: 'reading' }, { mood: 'worried' }, { mood: 'proud' }, { mood: 'confused' },
+    { mood: 'excited' }, { mood: 'scared' }, { mood: 'calm' }, { mood: 'curious' }],
+  [{ mood: 'calm', state: 'sleeping' }, { mood: 'proud' }, { mood: 'worried' }, { mood: 'excited' }, { mood: 'excited', state: 'speaking' }, { mood: 'sad' },
+    { mood: 'happy' }, { mood: 'confused' }, { mood: 'neutral', state: 'working' }, { mood: 'shy' }, { mood: 'angry' }, { mood: 'loving' },
+    { mood: 'surprised' }, { mood: 'curious' }, { mood: 'scared' }, { mood: 'calm' }],
+  [{ mood: 'curious', state: 'listening' }, { mood: 'loving' }, { mood: 'scared' }, { mood: 'happy' }, { mood: 'happy', state: 'stretching' }, { mood: 'confused' },
+    { mood: 'angry' }, { mood: 'excited' }, { mood: 'worried', state: 'blocked' }, { mood: 'calm' }, { mood: 'sad' }, { mood: 'surprised' },
+    { mood: 'proud' }, { mood: 'shy' }, { mood: 'curious' }, { mood: 'worried' }],
 ];
 
 function useLookTick() {
@@ -153,7 +157,7 @@ function HeroCard({ person, look, eager }: { person: PersonDefinition; look: (ty
   );
 }
 
-function CastFace({ person, material, look }: { person: PersonDefinition; material: PersonMaterial; look: (typeof CAST_LOOKS)[number] }) {
+function CastFace({ person, material, look }: { person: PersonDefinition; material: PersonMaterial; look: (typeof CAST_ROW_LOOKS)[number][number] }) {
   const box = useRef<HTMLSpanElement>(null);
   const [live, setLive] = useState(false);
   useEffect(() => {
@@ -228,7 +232,7 @@ function CastWall() {
                   {row.people.map((p, j) => (
                     <li key={p.id}>
                       <a className="cast-face" href={studioLink(p.id, row.material === 'flat' ? {} : { material: row.material })} tabIndex={copy === 1 ? -1 : undefined} aria-label={`Open ${p.name} in the studio`}>
-                        <CastFace person={p} material={row.material} look={CAST_LOOKS[(j + r * 8 + tick) % CAST_LOOKS.length]} />
+                        <CastFace person={p} material={row.material} look={CAST_ROW_LOOKS[r % 3][(j + tick) % CAST_ROW_LOOKS[r % 3].length]} />
                         <span className="cast-name">{p.name}</span>
                       </a>
                     </li>
