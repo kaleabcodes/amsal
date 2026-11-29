@@ -5,25 +5,43 @@ export type PortraitGeometry = Record<PortraitFeature, number>;
 
 // Shared landmarks stay in the avatar's 100-unit coordinate system. The editor
 // stores normalized offsets so a definition survives changes in display size.
+/**
+ * Face shapes, named for their shape: heart (narrow, a soft tapered jaw), square (wide, a strong
+ * jaw), round (wide and soft) and oblong (narrow and long).
+ */
 export const PORTRAITS = {
-  hirut: { width: -.35, jaw: -.68, spacing: .22, lids: -.35, bridge: -.28, lips: .42 },
-  dawit: { width: .35, jaw: .88, spacing: -.34, lids: -.58, bridge: .4, lips: -.34 },
-  bontu: { width: .78, jaw: -.15, spacing: .65, lids: .52, bridge: .8, lips: .78 },
-  tesfaye: { width: -.66, jaw: .27, spacing: -.22, lids: -.72, bridge: .16, lips: -.66 },
+  heart: { width: -.35, jaw: -.68, spacing: .22, lids: -.35, bridge: -.28, lips: .42 },
+  square: { width: .35, jaw: .88, spacing: -.34, lids: -.58, bridge: .4, lips: -.34 },
+  round: { width: .78, jaw: -.15, spacing: .65, lids: .52, bridge: .8, lips: .78 },
+  oblong: { width: -.66, jaw: .27, spacing: -.22, lids: -.72, bridge: .16, lips: -.66 },
 } satisfies Record<string, PortraitGeometry>;
+export type PortraitPreset = keyof typeof PORTRAITS;
+
+/**
+ * The shapes' earlier names, from the cast members they were first drawn for. Still accepted, and
+ * each cast member keeps their own shape.
+ */
+export const LEGACY_PORTRAITS = { hirut: 'heart', dawit: 'square', bontu: 'round', tesfaye: 'oblong' } as const satisfies Record<string, PortraitPreset>;
+
+/** A preset by its shape name, or by its earlier name. */
+export function portraitPreset(name: Portrait['preset']): PortraitPreset {
+  return (LEGACY_PORTRAITS as Record<string, PortraitPreset>)[name] ?? (name as PortraitPreset);
+}
 
 export function portraitGeometry(portrait: Portrait): PortraitGeometry {
-  return { ...PORTRAITS[portrait.preset], ...portrait.adjust };
+  return { ...PORTRAITS[portraitPreset(portrait.preset)], ...portrait.adjust };
 }
 
 /** Opt a cast member or custom definition into the portrait renderer. */
 export function asPortrait(person: PersonDefinition): PersonDefinition {
   if (person.face?.portrait) return person;
   const seed = hashString(person.id);
-  const presets = Object.keys(PORTRAITS) as Portrait['preset'][];
-  const preset = presets.find((key) => key === person.id) ?? presets[seed % presets.length];
+  const presets = Object.keys(PORTRAITS) as PortraitPreset[];
+  // A cast member a shape was first drawn for keeps it exactly; anyone else gets a seeded variation.
+  const own = (LEGACY_PORTRAITS as Record<string, PortraitPreset>)[person.id];
+  const preset = own ?? presets[seed % presets.length];
   const adjust: Partial<PortraitGeometry> = {};
-  if (person.id !== preset) {
+  if (!own) {
     PORTRAIT_FEATURES.forEach((feature, i) => {
       adjust[feature] = Math.round((PORTRAITS[preset][feature] * .55 + (noise(seed, i) - .5) * .85) * 100) / 100 || 0;
     });

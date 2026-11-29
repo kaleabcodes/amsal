@@ -7,7 +7,7 @@ export { parseSvg, type SvgNode } from './svgTree.ts';
 export { createAnimator, type Animator, type AnimatorStep } from './animator.ts';
 export { lookOf } from './motion.ts';
 
-export { asPortrait, portraitGeometry, PORTRAITS } from './person/portrait.ts';
+export { asPortrait, portraitGeometry, portraitPreset, PORTRAITS, LEGACY_PORTRAITS, type PortraitPreset } from './person/portrait.ts';
 export * from './person/viseme.ts';
 export { FACE_CONTROLS, validateExpression, type FaceControl, type FaceExpression } from './person/expression.ts';
 export { personFromId } from './person/generate.ts';

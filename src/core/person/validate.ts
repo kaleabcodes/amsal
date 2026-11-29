@@ -1,5 +1,5 @@
 /** Validation for person definitions (see types.ts). Unknown fields are rejected. */
-import { PORTRAITS } from './portrait.ts';
+import { LEGACY_PORTRAITS, PORTRAITS } from './portrait.ts';
 import { parseHex } from '../color.ts';
 import {
   ACCESSORY_KINDS,
@@ -82,7 +82,7 @@ export function validatePerson(input: unknown): PersonValidationResult {
         if (!isObject(f.portrait)) errors.push('face.portrait: expected an object');
         else {
           unknownKeys(f.portrait, ['preset', 'adjust'], 'face.portrait.');
-          oneOf(f.portrait.preset, Object.keys(PORTRAITS), 'face.portrait.preset');
+          oneOf(f.portrait.preset, [...Object.keys(PORTRAITS), ...Object.keys(LEGACY_PORTRAITS)], 'face.portrait.preset');
           const adjust = f.portrait.adjust;
           if (adjust !== undefined) {
             if (!isObject(adjust)) errors.push('face.portrait.adjust: expected an object');

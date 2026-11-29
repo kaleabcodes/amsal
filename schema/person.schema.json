@@ -114,11 +114,16 @@
           "properties": {
             "preset": {
               "enum": [
+                "heart",
+                "square",
+                "round",
+                "oblong",
                 "hirut",
                 "dawit",
                 "bontu",
                 "tesfaye"
-              ]
+              ],
+              "description": "heart, square, round or oblong (earlier names still accepted)."
             },
             "adjust": {
               "type": "object",
@@ -294,7 +299,10 @@
             "netela",
             "embroidered-tunic",
             "kuta",
-            "gabi"
+            "gabi",
+            "jano",
+            "kaba",
+            "zuria"
           ]
         },
         "color": {

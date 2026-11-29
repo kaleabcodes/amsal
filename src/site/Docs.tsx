@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AVATAR_MOODS } from '../core/types';
-import { HAIR_STYLES, OUTFIT_STYLES, ACCESSORY_KINDS, PORTRAITS, asPortrait, personImageUrl, FACE_CONTROLS, EYE_SHAPES, NOSE_STYLES, LIP_SHAPES } from '../core';
+import { HAIR_STYLES, OUTFIT_STYLES, ACCESSORY_KINDS, LEGACY_PORTRAITS, asPortrait, personImageUrl, FACE_CONTROLS, EYE_SHAPES, NOSE_STYLES, LIP_SHAPES } from '../core';
 import { getPerson } from '../examples';
 import { version } from '../../package.json';
 import { personImage } from './art';
@@ -33,7 +33,7 @@ const SECTIONS: { id: string; label: string; group: string; keys: string }[] = [
 const GROUPS = [...new Set(SECTIONS.map((s) => s.group))];
 const FACES = ['selam', 'tesfaye', 'almaz'].map((id) => getPerson(id)!).filter(Boolean);
 
-const portraitLinks = Object.keys(PORTRAITS).map(id => {
+const portraitLinks = Object.keys(LEGACY_PORTRAITS).map(id => {
   const person = asPortrait(getPerson(id)!);
   return {
     name: person.name,

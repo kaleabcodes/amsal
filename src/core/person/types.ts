@@ -95,7 +95,8 @@ export interface PersonHair {
 export const PORTRAIT_FEATURES = ['width', 'jaw', 'spacing', 'lids', 'bridge', 'lips'] as const;
 export type PortraitFeature = (typeof PORTRAIT_FEATURES)[number];
 export interface Portrait {
-  preset: 'hirut' | 'dawit' | 'bontu' | 'tesfaye';
+  /** `heart`, `square`, `round` or `oblong`. The earlier names hirut, dawit, bontu and tesfaye still work. */
+  preset: 'heart' | 'square' | 'round' | 'oblong' | 'hirut' | 'dawit' | 'bontu' | 'tesfaye';
   adjust?: Partial<Record<PortraitFeature, number>>;
 }
 

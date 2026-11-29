@@ -16,7 +16,7 @@ import {
   OUTFIT_STYLES,
   PORTRAIT_FEATURES,
 } from '../src/core/person/types.ts';
-import { PORTRAITS } from '../src/core/person/portrait.ts';
+import { LEGACY_PORTRAITS, PORTRAITS } from '../src/core/person/portrait.ts';
 
 const color = { type: 'string', pattern: '^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$', description: '#rgb or #rrggbb' };
 const oneOf = (values: readonly string[], description?: string) => ({ enum: [...values], ...(description ? { description } : {}) });
@@ -52,7 +52,7 @@ const schema = {
           additionalProperties: false,
           required: ['preset'],
           properties: {
-            preset: oneOf(Object.keys(PORTRAITS)),
+            preset: oneOf([...Object.keys(PORTRAITS), ...Object.keys(LEGACY_PORTRAITS)], 'heart, square, round or oblong (earlier names still accepted).'),
             adjust: {
               type: 'object',
               additionalProperties: false,

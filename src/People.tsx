@@ -28,7 +28,7 @@ import {
   NOSE_STYLES,
   OUTFIT_STYLES,
   PERSON_MATERIALS,
-  PORTRAITS, PORTRAIT_FEATURES, asPortrait,
+  PORTRAITS, PORTRAIT_FEATURES, asPortrait, portraitPreset, type PortraitPreset,
   type Portrait, type PortraitFeature,
   renderPersonSvg,
   type AccessoryKind,
@@ -544,13 +544,13 @@ function HairPanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
 
 const portraitChoices: Choice<'classic' | Portrait['preset']>[] = [
   { value: 'classic', label: 'Classic', hint: 'Original face proportions' },
-  ...Object.keys(PORTRAITS).map(key => ({
-    value: key as Portrait['preset'], label: getPerson(key)!.name, hint: `Use ${getPerson(key)!.name}’s proportions`,
+  ...(Object.keys(PORTRAITS) as PortraitPreset[]).map(key => ({
+    value: key as Portrait['preset'], label: key.charAt(0).toUpperCase() + key.slice(1), hint: `A ${key} face shape`,
   })),
 ];
 const portraitSamples = new Map(portraitChoices.map(({value}) => {
-  const base = getPerson(value === 'classic' ? 'hirut' : value)!;
-  const definition = value === 'classic' ? base : asPortrait(base);
+  const base = getPerson('hirut')!;
+  const definition = value === 'classic' ? base : { ...base, face: { ...base.face, portrait: { preset: value } } };
   const sample: PersonDefinition = {
     ...definition, hair: { style: 'none', color: '#47352c' }, skin: '#976448',
     face: { ...definition.face, facialHair: 'none', freckles: false }, accessories: [],
@@ -584,9 +584,9 @@ function FacePanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
     <div className="people-rows">
       <div className="people-row">
         <span className="people-row-label">Face shape</span>
-        <RadioGroup label="Face shape" value={portrait?.preset ?? 'classic'} options={portraitChoices}
+        <RadioGroup label="Face shape" value={portrait ? portraitPreset(portrait.preset) : 'classic'} options={portraitChoices}
           onChange={value => {
-            if (value !== (portrait?.preset ?? 'classic')) set('portrait', value === 'classic' ? undefined : {preset: value});
+            if (value !== (portrait ? portraitPreset(portrait.preset) : 'classic')) set('portrait', value === 'classic' ? undefined : {preset: value});
           }}
           className="portrait-presets" itemClassName="portrait-preset"
           render={option => <><span aria-hidden="true" dangerouslySetInnerHTML={{ __html: portraitSamples.get(option.value)! }} />{option.label}</>}
@@ -595,7 +595,7 @@ function FacePanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
       </div>
       {portrait && <div className="portrait-controls">
         {PORTRAIT_FEATURES.map(key => {
-          const value = portrait.adjust?.[key] ?? PORTRAITS[portrait.preset][key];
+          const value = portrait.adjust?.[key] ?? PORTRAITS[portraitPreset(portrait.preset)][key];
           return <div className="portrait-slider" key={key}>
             <label htmlFor={`feature-${key}`}>{featureLabels[key]}</label>
             <input id={`feature-${key}`} type="range" min="-1" max="1" step=".01" value={value} onChange={event =>
@@ -609,7 +609,7 @@ function FacePanel({ person, edit }: { person: PersonDefinition; edit: Edit }) {
         })}
         {Object.keys(portrait.adjust ?? {}).length > 0 && (
           <button className="pill" onClick={() => set('portrait', { preset: portrait.preset })}>
-            Restore {getPerson(portrait.preset)!.name}’s proportions
+            Restore the {portraitPreset(portrait.preset)} shape
           </button>
         )}
         <PillRow label="Preview size" options={['32', '96', '256']} value={previewSize} onChange={setPreviewSize} />
