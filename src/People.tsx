@@ -63,7 +63,7 @@ const NATURAL_EYES = ['almond', 'almond', 'round', 'upturned', 'downturned', 'ho
 const NATURAL_NOSES = ['button', 'round', 'long', 'wide', 'narrow'] as const;
 const NATURAL_LIPS = ['medium', 'medium', 'full', 'thin', 'wide'] as const;
 const GLASSES: AccessoryKind[] = ['glasses-round', 'glasses-square', 'sunglasses'];
-const TRADITIONAL: OutfitStyle[] = ['habesha-kemis', 'netela', 'embroidered-tunic', 'kuta', 'gabi'];
+const TRADITIONAL: OutfitStyle[] = ['habesha-kemis', 'netela', 'embroidered-tunic', 'kuta', 'gabi', 'jano', 'kaba', 'zuria'];
 
 const STATES: Choice<AvatarState>[] = [
   { value: 'idle', label: 'Idle', hint: 'Calm, blinking and looking around' },

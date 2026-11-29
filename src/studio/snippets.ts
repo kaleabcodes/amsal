@@ -36,11 +36,20 @@ function props(look: Look, native: boolean): string {
 /** For an HTML attribute in single quotes. */
 const attr = (text: string) => text.replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
 
-/** A name for the person usable as a JS identifier. */
+/**
+ * A name for the person usable as a JS identifier, from their display name ("Makeda" → makeda,
+ * "Ama Lee" → amaLee), so code reads naturally whatever their id is. Falls back to the id, then
+ * to "person".
+ */
 function identifier(person: PersonDefinition): string {
-  const words = person.id.split('-').filter(Boolean);
-  const name = words.map((w, i) => (i ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
-  return /^[a-z_$][\w$]*$/i.test(name) ? name : 'person';
+  const camel = (text: string) => {
+    const words = text.normalize('NFD').replace(/[^a-zA-Z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+    return words.map((w, i) => (i ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase())).join('');
+  };
+  for (const name of [camel(person.name), camel(person.id)]) {
+    if (/^[a-z_$][\w$]*$/i.test(name)) return name;
+  }
+  return 'person';
 }
 
 export function snippet(target: SnippetTarget, person: PersonDefinition, look: Look): Snippet {

@@ -5,7 +5,7 @@ import { PersonAvatar } from '../PersonAvatar';
 import { AssistantDemo } from './AssistantDemo';
 import { personImage } from './art';
 import { usePageMotion } from './motion';
-import { CodeBlock, Glyph, InstallCommand, Tabs, type GlyphName } from './parts';
+import { CodeBlock, Glyph, InstallCommand, Tabs } from './parts';
 import { href, studioLink } from './router';
 
 const pick = (...ids: string[]) => ids.map((id) => getPerson(id)).filter((p): p is PersonDefinition => !!p);
@@ -200,7 +200,8 @@ function CastWall() {
 
 /* ------------------------------------------------------------------ finishes */
 
-const FINISH_CAST = pick('makeda', 'ivy', 'haile');
+// Ethiopian traditional dress across the three finishes.
+const FINISH_CAST = [dressed('almaz', 'zuria', '#f4efe3', '#2f8f5a'), dressed('dawit', 'kaba', '#5c1f33'), dressed('tesfaye', 'jano', '#f4efe3')];
 
 function Finishes() {
   return (
@@ -232,14 +233,26 @@ function Finishes() {
 
 /* ------------------------------------------------------------------ features */
 
-const FEATURES: { icon: GlyphName; title: string; body: string; wide?: boolean }[] = [
-  { icon: 'eye', title: 'Eyes that follow', body: 'One prop and they track the mouse, pen or finger anywhere on the page.' },
-  { icon: 'bolt', title: 'States for every moment', body: 'Thinking while your AI answers, working while it uploads, done when it ships.' },
-  { icon: 'film', title: 'Export anywhere', body: 'SVG, animated GIF, MP4 or WebM video, and Lottie for Flutter, iOS and Android.' },
-  { icon: 'globe', title: 'Server-rendered', body: 'Next.js sends a still SVG first, so the person shows before JavaScript loads.' },
-  { icon: 'code', title: 'Typed, validated JSON', body: 'People are plain data. definePerson types them, validatePerson checks them.' },
-  { icon: 'wand', title: 'Avatar from a name', body: 'Type a name and get a person, the same one every time.' },
+/** A cast member dressed for the occasion: their own face, a chosen garment and colors. */
+function dressed(id: string, style: PersonDefinition['outfit']['style'], color?: string, accent?: string): PersonDefinition {
+  const p = getPerson(id)!;
+  return { ...p, outfit: { style, color: color ?? p.outfit.color, ...(accent ? { accent } : {}) } };
+}
+
+const WEAR = [
+  { label: 'Habesha kemis', person: dressed('selam', 'habesha-kemis', '#f4efe3') },
+  { label: 'Netela', person: dressed('almaz', 'netela', '#efe8d8') },
+  { label: 'Jano', person: dressed('abebe', 'jano', '#f4efe3') },
+  { label: 'Kaba', person: dressed('tesfaye', 'kaba', '#5c1f33') },
+  { label: 'Zuria', person: dressed('tigist', 'zuria', '#f4efe3', '#2f6fae') },
 ];
+const STATE_SHOTS = [
+  { label: 'thinking', person: getPerson('kofi')!, state: 'thinking' as const },
+  { label: 'speaking', person: getPerson('selam')!, state: 'speaking' as const },
+  { label: 'done', person: getPerson('nova')!, state: 'done' as const },
+  { label: 'sleeping', person: getPerson('dawit')!, state: 'sleeping' as const },
+];
+const FOLLOWER = getPerson('hirut')!;
 
 function Features() {
   return (
@@ -250,26 +263,70 @@ function Features() {
           Small package, <span className="hl-text">big personality</span>.
         </h2>
       </div>
-      <ul className="features" data-reveal>
-        {FEATURES.map((f) => (
-          <li key={f.title} className="feature" data-stagger>
-            <span className="feature-icon"><Glyph name={f.icon} size={20} /></span>
-            <h3>{f.title}</h3>
-            <p>{f.body}</p>
-          </li>
-        ))}
-        <li className="feature feature-wear" data-stagger>
-          <div>
-            <h3>Traditional wear, included</h3>
-            <p>Habesha kemis, netela, gabi, kuta and embroidered tunics sit beside hoodies and jackets.</p>
+      <div className="bento" data-reveal>
+        <article className="bento-card bento-eyes" data-stagger>
+          <div className="bento-text">
+            <h3>Eyes that follow</h3>
+            <p>One prop, and they track the mouse, pen or finger anywhere on the page. Try it: move your cursor.</p>
+            <code className="bento-code">&lt;PersonAvatar followPointer /&gt;</code>
           </div>
-          <div className="feature-wear-faces" aria-hidden="true">
-            {pick('selam', 'abebe', 'tigist', 'tesfaye', 'almaz').map((p) => (
-              <img key={p.id} src={personImage(p)} alt="" loading="lazy" width={72} height={72} />
+          <div className="bento-follow">
+            <PersonAvatar definition={FOLLOWER} mood="excited" followPointer label="Hirut, watching your cursor" />
+          </div>
+        </article>
+
+        <article className="bento-card bento-states" data-stagger>
+          <div className="bento-shots">
+            {STATE_SHOTS.map((s) => (
+              <figure key={s.label}>
+                <img src={personImage(s.person, { state: s.state, mood: 'neutral' })} alt="" loading="lazy" width={72} height={72} />
+                <figcaption>{s.label}</figcaption>
+              </figure>
             ))}
           </div>
-        </li>
-      </ul>
+          <h3>States for every moment</h3>
+          <p>Thinking while your AI answers, speaking while it replies, done when the job ships.</p>
+        </article>
+
+        <article className="bento-card" data-stagger>
+          <div className="bento-files" aria-hidden="true">
+            {['.svg', '.gif', '.mp4', '.webm', '.json'].map((ext) => <span key={ext}>{ext}</span>)}
+          </div>
+          <h3>Export anywhere</h3>
+          <p>An SVG, an animated GIF, MP4 or WebM video, or Lottie for Flutter and native apps.</p>
+        </article>
+
+        <article className="bento-card" data-stagger>
+          <pre className="bento-json" aria-hidden="true">{`{ "name": "Selam",
+  "skin": "#8d5a3b",
+  "hair": { "style": "shuruba" },
+  "outfit": { "style": "zuria" } }`}</pre>
+          <h3>People are data</h3>
+          <p>A person is a small JSON file: typed by definePerson, checked by validatePerson, autocompleted by the schema.</p>
+        </article>
+
+        <article className="bento-card" data-stagger>
+          <pre className="bento-json" aria-hidden="true">{`// app/page.tsx
+<PersonAvatar definition={selam} />`}</pre>
+          <h3>Ready before JavaScript</h3>
+          <p>Next.js sends a still SVG first, so the person is on screen before the page hydrates.</p>
+        </article>
+
+        <article className="bento-card bento-wear" data-stagger>
+          <div className="bento-text">
+            <h3>Ethiopian dress, built in</h3>
+            <p>Habesha kemis, netela, jano, kaba and zuria, with their woven tibeb borders, beside hoodies and jackets.</p>
+          </div>
+          <div className="bento-wear-row">
+            {WEAR.map((w) => (
+              <figure key={w.label}>
+                <img src={personImage(w.person)} alt="" loading="lazy" width={96} height={96} />
+                <figcaption>{w.label}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </article>
+      </div>
     </section>
   );
 }

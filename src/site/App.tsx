@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type ComponentType } from 'react';
+import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
 import { Footer, Nav } from './Chrome';
 import { Home } from './Home';
 import { Brand } from './parts';
@@ -16,7 +16,7 @@ function lazyPage<P extends object>(name: string, load: () => Promise<ComponentT
     try {
       const page = await Promise.race([
         load(),
-        new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('timed out')), 20000)),
+        new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('timed out')), 8000)),
       ]);
       sessionStorage.removeItem(key);
       return { default: page };
@@ -30,6 +30,23 @@ function lazyPage<P extends object>(name: string, load: () => Promise<ComponentT
       return { default: LoadFailed as ComponentType<P> };
     }
   });
+}
+
+/** "Opening…", and if it takes more than a few seconds, a way out instead of an endless wait. */
+function Loading({ label }: { label: string }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return (
+    <div className="loading" role="status">
+      <p>{label}</p>
+      {slow ? (
+        <button type="button" className="btn btn-lime" onClick={() => window.location.reload()}>Taking a while? Reload</button>
+      ) : null}
+    </div>
+  );
 }
 
 function LoadFailed() {
@@ -64,7 +81,7 @@ export function App() {
 
   if (route === 'studio') {
     return (
-      <Suspense fallback={<div className="loading" role="status">Opening the studio…</div>}>
+      <Suspense fallback={<Loading label="Opening the studio…" />}>
         <People brand={<Brand />} />
       </Suspense>
     );
@@ -77,7 +94,7 @@ export function App() {
       </a>
       <Nav route={route} />
       {route === 'docs' ? (
-        <Suspense fallback={<div className="loading" role="status">Loading the docs…</div>}>
+        <Suspense fallback={<Loading label="Loading the docs…" />}>
           <Docs section={section} />
         </Suspense>
       ) : (

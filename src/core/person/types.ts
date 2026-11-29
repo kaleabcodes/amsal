@@ -70,7 +70,13 @@ export type FacialHair = (typeof FACIAL_HAIR)[number];
 export const AGES = ['child', 'teen', 'adult', 'middle-aged', 'senior'] as const;
 export type Age = (typeof AGES)[number];
 
-export const OUTFIT_STYLES = ['tee', 'collar', 'jacket', 'hoodie', 'sweater', 'habesha-kemis', 'netela', 'embroidered-tunic', 'kuta', 'gabi'] as const;
+/**
+ * Everyday clothes, then Ethiopian traditional dress: the habesha kemis, the netela shawl, an
+ * embroidered tunic, the kuta and gabi shawls, the jano (a white shawl with a broad red band), the
+ * kaba (a ceremonial velvet cape embroidered in gold) and the zuria (a white dress with a wide
+ * tibeb yoke).
+ */
+export const OUTFIT_STYLES = ['tee', 'collar', 'jacket', 'hoodie', 'sweater', 'habesha-kemis', 'netela', 'embroidered-tunic', 'kuta', 'gabi', 'jano', 'kaba', 'zuria'] as const;
 export type OutfitStyle = (typeof OUTFIT_STYLES)[number];
 
 export const AUDIO_ACCESSORIES = ['headphones', 'headset', 'earbuds'] as const;

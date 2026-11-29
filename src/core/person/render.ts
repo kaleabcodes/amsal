@@ -861,7 +861,83 @@ function outfitMarkup(def: PersonDefinition, p: string, pal: Palette, torso: str
       return torso + habeshaNeck(p, tibebOf(def, pal)) + tibebPanel(tibebOf(def, pal), light);
     case 'netela':
       return torso + habeshaNeck(p, tibebOf(def, pal)) + netela(pal, tibebOf(def, pal));
+    case 'jano':
+      return torso + habeshaNeck(p, tibebOf(def, pal)) + jano(def, pal);
+    case 'kaba':
+      return kaba(p, pal);
+    case 'zuria':
+      return torso + zuriaYoke(p, tibebOf(def, pal), light);
   }
+}
+
+/** Jano: a white festive shawl over both shoulders, its signature broad red band near the edge. */
+function jano(def: PersonDefinition, pal: Palette): string {
+  const cloth = '#f6f1e6';
+  const fold = '#d9d0bd';
+  const red = def.outfit.accent ? toHex(pal.accent) : '#c0392b';
+  const redDark = def.outfit.accent ? toHex(shade(pal.accent, .3)) : '#8e2a1f';
+  const left = 'M37 79.2C29 80.6 18 86 14.4 104L30.6 104C31.6 95 36.4 87.6 43.2 82.4C41.6 81 39.6 79.8 37 79.2Z';
+  const right = 'M63 79.2C71 80.6 82 86 85.6 104L69.4 104C68.4 95 63.6 87.6 56.8 82.4C58.4 81 60.4 79.8 63 79.2Z';
+  // The red band runs a little in from the shawl's front edge.
+  const bands = ['M27.2 104C28.4 94.6 33.2 86.6 40.2 81.2', 'M72.8 104C71.6 94.6 66.8 86.6 59.8 81.2'];
+  return (
+    `<g transform="translate(.8 1.2)" fill="${toHex(shade(pal.outfit, 0.3))}" opacity=".25"><path d="${left}"/><path d="${right}"/></g>` +
+    `<path d="${left}" fill="${cloth}"/><path d="${right}" fill="${cloth}"/>` +
+    bands.map((d) => `<path d="${d}" fill="none" stroke="${redDark}" stroke-width="4.6"/><path d="${d}" fill="none" stroke="${red}" stroke-width="3.6"/><path d="${d}" fill="none" stroke="${TIBEB_GOLD}" stroke-width=".5" stroke-dasharray="1.4 1.2" opacity=".85"/>`).join('') +
+    `<path d="M22 92Q25.4 97.6 24.2 104M78 92Q74.6 97.6 75.8 104" fill="none" stroke="${fold}" stroke-width=".6" stroke-linecap="round"/>`
+  );
+}
+
+/**
+ * Kaba: a ceremonial cape of velvet (the outfit color), worn open over a white shirt, its standing
+ * collar and front edges embroidered in gold.
+ */
+function kaba(p: string, pal: Palette): string {
+  const velvet = toHex(pal.outfit);
+  const deep = toHex(shade(pal.outfit, .45));
+  const sheen = toHex(tint(pal.outfit, .22));
+  const shirt = '#f4efe4';
+  const gold = TIBEB_GOLD;
+  const goldDark = '#a8781f';
+  const cape = 'M10 104L10 98C10 88 20 81.5 36 80C40 79.6 44 79.5 50 79.5C56 79.5 60 79.6 64 80C80 81.5 90 88 90 98L90 104Z';
+  // The cape opens in a V down the front, showing the shirt.
+  const opening = 'M43.4 80.6L50 104L56.6 80.6Z';
+  const edges = ['M43.4 80.6L49.4 104', 'M56.6 80.6L50.6 104'];
+  let flowers = '';
+  for (const [x, y] of [[44.6, 85.6], [46.2, 91.6], [47.8, 97.6], [55.4, 85.6], [53.8, 91.6], [52.2, 97.6]]) flowers += diamond(x, y, 1.1, 1.1, gold);
+  return (
+    `<path d="${cape}" fill="${velvet}"/>` +
+    `<path d="M22 86Q28 80.6 36 80M78 86Q72 80.6 64 80" fill="none" stroke="${sheen}" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>` +
+    `<path d="M18 92Q22 98 21.4 104M82 92Q78 98 78.6 104" fill="none" stroke="${deep}" stroke-width=".9" opacity=".6"/>` +
+    `<path d="${opening}" fill="${shirt}"/><path d="M50 84V104" stroke="#d9d0bd" stroke-width=".5"/>` +
+    edges.map((d) => `<path d="${d}" fill="none" stroke="${goldDark}" stroke-width="3"/><path d="${d}" fill="none" stroke="${gold}" stroke-width="2"/>`).join('') +
+    flowers +
+    // A standing collar embroidered in gold.
+    `<path d="M41.6 80.6C42.2 77.6 44 76.6 45 76.8L45.4 80.4M58.4 80.6C57.8 77.6 56 76.6 55 76.8L54.6 80.4" fill="${velvet}" stroke="${gold}" stroke-width=".9" stroke-linejoin="round"/>` +
+    `<path d="M42.6 79.4C43.6 85.2 56.4 85.2 57.4 79.4Z" fill="url(#${p}skinDeep)" opacity=".001"/>`
+  );
+}
+
+/** Zuria: a white dress with a wide yoke of tibeb across the chest and shoulders. */
+function zuriaYoke(p: string, t: Tibeb, cloth: string): string {
+  const yoke = 'M30 82Q50 99 70 82L66 80Q50 92 34 80Z';
+  let pattern = '';
+  for (let i = 0; i <= 8; i++) {
+    const u = i / 8;
+    // Along the yoke's middle curve, a row of gold diamonds and small crosses.
+    const x = 32 + u * 36;
+    const y = 81 + 4.2 * Math.sin(u * Math.PI) + 2.6 * Math.sin(u * Math.PI);
+    pattern += diamond(x, y, 1.3, 1.1, TIBEB_GOLD);
+    if (i < 8) pattern += `<path d="M${f(x + 2.25)} ${f(y + 1.2)}v1.2M${f(x + 1.65)} ${f(y + 1.8)}h1.2" stroke="${cloth}" stroke-width=".45" stroke-linecap="round"/>`;
+  }
+  return (
+    `<path d="M42.6 79.4C43.6 85.2 56.4 85.2 57.4 79.4Z" fill="url(#${p}skinDeep)"/>` +
+    `<path d="${yoke}" fill="${t.base}" stroke="${t.dark}" stroke-width=".8" stroke-linejoin="round"/>` +
+    `<path d="M32.4 82.6Q50 96.6 67.6 82.6" fill="none" stroke="${TIBEB_GOLD}" stroke-width=".45"/>` +
+    pattern +
+    `<path d="M48.4 92.6H51.6V104H48.4Z" fill="${t.base}"/>` +
+    [95.4, 99.4, 103].map((y) => diamond(50, y, 1.2, 1.2, TIBEB_GOLD)).join('')
+  );
 }
 
 /**
