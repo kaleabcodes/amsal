@@ -231,7 +231,7 @@ function CastFace({ person, material, look }: { person: PersonDefinition; materi
 }
 
 function HeroColumns() {
-  const order = useSwappedLooks(HERO_LOOKS.length, 2500);
+  const order = useSwappedLooks(HERO_LOOKS.length, 1500);
   return (
     <div className="hero-art" aria-hidden="true">
       {HERO_COLUMNS.map((column, c) => {
@@ -253,7 +253,7 @@ function HeroColumns() {
 }
 
 function CastWall() {
-  const orders = [useSwappedLooks(16, 7500), useSwappedLooks(16, 7900), useSwappedLooks(16, 8300)];
+  const orders = [useSwappedLooks(16, 4000), useSwappedLooks(16, 4300), useSwappedLooks(16, 4600)];
   const rows = useMemo(() => {
     const third = Math.ceil(people.length / 3);
     return [
