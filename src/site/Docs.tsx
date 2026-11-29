@@ -4,7 +4,7 @@ import { HAIR_STYLES, OUTFIT_STYLES, ACCESSORY_KINDS, PORTRAITS, asPortrait, per
 import { getPerson } from '../examples';
 import { version } from '../../package.json';
 import { personImage } from './art';
-import { CodeBlock, Command, Glyph, InstallCommand, NPM } from './parts';
+import { CodeBlock, Command, Glyph, InstallCommand, NPM, REPO } from './parts';
 import { personLink } from '../peopleShare';
 import { href } from './router';
 
@@ -124,6 +124,7 @@ export function Docs({ section }: { section?: string }) {
                 <a href={NPM} target="_blank" rel="noreferrer">
                   <Glyph name="npm" size={14} /> v{version}
                 </a>
+                <span>MIT</span>
                 <span>TypeScript</span>
                 <span>Zero dependencies</span>
               </div>
@@ -418,7 +419,8 @@ export default function Chat() {
           />
           <p>
             Not using React? <code>amsal-avatars/assistant</code> has the same logic as plain functions: <code>assistantLook</code>,{' '}
-            <code>extractMood</code> and <code>speakable</code>.
+            <code>extractMood</code> and <code>speakable</code>. A complete Next.js app is in{' '}
+            <a href={`${REPO}/tree/main/examples/ai-assistant`} target="_blank" rel="noreferrer">examples/ai-assistant</a>.
           </p>
         </Section>
 
@@ -573,7 +575,7 @@ avatar.update({ viseme: () => visemeAt(cues, voice.time()) });`}
           />
           <p>
             Every color is <code>#rgb</code> or <code>#rrggbb</code>. The full contract lives in{' '}
-            <a href="https://unpkg.com/amsal-avatars/docs/person-contract.md" target="_blank" rel="noreferrer">docs/person-contract.md</a>, included in the package.
+            <a href={`${REPO}/blob/main/docs/person-contract.md`} target="_blank" rel="noreferrer">docs/person-contract.md</a>, included in the package.
           </p>
         </Section>
 
@@ -652,8 +654,8 @@ avatar.update({ viseme: () => visemeAt(cues, voice.time()) });`}
         </Section>
 
         <footer className="docs-end">
-          <a href={NPM} target="_blank" rel="noreferrer">
-            <Glyph name="npm" size={16} /> amsal-avatars on npm
+          <a href={`${REPO}/issues/new`} target="_blank" rel="noreferrer">
+            <Glyph name="github" size={16} /> Something unclear? Open an issue
           </a>
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
             <Glyph name="up" size={16} /> Back to top
@@ -791,6 +793,7 @@ function DocsNav({ active, shortcut, onPick }: { active: string; shortcut?: bool
           <h2>Resources</h2>
           <ul>
             <li><a href={href('studio')}><Glyph name="wand" size={15} /> Studio</a></li>
+            <li><a href={REPO} target="_blank" rel="noreferrer"><Glyph name="github" size={15} /> GitHub</a></li>
             <li><a href={NPM} target="_blank" rel="noreferrer"><Glyph name="npm" size={15} /> npm</a></li>
           </ul>
         </div>

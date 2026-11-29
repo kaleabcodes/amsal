@@ -1,0 +1,26 @@
+name: Bug report
+description: Something doesn't work or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: The smallest code or person JSON that shows the problem.
+  - type: input
+    id: version
+    attributes:
+      label: amsal-avatars version
+      placeholder: "0.2.1"
+  - type: input
+    id: env
+    attributes:
+      label: Browser, framework or React Native version
+      placeholder: "Chrome 142, Next.js 16"

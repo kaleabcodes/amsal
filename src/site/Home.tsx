@@ -89,7 +89,7 @@ function Hero() {
           </span>
         </h1>
         <p className="lede" data-intro="2">
-          Amsal is a library of animated, customizable avatars. They blink, follow the cursor,
+          Amsal is an open-source library of animated, customizable avatars. They blink, follow the cursor,
           think, talk and celebrate. Pick one of 48, make your own, and ship it to the web, React, Next.js
           or React&nbsp;Native in one line.
         </p>
@@ -380,7 +380,7 @@ function Cta() {
         </div>
         <div className="cta-copy" data-stagger>
           <h2 id="cta-title">Make someone today.</h2>
-          <p>Design a person in the studio and take them home as code, an image, a GIF or a video.</p>
+          <p>Design a person in the studio and take them home as code, an image, a GIF or a video. Free and open source.</p>
           <div className="hero-actions">
             <a className="btn btn-dark btn-lg" href={href('studio')}>
               Open the Studio <Glyph name="arrow" size={17} />

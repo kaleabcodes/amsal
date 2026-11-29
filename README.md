@@ -13,7 +13,8 @@
   <a href="https://www.npmjs.com/package/amsal-avatars"><img src="https://img.shields.io/npm/dm/amsal-avatars?style=flat-square&color=d4ff3a&labelColor=0a0a0b" alt="npm downloads" /></a>
   <img src="https://img.shields.io/badge/types-TypeScript-d4ff3a?style=flat-square&labelColor=0a0a0b" alt="TypeScript" />
   <img src="https://img.shields.io/badge/dependencies-0-d4ff3a?style=flat-square&labelColor=0a0a0b" alt="Zero dependencies" />
-  <img src="https://img.shields.io/badge/license-proprietary-d4ff3a?style=flat-square&labelColor=0a0a0b" alt="Proprietary license" />
+  <a href="https://github.com/kaleabcodes/amsal/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-d4ff3a?style=flat-square&labelColor=0a0a0b" alt="MIT license" /></a>
+  <a href="https://github.com/kaleabcodes/amsal"><img src="https://img.shields.io/github/stars/kaleabcodes/amsal?style=flat-square&color=d4ff3a&labelColor=0a0a0b" alt="GitHub stars" /></a>
 </p>
 
 <p>
@@ -24,6 +25,8 @@
   <a href="https://amsal.kaleabcodes.dev/#/studio"><b>Studio</b></a>
   &nbsp;·&nbsp;
   <a href="https://amsal.kaleabcodes.dev/#/home/assistant"><b>AI demo</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/kaleabcodes/amsal"><b>GitHub</b></a>
 </p>
 
 </div>
@@ -341,9 +344,11 @@ Every field and value is listed in the [person format](https://amsal.kaleabcodes
 
 For places that can't run JavaScript, the Studio's **Export** menu makes an animated **GIF** (email, chat, READMEs), a **video** (MP4 or WebM) and a **Lottie** file (Flutter and native iOS/Android apps).
 
-## Development
+## Contributing
 
-For contributors with access to this repository. Use Node.js 24 and pnpm 12.
+Amsal is open source, and contributions are welcome: bug reports, new hairstyles and outfits, docs fixes, ideas. See [CONTRIBUTING.md](https://github.com/kaleabcodes/amsal/blob/main/CONTRIBUTING.md) to get started, or [open an issue](https://github.com/kaleabcodes/amsal/issues).
+
+Use Node.js 24 and pnpm 12.
 
 ```sh
 pnpm install
@@ -354,13 +359,11 @@ pnpm build        # the production site
 pnpm build:lib    # the npm package, into lib/
 ```
 
-The AI demo needs `GOOGLE_GENERATIVE_AI_API_KEY` in `.env.local` (see `.env.example`). Releases are published by pushing a version tag: `npm version patch && git push --follow-tags`.
+The AI demo needs `GOOGLE_GENERATIVE_AI_API_KEY` in `.env.local` (see `.env.example`).
 
 ## License
 
-Copyright © 2026 kaleabcodes. All rights reserved.
-
-Amsal is proprietary software, free to install and use in your own websites and apps, including commercial ones. Copying, modifying, redistributing or reselling the source or the avatar designs is not permitted. See [LICENSE](https://unpkg.com/amsal-avatars/LICENSE) for the full terms.
+[MIT](https://github.com/kaleabcodes/amsal/blob/main/LICENSE) © 2026 kaleabcodes. Free to use, change and share, in personal and commercial projects.
 
 <div align="center">
 <br />

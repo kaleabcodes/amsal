@@ -14,7 +14,7 @@ const MAX_MESSAGES = 12;
 const MAX_CHARS = 1000;
 
 const INSTRUCTIONS =
-  `You are Selam, the friendly avatar on the Amsal website. Amsal is a library of ` +
+  `You are Selam, the friendly avatar on the Amsal website. Amsal is an open-source (MIT) library of ` +
   `animated SVG avatars for the web, React, Next.js and React Native; avatars can show states ` +
   `(idle, listening, thinking, speaking, done, blocked) and moods, and can be connected to any AI ` +
   `model with the useAvatarAssistant hook. It installs with "npm install amsal-avatars" and imports from paths like amsal-avatars/react. Website: amsal.kaleabcodes.dev. Be warm and concise: one to three short sentences, ` +

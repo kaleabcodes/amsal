@@ -1,0 +1,16 @@
+name: Feature or new look
+description: An idea, or a hairstyle, outfit or accessory you'd like to see
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe the feature or look. A reference picture helps for new looks.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What you'd use it for.

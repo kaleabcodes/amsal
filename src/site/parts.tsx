@@ -29,6 +29,7 @@ import { copyText } from '../studio/files';
 import { href, type Route } from './router';
 
 export const NPM = 'https://www.npmjs.com/package/amsal-avatars';
+export const REPO = 'https://github.com/kaleabcodes/amsal';
 
 /**
  * The Amsal mark: a face that is also a lowercase "a" (the head is the bowl, the pill is the

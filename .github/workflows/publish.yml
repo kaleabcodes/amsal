@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write # signs the package with provenance
     steps:
       - uses: actions/checkout@v4
 
@@ -49,10 +50,10 @@ jobs:
             exit 0
           fi
           # Publish a staged copy whose package.json has no dev dependencies or build
-          # scripts, so npm lists only what users install. Add --provenance (and the
-          # id-token: write permission) once the repository is public.
+          # scripts, so npm lists only what users install, signed with provenance so
+          # npm shows it was built from this repository.
           pnpm build:lib
           node scripts/stage-package.mjs
-          npm publish ./.npm-package --access public
+          npm publish ./.npm-package --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
