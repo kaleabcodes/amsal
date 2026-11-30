@@ -44,7 +44,10 @@ import { getPerson, people } from './examples';
 import { PersonAvatar } from './PersonAvatar';
 import { personLink, readPersonShare } from './peopleShare';
 import { copyText, downloadBlob, downloadText } from './studio/files';
-import { clipSeconds, estimateClipSizes, exportGif, exportLottie, exportVideo, videoFormat } from './studio/animatedExport';
+import { clipSeconds, estimateClipSizes, exportGif, exportLottie, exportTalkingVideo, exportVideo, videoFormat } from './studio/animatedExport';
+import { useVoice } from './useAvatarAssistant';
+import type { Voice } from './voice';
+import { voiceFor } from './site/assistantPick';
 import { useFlash, useStoredState } from './studio/hooks';
 import { CLOTH, HAIR_COLORS, SKINS } from './studio/look';
 import { Face, RadioGroup } from './studio/pickers';
@@ -100,13 +103,14 @@ const FINISHES: Choice<PersonMaterial>[] = [
   { value: 'paper', label: 'Cut Paper', hint: 'Layered matte cutouts' },
 ];
 
-type Tab = 'people' | 'hair' | 'face' | 'outfit' | 'extras' | 'code';
+type Tab = 'people' | 'hair' | 'face' | 'outfit' | 'extras' | 'voice' | 'code';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'people', label: 'People' },
   { id: 'hair', label: 'Hair' },
   { id: 'face', label: 'Face' },
   { id: 'outfit', label: 'Outfit' },
   { id: 'extras', label: 'Extras' },
+  { id: 'voice', label: 'Voice' },
   { id: 'code', label: 'Code' },
 ];
 
@@ -134,6 +138,9 @@ export function People({ brand }: { brand?: ReactNode }) {
     (PERSON_MATERIALS as readonly unknown[]).includes(v) ? (v as PersonMaterial) : 'flat',
   );
   const [tab, setTab] = useState<Tab>('people');
+  const voice = useVoice();
+  const [talking, setTalking] = useState(false);
+  useEffect(() => (voice ? voice.onChange(setTalking) : undefined), [voice]);
   const [paused, setPaused] = useState(false);
   const [follow, setFollow] = useStoredState<boolean>('amsal:follow-pointer', true, (v) => (typeof v === 'boolean' ? v : undefined));
   const [theme, setTheme] = useStoredState<'light' | 'dark'>('amsal:studio-theme', 'light', (v) => (v === 'dark' || v === 'light' ? v : undefined));
@@ -357,7 +364,7 @@ export function People({ brand }: { brand?: ReactNode }) {
 
         <section className="people-stage" aria-label={`${person.name} preview`}>
           <div className="people-portrait">
-            <PersonAvatar definition={person} state={state} mood={mood} material={material} followPointer={follow} still={paused} label={person.name} />
+            <PersonAvatar definition={person} state={state} mood={mood} material={material} followPointer={follow} still={paused && !talking} label={person.name} {...(talking && voice ? { state: 'speaking' as const, speech: voice.level, mouth: voice.mouth } : {})} />
           </div>
           <p className="people-name">
             {person.name}
@@ -420,6 +427,7 @@ export function People({ brand }: { brand?: ReactNode }) {
             {tab === 'face' ? <FacePanel person={person} edit={edit} /> : null}
             {tab === 'outfit' ? <OutfitPanel person={person} edit={edit} /> : null}
             {tab === 'extras' ? <ExtrasPanel person={person} edit={edit} /> : null}
+            {tab === 'voice' ? <VoicePanel person={person} voice={voice} look={{ mood, material }} /> : null}
             {tab === 'code' ? <CodePanel person={person} look={{ state, mood, material, follow }} onCopy={(text) => void copy(text, 'Couldn’t reach the clipboard; select the code and copy it.')} /> : null}
           </div>
           {tab === 'people' ? (
@@ -436,6 +444,83 @@ export function People({ brand }: { brand?: ReactNode }) {
 }
 
 type Edit = (change: (draft: PersonDefinition) => void) => void;
+
+const VOICES = [
+  { value: 'Kore', label: 'Kore', hint: 'Clear and warm' },
+  { value: 'Sulafat', label: 'Sulafat', hint: 'Soft and warm' },
+  { value: 'Puck', label: 'Puck', hint: 'Bright and lively' },
+  { value: 'Charon', label: 'Charon', hint: 'Deep and calm' },
+];
+
+function VoicePanel({ person, voice, look }: { person: PersonDefinition; voice: Voice | null; look: { mood: AvatarMood; material: PersonMaterial } }) {
+  const [text, setText] = useState('');
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [busy, setBusy] = useState<'speak' | 'video' | null>(null);
+  const [note, setNote] = useState('');
+  const [progress, setProgress] = useState(0);
+  const clip = useRef<{ key: string; audio: Blob } | null>(null);
+  const line = text.trim() || `Hi, I’m ${person.name}. It’s nice to meet you!`;
+  const voiceName = chosen ?? voiceFor(person.id);
+
+  const audioFor = async () => {
+    const key = `${voiceName}|${look.mood}|${line}`;
+    if (clip.current?.key === key) return clip.current.audio;
+    const res = await fetch('api/speak', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: line, mood: look.mood, voice: voiceName }) });
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      throw new Error(res.status === 404 ? 'Voices need the site’s server.' : (data?.error ?? 'The voice didn’t answer. Try again.'));
+    }
+    const audio = await res.blob();
+    clip.current = { key, audio };
+    return audio;
+  };
+
+  const speak = async () => {
+    if (!voice || busy) return;
+    setBusy('speak');
+    setNote('');
+    try {
+      await voice.play(await audioFor());
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : 'That didn’t work. Try again.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const video = async () => {
+    if (busy) return;
+    setBusy('video');
+    setNote('');
+    setProgress(0);
+    try {
+      const { blob, extension } = await exportTalkingVideo(person, { mood: look.mood, material: look.material }, await audioFor(), { onProgress: setProgress });
+      downloadBlob(`${person.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'person'}-talking.${extension}`, blob);
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : 'The video couldn’t be made.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="voice-panel">
+      <label htmlFor="voice-line">What should {person.name} say?</label>
+      <textarea id="voice-line" value={text} maxLength={300} rows={3} onChange={(e) => setText(e.currentTarget.value)} placeholder={`Hi, I’m ${person.name}. It’s nice to meet you!`} />
+      <RadioGroup label="Voice" value={voiceName} options={VOICES} onChange={(value) => setChosen(value)} className="mood-grid" itemClassName="mood-chip" />
+      <div className="voice-actions">
+        <button type="button" className="voice-btn is-primary" onClick={() => void speak()} disabled={!!busy || !voice}>
+          {busy === 'speak' ? 'Getting the voice…' : 'Speak'}
+        </button>
+        <button type="button" className="voice-btn" onClick={() => void video()} disabled={!!busy}>
+          {busy === 'video' ? `Making the video… ${Math.round(progress * 100)}%` : 'Download talking video'}
+        </button>
+      </div>
+      <p className="voice-hint">The lips read the sound itself, so the mouth shapes each word. The video has the voice in it, ready to share.</p>
+      {note ? <p className="describe-note" role="status">{note}</p> : null}
+    </div>
+  );
+}
 
 function DescribeBox({ name, onPerson }: { name: string; onPerson: (person: PersonDefinition) => void }) {
   const [text, setText] = useState('');
