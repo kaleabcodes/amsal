@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeSpeech, createMouthMotion, mouthFromViseme } from '../src/core/lipsync.ts';
+import { analyzeSpeech, createMouthMotion, createTalkGestures, mouthFromViseme } from '../src/core/lipsync.ts';
+import { visemesFromHeadTTS, visemesFromText } from '../src/core/person/viseme.ts';
 
 const RATE = 48000;
 
@@ -112,5 +113,62 @@ describe('mouth motion', () => {
   it('scales the jaw with loudness when given a viseme', () => {
     expect(mouthFromViseme('aa', 0.05).open).toBeLessThan(mouthFromViseme('aa', 0.9).open);
     expect(mouthFromViseme('PP').seal).toBe(true);
+  });
+});
+
+describe('reading pitch', () => {
+  it('finds the voice pitch for low and high voices', () => {
+    for (const f0 of [110, 140, 210]) {
+      const got = analyzeSpeech(vowel(530, 1840, f0).subarray(0, 2048), RATE).pitch;
+      expect(Math.abs(got - f0) / f0).toBeLessThan(0.08);
+    }
+    expect(analyzeSpeech(hiss().subarray(0, 2048), RATE).pitch).toBe(0);
+  });
+});
+
+describe('talking gestures', () => {
+  const at60 = 1 / 60;
+  it('nods on a stressed word, then settles', () => {
+    const g = createTalkGestures();
+    for (let i = 0; i < 30; i++) g.step({ level: 0.15, pitch: 140, talking: true }, at60);
+    let deepest = 0;
+    for (let i = 0; i < 20; i++) deepest = Math.max(deepest, g.step({ level: 0.8, pitch: 140, talking: true }, at60)!.nod);
+    expect(deepest).toBeGreaterThan(0.1);
+    let last = g.step({ level: 0, talking: false }, at60);
+    for (let i = 0; i < 240 && last; i++) last = g.step({ level: 0, talking: false }, at60);
+    expect(last).toBeUndefined();
+  });
+
+  it('raises the brows when the voice rises', () => {
+    const g = createTalkGestures();
+    let flat = 0;
+    for (let i = 0; i < 90; i++) flat = g.step({ level: 0.3, pitch: 140, talking: true }, at60)!.brow;
+    let raised = 0;
+    for (let i = 0; i < 20; i++) raised = g.step({ level: 0.3, pitch: 185, talking: true }, at60)!.brow;
+    expect(raised).toBeGreaterThan(flat + 0.3);
+  });
+
+  it('blinks at a pause after speech', () => {
+    const g = createTalkGestures();
+    for (let i = 0; i < 60; i++) g.step({ level: 0.3, pitch: 140, talking: true }, at60);
+    let blink = 0;
+    for (let i = 0; i < 30; i++) blink = Math.max(blink, g.step({ level: 0, talking: true }, at60)?.blink ?? 0);
+    expect(blink).toBeGreaterThan(0.9);
+  });
+});
+
+describe('timing adapters', () => {
+  it('reads HeadTTS visemes in milliseconds, mapping its vowel names', () => {
+    const cues = visemesFromHeadTTS({ visemes: ['TH', 'I', 'SS', 'O', 'U', 'PP'], vtimes: [440, 472, 562, 600, 650, 700], vdurations: [32, 90, 38, 50, 50, 70] });
+    expect(cues.map((c) => c.shape)).toEqual(['TH', 'ih', 'SS', 'oh', 'ou', 'PP']);
+    expect(cues[0].start).toBeCloseTo(0.44);
+    expect(cues[5].end).toBeCloseTo(0.77);
+  });
+
+  it('gives vowels more time than consonants when timing from text', () => {
+    const cues = visemesFromText('map', 0, 1);
+    const length = (shape: string) => cues.filter((c) => c.shape === shape).reduce((n, c) => n + c.end - c.start, 0);
+    const closures = cues.filter((c) => c.shape === 'PP').length;
+    expect(length('aa')).toBeGreaterThan((length('PP') / closures) * 1.5);
   });
 });

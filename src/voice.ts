@@ -17,7 +17,8 @@ export interface Voice {
   readonly mouth?: () => MouthPose | undefined;
   readonly speaking: () => boolean;
   readonly time: () => number;
-  play(source: string | Blob | HTMLMediaElement): Promise<void>;
+  play(source: string | Blob | HTMLMediaElement | AudioBuffer): Promise<void>;
+  stream?(samples: Float32Array | Int16Array, sampleRate: number): void;
   say(text: string, options?: SayOptions): Promise<void>;
   attachStream(stream: MediaStream): () => void;
   onChange(listener: (speaking: boolean) => void): () => void;
@@ -42,6 +43,11 @@ export function createVoice(options: VoiceOptions = {}): Voice {
   let finishPlay: (() => void) | null = null;
   let synth: { started: number; nudge: number; finish: () => void } | null = null;
   let live = false;
+  let buffers = new Set<AudioBufferSourceNode>();
+  let queueEnd = 0;
+  let queueStart = 0;
+  let queueTimer: ReturnType<typeof setTimeout> | undefined;
+  let finishBuffer: (() => void) | null = null;
   let smoothed = 0;
   let sampledAt = -1;
   const listeners = new Set<(speaking: boolean) => void>();
@@ -69,7 +75,7 @@ export function createVoice(options: VoiceOptions = {}): Voice {
   let heard: { at: number; level: number; mouth: MouthPose | undefined } = { at: -1, level: 0, mouth: undefined };
   const listen = (now: number) => {
     if (now - heard.at < 8) return heard;
-    if (!analyser || !buffer || !ctx || !(element || streamNode)) heard = { at: now, level: 0, mouth: undefined };
+    if (!analyser || !buffer || !ctx || !(element || streamNode || queued())) heard = { at: now, level: 0, mouth: undefined };
     else {
       analyser.getFloatTimeDomainData(buffer);
       const frame = analyzeSpeech(buffer, ctx.sampleRate, gain);
@@ -92,13 +98,14 @@ export function createVoice(options: VoiceOptions = {}): Voice {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     if (now - sampledAt < 8) return smoothed;
     sampledAt = now;
-    const raw = synth ? rhythm(now) : element || streamNode ? listen(now).level : 0;
+    const raw = synth ? rhythm(now) : element || streamNode || queued() ? listen(now).level : 0;
     smoothed += (raw - smoothed) * (raw > smoothed ? 0.65 : 0.3);
     if (smoothed < 0.005) smoothed = 0;
     return smoothed;
   };
 
-  const speaking = () => !!synth || !!streamNode || (!!element && !element.paused && !element.ended);
+  const queued = () => !!ctx && buffers.size > 0 && ctx.currentTime < queueEnd + 0.05;
+  const speaking = () => !!synth || !!streamNode || queued() || (!!element && !element.paused && !element.ended);
 
   const releaseElement = () => {
     if (element) {
@@ -121,13 +128,65 @@ export function createVoice(options: VoiceOptions = {}): Voice {
     done();
   };
 
+  const stopBuffers = () => {
+    for (const node of buffers) {
+      node.onended = null;
+      try {
+        node.stop();
+      } catch {}
+      node.disconnect();
+    }
+    buffers = new Set();
+    queueEnd = 0;
+    clearTimeout(queueTimer);
+    const done = finishBuffer;
+    finishBuffer = null;
+    done?.();
+  };
+
   const stop = () => {
     releaseElement();
     stopSynth();
+    stopBuffers();
     notify();
   };
 
-  const time = () => (element ? element.currentTime || 0 : synth ? Math.max(0, (performance.now() - synth.started) / 1000) : 0);
+  const watchQueue = () => {
+    clearTimeout(queueTimer);
+    if (!ctx) return;
+    const wait = Math.max(0, (queueEnd - ctx.currentTime) * 1000) + 60;
+    queueTimer = setTimeout(() => {
+      if (ctx && ctx.currentTime >= queueEnd) {
+        buffers = new Set();
+        const done = finishBuffer;
+        finishBuffer = null;
+        done?.();
+        notify();
+      } else watchQueue();
+    }, wait);
+  };
+
+  const schedule = (audioBuffer: AudioBuffer) => {
+    const { ctx: c, analyser: a } = audio();
+    a.disconnect();
+    a.connect(c.destination);
+    const node = c.createBufferSource();
+    node.buffer = audioBuffer;
+    node.connect(a);
+    const startAt = Math.max(c.currentTime + 0.02, queueEnd);
+    if (!buffers.size) queueStart = startAt;
+    node.start(startAt);
+    queueEnd = startAt + audioBuffer.duration;
+    buffers.add(node);
+    node.onended = () => {
+      buffers.delete(node);
+      node.disconnect();
+    };
+    watchQueue();
+    notify();
+  };
+
+  const time = () => (element ? element.currentTime || 0 : synth ? Math.max(0, (performance.now() - synth.started) / 1000) : ctx && buffers.size ? Math.max(0, ctx.currentTime - queueStart) : 0);
 
   const mouth = () => (synth ? undefined : listen(clock()).mouth);
 
@@ -141,6 +200,12 @@ export function createVoice(options: VoiceOptions = {}): Voice {
       stop();
       streamNode?.disconnect();
       streamNode = null;
+      if (typeof AudioBuffer !== 'undefined' && source instanceof AudioBuffer) {
+        return new Promise<void>((resolve) => {
+          finishBuffer = resolve;
+          schedule(source);
+        });
+      }
       const { ctx, analyser } = audio();
       let el: HTMLMediaElement;
       if (typeof source === 'string' || source instanceof Blob) {
@@ -148,7 +213,7 @@ export function createVoice(options: VoiceOptions = {}): Voice {
         el.crossOrigin = 'anonymous';
         if (source instanceof Blob) el.src = ownedUrl = URL.createObjectURL(source);
         else el.src = source;
-      } else el = source;
+      } else el = source as HTMLMediaElement;
       el.volume = options.volume ?? 1;
       let node = sources.get(el);
       if (!node) {
@@ -210,6 +275,20 @@ export function createVoice(options: VoiceOptions = {}): Voice {
       });
     },
 
+    stream(samples, sampleRate) {
+      if (!samples.length) return;
+      if (element || synth) {
+        releaseElement();
+        stopSynth();
+      }
+      const { ctx: c } = audio();
+      const chunk = c.createBuffer(1, samples.length, sampleRate);
+      const data = chunk.getChannelData(0);
+      if (samples instanceof Int16Array) for (let i = 0; i < samples.length; i++) data[i] = samples[i] / 32768;
+      else data.set(samples);
+      schedule(chunk);
+    },
+
     attachStream(stream) {
       const { ctx, analyser } = audio();
       streamNode?.disconnect();
@@ -235,6 +314,7 @@ export function createVoice(options: VoiceOptions = {}): Voice {
 
     destroy() {
       stop();
+      clearTimeout(queueTimer);
       streamNode?.disconnect();
       streamNode = null;
       listeners.clear();

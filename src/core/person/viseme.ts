@@ -104,22 +104,42 @@ function wordVisemes(word: string): StandardViseme[] {
   return out;
 }
 
+const VOWELS = new Set<Viseme>(['aa', 'E', 'ih', 'oh', 'ou']);
+const weightOf = (shape: Viseme) => (VOWELS.has(shape) ? 1.7 : shape === 'PP' ? 0.8 : shape === 'sil' ? 0.5 : 1);
+
 export function visemesFromText(text: string, start: number, end: number): VisemeCue[] {
   const words = text.split(/\s+/).map(wordVisemes).filter((w) => w.length);
-  const total = words.reduce((n, w) => n + w.length + 1, 0);
-  if (!total || !(end > start)) return [];
-  const step = (end - start) / total;
+  if (!words.length || !(end > start)) return [];
+  const sequence: Viseme[] = [];
+  words.forEach((word, i) => {
+    sequence.push(...word);
+    if (i < words.length - 1) sequence.push('sil');
+  });
+  const total = sequence.reduce((n, shape) => n + weightOf(shape), 0);
+  const unit = (end - start) / total;
   const marks: { at: number; shape: Viseme }[] = [];
   let at = start;
-  for (const word of words) {
-    for (const shape of word) {
-      marks.push({ at, shape });
-      at += step;
-    }
-    marks.push({ at, shape: 'sil' });
-    at += step;
+  for (const shape of sequence) {
+    marks.push({ at, shape });
+    at += weightOf(shape) * unit;
   }
   return toCues(marks, 0, end);
+}
+
+const OCULUS: Record<string, StandardViseme> = { I: 'ih', O: 'oh', U: 'ou' };
+
+export function visemesFromHeadTTS(data: { visemes: readonly string[]; vtimes: readonly number[]; vdurations: readonly number[] }, offset = 0): VisemeCue[] {
+  const cues: VisemeCue[] = [];
+  data.visemes.forEach((id, i) => {
+    const shape = OCULUS[id] ?? ((VISEMES as readonly string[]).includes(id) ? (id as StandardViseme) : undefined);
+    const start = data.vtimes[i] / 1000 + offset;
+    const end = start + data.vdurations[i] / 1000;
+    if (!shape || !Number.isFinite(start) || !(end > start)) return;
+    const last = cues[cues.length - 1];
+    if (last && last.shape === shape && Math.abs(last.end - start) < 0.005) last.end = end;
+    else cues.push({ start, end, shape });
+  });
+  return cues.sort((x, y) => x.start - y.start);
 }
 
 export function visemesFromWords(words: readonly { word: string; start: number; end: number }[]): VisemeCue[] {

@@ -2,7 +2,7 @@ import { createElement, memo, type ComponentRef, type ComponentType, useEffect, 
 import { AccessibilityInfo, AppState, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop, Mask, Use } from 'react-native-svg';
 import { createAnimator } from '../core/animator.ts';
-import { createMouthMotion, mouthFromViseme, type MouthPose } from '../core/lipsync.ts';
+import { createMouthMotion, createTalkGestures, mouthFromViseme, type MouthPose, type TalkGesture } from '../core/lipsync.ts';
 import { currentPointer, subscribeMountFrames } from '../core/dom/clock.ts';
 import { pointerGaze } from '../core/follow.ts';
 import { lookOf, type AvatarStateDefinition } from '../core/motion.ts';
@@ -167,6 +167,8 @@ export function PersonAvatar({
   const store = useMemo(createFrameStore, []);
   const animator = useMemo(createAnimator, []);
   const lips = useMemo(createMouthMotion, []);
+  const gestures = useMemo(() => createTalkGestures(), []);
+  const gestureNow = useRef<TalkGesture | undefined>(undefined);
   const lipsAt = useRef(0);
   const view = useRef<ComponentRef<typeof View>>(null);
   const box = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
@@ -191,10 +193,13 @@ export function PersonAvatar({
           const wanted = p.mouth ?? (p.viseme ? mouthFromViseme(p.viseme, p.speech) : undefined);
           if (p.still || p.reducedMotion) return wanted;
           const now = performance.now();
-          const pose = lips.step(wanted, lipsAt.current ? (now - lipsAt.current) / 1000 : 1 / 60);
+          const dt = lipsAt.current ? (now - lipsAt.current) / 1000 : 1 / 60;
+          const pose = lips.step(wanted, dt);
+          gestureNow.current = gestures.step({ level: p.speech ?? 0, pitch: wanted?.pitch, talking: !!wanted || (p.speech ?? 0) > 0.04 }, dt);
           lipsAt.current = now;
           return pose;
         })(),
+        gesture: p.still || p.reducedMotion ? undefined : gestureNow.current,
         expression: p.expression,
         time: p.still ? 0 : time,
         state: look.state,
@@ -247,7 +252,7 @@ export function PersonAvatar({
             failed = true;
             return false;
           }
-          if (p.still || (p.reducedMotion && !moving && !lips.moving)) return false;
+          if (p.still || (p.reducedMotion && !moving && !lips.moving && !gestures.moving)) return false;
           return 1 / Math.min(60, Math.max(1, p.fps));
         },
       },

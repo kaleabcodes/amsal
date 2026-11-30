@@ -1,6 +1,6 @@
 import { mix, parseHex, shade, tint, toHex, toOklch, type Rgb } from '../color.ts';
 import { VISEME_SHAPES, type Viseme } from './viseme.ts';
-import type { MouthPose } from '../lipsync.ts';
+import type { MouthPose, TalkGesture } from '../lipsync.ts';
 import { portraitGeometry, portraitHead } from './portrait.ts';
 import { applyExpression, type FaceExpression } from './expression.ts';
 import { ribbonPieces, type Rim } from '../effects.ts';
@@ -26,6 +26,7 @@ export interface PersonRenderOptions {
   speech?: number;
   viseme?: Viseme;
   mouth?: MouthPose;
+  gesture?: TalkGesture;
   expression?: FaceExpression;
   detail?: 'full' | 'low';
 }
@@ -221,6 +222,15 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
     blend: options.motionBlend,
   });
   if (options.speech !== undefined) pose.mouthOpen = mouthForSpeech(options.speech, reducedMotion);
+  if (options.gesture) {
+    const g = options.gesture;
+    pose.pitch += 0.05 * g.nod;
+    pose.lift += 0.8 * g.nod;
+    pose.roll += g.tilt;
+    pose.leftBrowLift -= 1.6 * g.brow;
+    pose.rightBrowLift -= 1.6 * g.brow;
+    pose.blink = Math.max(pose.blink, g.blink);
+  }
   const extras = applyExpression(pose, options.expression);
 
   const w = options.gaze && !reducedMotion ? clamp(Number.isFinite(options.gaze.weight) ? (options.gaze.weight as number) : 1, 0, 1) : 0;

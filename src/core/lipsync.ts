@@ -7,6 +7,7 @@ export interface MouthPose {
   tongue: number;
   weight?: number;
   seal?: boolean;
+  pitch?: number;
 }
 
 const clamp = (v: number, lo = 0, hi = 1) => (v < lo ? lo : v > hi ? hi : v);
@@ -68,6 +69,7 @@ export interface SpeechFrame {
   f1: number;
   f2: number;
   hiss: number;
+  pitch: number;
 }
 
 const scratch = new Map<number, { re: Float64Array; im: Float64Array; win: Float64Array }>();
@@ -129,6 +131,49 @@ function lpcEnvelope(samples: ArrayLike<number>, offset: number, n: number, samp
   return { env, hz: step };
 }
 
+function voicePitch(samples: ArrayLike<number>, offset: number, n: number, sampleRate: number): number {
+  const factor = Math.max(1, Math.round(sampleRate / 12000));
+  const rate = sampleRate / factor;
+  const m = Math.floor(n / factor);
+  const x = new Float64Array(m);
+  let mean = 0;
+  for (let i = 0; i < m; i++) {
+    let s = 0;
+    for (let j = 0; j < factor; j++) s += samples[offset + i * factor + j] ?? 0;
+    x[i] = s / factor;
+    mean += x[i];
+  }
+  mean /= m;
+  for (let i = 0; i < m; i++) x[i] -= mean;
+  let energy = 0;
+  for (let i = 0; i < m; i++) energy += x[i] * x[i];
+  if (energy <= 1e-9) return 0;
+  const lo = Math.floor(rate / 420), hi = Math.min(m - 2, Math.ceil(rate / 70));
+  const corr = new Float64Array(hi + 2);
+  for (let lag = lo - 1; lag <= hi + 1; lag++) {
+    let s = 0, e1 = 0, e2 = 0;
+    for (let i = 0; i + lag < m; i++) {
+      s += x[i] * x[i + lag];
+      e1 += x[i] * x[i];
+      e2 += x[i + lag] * x[i + lag];
+    }
+    corr[lag] = s / Math.sqrt(e1 * e2 + 1e-12);
+  }
+  let best = 0, at = 0;
+  for (let lag = lo; lag <= hi; lag++) if (corr[lag] > best && corr[lag] >= corr[lag - 1] && corr[lag] >= corr[lag + 1]) {
+    best = corr[lag];
+    at = lag;
+  }
+  if (best < 0.5 || !at) return 0;
+  for (let lag = lo; lag < at; lag++) if (corr[lag] > 0.9 * best && corr[lag] >= corr[lag - 1] && corr[lag] >= corr[lag + 1]) {
+    at = lag;
+    break;
+  }
+  const y0 = corr[at - 1], y1 = corr[at], y2 = corr[at + 1];
+  const shift = clamp((y0 - y2) / (2 * (y0 - 2 * y1 + y2) || 1), -0.5, 0.5);
+  return rate / (at + shift);
+}
+
 function peaks(env: Float64Array, hz: number, from: number, to: number): number[] {
   const out: number[] = [];
   const a = Math.max(1, Math.floor(from / hz)), b = Math.min(env.length - 2, Math.ceil(to / hz));
@@ -155,7 +200,7 @@ export function analyzeSpeech(samples: ArrayLike<number>, sampleRate: number, ga
   }
   const rms = Math.sqrt(sum / n);
   const level = clamp((rms - 0.012) * 7 * gain);
-  if (level < 0.03) return { level, mouth: undefined, f1: 0, f2: 0, hiss: 0 };
+  if (level < 0.03) return { level, mouth: undefined, f1: 0, f2: 0, hiss: 0, pitch: 0 };
 
   fft(re, im);
   const hz = sampleRate / n;
@@ -188,12 +233,14 @@ export function analyzeSpeech(samples: ArrayLike<number>, sampleRate: number, ga
   width = width + (1.08 - width) * fricative;
 
   const jaw = 0.4 + 0.6 * smoothstep(0.03, 0.4, level);
+  const pitch = voicePitch(samples, offset, n, sampleRate);
   return {
     level,
     f1,
     f2,
     hiss,
-    mouth: { open: clamp(open * jaw), width, teeth: fricative, tongue: 0, weight: 1 },
+    pitch,
+    mouth: { open: clamp(open * jaw), width, teeth: fricative, tongue: 0, weight: 1, pitch },
   };
 }
 
@@ -245,6 +292,76 @@ export function createMouthMotion(): MouthMotion {
     reset() {
       pose = undefined;
       seal = 0;
+      moving = false;
+    },
+  };
+}
+
+export interface TalkGesture {
+  nod: number;
+  tilt: number;
+  brow: number;
+  blink: number;
+}
+
+export interface TalkGestures {
+  step(input: { level: number; pitch?: number; talking: boolean }, dt: number): TalkGesture | undefined;
+  readonly moving: boolean;
+  reset(): void;
+}
+
+export function createTalkGestures(seed = 0): TalkGestures {
+  let fast = 0, slow = 0, cooldown = 0, nod = 0, nodV = 0, brow = 0, kick = 0, pitchAvg = 0;
+  let weight = 0, spoke = 0, quiet = 0, sinceBlink = 10, blinkT = -1, t = (seed % 97) * 0.37, moving = false;
+  return {
+    step({ level, pitch = 0, talking }, dt) {
+      const step = clamp(dt, 0, 0.1);
+      t += step;
+      weight = ease(weight, talking ? 1 : 0, step, talking ? 0.15 : 0.45);
+      fast = ease(fast, level, step, 0.04);
+      slow = ease(slow, level, step, 0.35);
+      cooldown -= step;
+      if (talking && cooldown <= 0 && fast > 0.22 && fast > slow * 1.3) {
+        nodV += 6 * (0.6 + 0.4 * Math.min(1, fast));
+        kick = 0.35;
+        cooldown = 0.38;
+      }
+      nodV += (-70 * nod - 2 * Math.sqrt(70) * 0.6 * nodV) * step;
+      nod += nodV * step;
+      if (pitch > 0 && talking) pitchAvg = pitchAvg ? ease(pitchAvg, pitch, step, 1.6) : pitch;
+      const rise = pitch > 0 && pitchAvg ? smoothstep(1.06, 1.25, pitch / pitchAvg) : 0;
+      const browGoal = Math.max(rise, kick) * weight;
+      brow = ease(brow, browGoal, step, browGoal > brow ? 0.08 : 0.25);
+      kick = Math.max(0, kick - step * 1.5);
+      if (level > 0.06) {
+        spoke += step;
+        quiet = 0;
+      } else quiet += step;
+      sinceBlink += step;
+      if (spoke > 0.6 && quiet > 0.12 && sinceBlink > 1.2) {
+        blinkT = 0;
+        sinceBlink = 0;
+        spoke = 0;
+      }
+      let blink = 0;
+      if (blinkT >= 0) {
+        blinkT += step;
+        const p = blinkT / 0.17;
+        blink = p < 0.4 ? p / 0.4 : p < 1 ? 1 - (p - 0.4) / 0.6 : 0;
+        if (p >= 1) blinkT = -1;
+      }
+      const tilt = (2 * Math.sin(t * 0.9) + 1.1 * Math.sin(t * 2.3 + 1)) * weight;
+      moving = weight > 0.01 || Math.abs(nod) > 0.002 || Math.abs(nodV) > 0.01 || blinkT >= 0 || brow > 0.01;
+      if (!moving) return undefined;
+      return { nod: clamp(nod, -1, 1), tilt, brow: clamp(brow), blink };
+    },
+    get moving() {
+      return moving;
+    },
+    reset() {
+      fast = slow = cooldown = nod = nodV = brow = kick = pitchAvg = weight = spoke = quiet = 0;
+      sinceBlink = 10;
+      blinkT = -1;
       moving = false;
     },
   };
