@@ -3,6 +3,8 @@
 All notable changes to `amsal-avatars`. Versions follow [semver](https://semver.org): while the version is `0.x`, a minor release may change behavior, and the person format keeps `version: 1` until a breaking change, which would come with a migration.
 
 ## Unreleased
+- Lips that read the sound: `voice.mouth()` analyses the playing audio (formants and hiss) and shapes the mouth for each sound, so plain TTS audio, live calls and any language get open, spread, rounded and teeth-together shapes instead of loudness alone. `useAvatarAssistant` uses it automatically when no visemes are given. Also exported as `analyzeSpeech`.
+- Natural mouth motion: talking mouths ease between shapes (open fast, close slower, seal on m, b and p) instead of snapping; visemes are read 40 ms ahead of the audio and the jaw follows loudness. New `mouth` option on every renderer, plus `mouthFromViseme` and `createMouthMotion`.
 - The `sleeping` state shows a floating "Zzz", so a sleeping person reads as asleep even in a still image.
 
 ## 0.2.2 — 2026-11-29

@@ -1,4 +1,5 @@
 import type { Viseme } from '../person/viseme.ts';
+import { createMouthMotion, mouthFromViseme, type MouthPose } from '../lipsync.ts';
 import { createAnimator } from '../animator.ts';
 import { pointerGaze } from '../follow.ts';
 import { lookOf, type AvatarStateDefinition } from '../motion.ts';
@@ -25,6 +26,7 @@ export interface PersonOptions {
   material?: PersonMaterial;
   speech?: number | (() => number);
   viseme?: Viseme | (() => Viseme | undefined);
+  mouth?: MouthPose | (() => MouthPose | undefined);
   expression?: FaceExpression | (() => FaceExpression | undefined);
 }
 
@@ -45,6 +47,8 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
   let opts: PersonOptions = { ...initial };
   const prefix = `obp${(mounts++).toString(36)}-`;
   const animator = createAnimator();
+  const lips = createMouthMotion();
+  let lipsAt = 0;
   let rect: DOMRect | null = null;
   let dirty = true;
   let failed = false;
@@ -130,6 +134,13 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
       const step = p.still
         ? { gaze: fixed ?? undefined, motionBlend: undefined, stateAge: undefined, moving: false }
         : animator.step({ now: performance.now(), state: look.state, mood: look.mood, target, hold: p.holdGaze, reducedMotion });
+      const level = typeof p.speech === 'function' ? safeLevel(p.speech) : p.speech;
+      const viseme = typeof p.viseme === 'function' ? p.viseme() : p.viseme;
+      const given = typeof p.mouth === 'function' ? p.mouth() : p.mouth;
+      const wanted = given ?? (viseme ? mouthFromViseme(viseme, level) : undefined);
+      const now = performance.now();
+      const mouth = p.still || reducedMotion ? wanted : lips.step(wanted, lipsAt ? (now - lipsAt) / 1000 : 1 / 60);
+      lipsAt = now;
       const frameOptions = {
         yaw: p.yaw,
         pitch: p.pitch,
@@ -140,15 +151,16 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
         motionBlend: step.motionBlend,
         gaze: step.gaze,
         reducedMotion,
-        viseme: typeof p.viseme === 'function' ? p.viseme() : p.viseme,
-        speech: typeof p.speech === 'function' ? safeLevel(p.speech) : p.speech,
+        viseme,
+        speech: level,
+        mouth,
         expression: typeof p.expression === 'function' ? p.expression() : p.expression,
         detail: size > 0 && size < LOW_DETAIL_SIZE ? ('low' as const) : ('full' as const),
       };
       if (mountedFor !== p.definition || mountedDetail !== frameOptions.detail || mountedMaterial !== p.material || mountedOrbit !== (p.yaw !== undefined || p.pitch !== undefined) || !host.firstElementChild) build(frameOptions);
       else apply(personFrame(p.definition, { ...frameOptions, idPrefix: prefix }));
       failed = false;
-      return !p.still && (!reducedMotion || step.moving || typeof p.speech === 'function' || typeof p.viseme === 'function' || typeof p.expression === 'function' || typeof p.lookAt === 'function');
+      return !p.still && (!reducedMotion || step.moving || lips.moving || typeof p.speech === 'function' || typeof p.viseme === 'function' || typeof p.mouth === 'function' || typeof p.expression === 'function' || typeof p.lookAt === 'function');
     } catch (error) {
       if (!failed) {
         host.textContent = '';
@@ -175,7 +187,7 @@ export function mountPerson(host: HTMLElement, initial: PersonOptions): MountedP
         return isHighRefresh() ? 1 / MAX_FPS : true;
       },
     },
-    () => opts.still || !visible || (!failed && !opts.followPointer && typeof opts.state !== 'object' && typeof opts.speech !== 'function' && typeof opts.viseme !== 'function' && typeof opts.expression !== 'function' && typeof opts.lookAt !== 'function'),
+    () => opts.still || !visible || (!failed && !opts.followPointer && typeof opts.state !== 'object' && typeof opts.speech !== 'function' && typeof opts.viseme !== 'function' && typeof opts.mouth !== 'function' && typeof opts.expression !== 'function' && typeof opts.lookAt !== 'function'),
   );
   resize?.observe(host);
   intersect?.observe(host);

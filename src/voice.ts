@@ -1,3 +1,5 @@
+import { analyzeSpeech, type MouthPose } from './core/lipsync.ts';
+
 export interface VoiceOptions {
   gain?: number;
   volume?: number;
@@ -12,6 +14,7 @@ export interface SayOptions {
 
 export interface Voice {
   readonly level: () => number;
+  readonly mouth?: () => MouthPose | undefined;
   readonly speaking: () => boolean;
   readonly time: () => number;
   play(source: string | Blob | HTMLMediaElement): Promise<void>;
@@ -55,7 +58,7 @@ export function createVoice(options: VoiceOptions = {}): Voice {
       const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       ctx = new Ctor();
       analyser = ctx.createAnalyser();
-      analyser.fftSize = 1024;
+      analyser.fftSize = 2048;
       analyser.smoothingTimeConstant = 0.2;
       buffer = new Float32Array(analyser.fftSize);
     }
@@ -63,14 +66,18 @@ export function createVoice(options: VoiceOptions = {}): Voice {
     return { ctx, analyser: analyser! };
   };
 
-  const measure = (): number => {
-    if (!analyser || !buffer) return 0;
-    analyser.getFloatTimeDomainData(buffer);
-    let sum = 0;
-    for (let i = 0; i < buffer.length; i++) sum += buffer[i] * buffer[i];
-    const rms = Math.sqrt(sum / buffer.length);
-    return Math.min(1, Math.max(0, (rms - 0.012) * 7 * gain));
+  let heard: { at: number; level: number; mouth: MouthPose | undefined } = { at: -1, level: 0, mouth: undefined };
+  const listen = (now: number) => {
+    if (now - heard.at < 8) return heard;
+    if (!analyser || !buffer || !ctx || !(element || streamNode)) heard = { at: now, level: 0, mouth: undefined };
+    else {
+      analyser.getFloatTimeDomainData(buffer);
+      const frame = analyzeSpeech(buffer, ctx.sampleRate, gain);
+      heard = { at: now, level: frame.level, mouth: frame.mouth };
+    }
+    return heard;
   };
+  const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
   const rhythm = (now: number): number => {
     if (!synth) return 0;
@@ -85,7 +92,7 @@ export function createVoice(options: VoiceOptions = {}): Voice {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     if (now - sampledAt < 8) return smoothed;
     sampledAt = now;
-    const raw = synth ? rhythm(now) : element || streamNode ? measure() : 0;
+    const raw = synth ? rhythm(now) : element || streamNode ? listen(now).level : 0;
     smoothed += (raw - smoothed) * (raw > smoothed ? 0.65 : 0.3);
     if (smoothed < 0.005) smoothed = 0;
     return smoothed;
@@ -122,8 +129,11 @@ export function createVoice(options: VoiceOptions = {}): Voice {
 
   const time = () => (element ? element.currentTime || 0 : synth ? Math.max(0, (performance.now() - synth.started) / 1000) : 0);
 
+  const mouth = () => (synth ? undefined : listen(clock()).mouth);
+
   return {
     level,
+    mouth,
     speaking,
     time,
 

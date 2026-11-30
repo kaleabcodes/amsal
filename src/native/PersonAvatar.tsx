@@ -2,6 +2,7 @@ import { createElement, memo, type ComponentRef, type ComponentType, useEffect, 
 import { AccessibilityInfo, AppState, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop, Mask, Use } from 'react-native-svg';
 import { createAnimator } from '../core/animator.ts';
+import { createMouthMotion, mouthFromViseme, type MouthPose } from '../core/lipsync.ts';
 import { currentPointer, subscribeMountFrames } from '../core/dom/clock.ts';
 import { pointerGaze } from '../core/follow.ts';
 import { lookOf, type AvatarStateDefinition } from '../core/motion.ts';
@@ -29,6 +30,7 @@ export interface PersonAvatarProps {
   fps?: number;
   viseme?: Viseme;
   speech?: number;
+  mouth?: MouthPose;
   expression?: FaceExpression;
   style?: StyleProp<ViewStyle>;
 }
@@ -152,6 +154,7 @@ export function PersonAvatar({
   fps = 30,
   viseme,
   speech,
+  mouth,
   expression,
   style,
 }: PersonAvatarProps) {
@@ -163,9 +166,11 @@ export function PersonAvatar({
 
   const store = useMemo(createFrameStore, []);
   const animator = useMemo(createAnimator, []);
+  const lips = useMemo(createMouthMotion, []);
+  const lipsAt = useRef(0);
   const view = useRef<ComponentRef<typeof View>>(null);
   const box = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
-  const props = { definition, state, mood, yaw, pitch, lookAt, holdGaze, followTouch, still, reducedMotion, active, fps, viseme, speech, expression };
+  const props = { definition, state, mood, yaw, pitch, lookAt, holdGaze, followTouch, still, reducedMotion, active, fps, viseme, speech, mouth, expression };
   const latest = useRef(props);
   latest.current = props;
 
@@ -182,6 +187,14 @@ export function PersonAvatar({
         pitch: p.pitch,
         speech: p.speech,
         viseme: p.viseme,
+        mouth: (() => {
+          const wanted = p.mouth ?? (p.viseme ? mouthFromViseme(p.viseme, p.speech) : undefined);
+          if (p.still || p.reducedMotion) return wanted;
+          const now = performance.now();
+          const pose = lips.step(wanted, lipsAt.current ? (now - lipsAt.current) / 1000 : 1 / 60);
+          lipsAt.current = now;
+          return pose;
+        })(),
         expression: p.expression,
         time: p.still ? 0 : time,
         state: look.state,
@@ -234,7 +247,7 @@ export function PersonAvatar({
             failed = true;
             return false;
           }
-          if (p.still || (p.reducedMotion && !moving)) return false;
+          if (p.still || (p.reducedMotion && !moving && !lips.moving)) return false;
           return 1 / Math.min(60, Math.max(1, p.fps));
         },
       },
@@ -253,7 +266,7 @@ export function PersonAvatar({
 
   useEffect(() => {
     frames.current?.request();
-  }, [tree, active, fps, state, mood, yaw, pitch, lookAt?.x, lookAt?.y, holdGaze, followTouch, still, reducedMotion, speech, viseme, expression && JSON.stringify(expression)]);
+  }, [tree, active, fps, state, mood, yaw, pitch, lookAt?.x, lookAt?.y, holdGaze, followTouch, still, reducedMotion, speech, viseme, mouth && JSON.stringify(mouth), expression && JSON.stringify(expression)]);
 
   const decorative = label === '';
   return (

@@ -1,5 +1,6 @@
 import { mix, parseHex, shade, tint, toHex, toOklch, type Rgb } from '../color.ts';
 import { VISEME_SHAPES, type Viseme } from './viseme.ts';
+import type { MouthPose } from '../lipsync.ts';
 import { portraitGeometry, portraitHead } from './portrait.ts';
 import { applyExpression, type FaceExpression } from './expression.ts';
 import { ribbonPieces, type Rim } from '../effects.ts';
@@ -24,6 +25,7 @@ export interface PersonRenderOptions {
   material?: PersonMaterial;
   speech?: number;
   viseme?: Viseme;
+  mouth?: MouthPose;
   expression?: FaceExpression;
   detail?: 'full' | 'low';
 }
@@ -372,12 +374,14 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   s = clamp(s + pose.smileOffset, -1, 1);
   o = clamp(o, 0, 1);
   const shape = options.viseme ? VISEME_SHAPES[options.viseme] : undefined;
-  if (shape) {
-    o = shape.open;
-    s *= .24;
+  const talk = options.mouth ?? (shape ? { open: shape.open, width: shape.width, teeth: shape.teeth ? 1 : 0, tongue: shape.tongue ? 1 : 0, weight: 1 } : undefined);
+  const talking = talk ? clamp(Number.isFinite(talk.weight) ? (talk.weight as number) : 1, 0, 1) : 0;
+  if (talk) {
+    o = lerp(o, clamp(talk.open, 0, 1), talking);
+    s *= 1 - (options.mouth ? .45 + .5 * smoothstep(0.9, 0.6, clamp(talk.width, 0.4, 1.3)) : .76) * talking;
   }
   s *= 1 - .75 * extras.pucker;
-  const narrow = lerp(1, 0.5, dots) * (shape?.width ?? 1) * (1 - .42 * extras.pucker);
+  const narrow = lerp(1, 0.5, dots) * (talk ? lerp(1, clamp(talk.width, 0.4, 1.3), talking) : 1) * (1 - .42 * extras.pucker);
   const mx = 50 + 1.6 * dots;
   const lips = LIP_FORMS[def.face?.lips ?? 'medium'] ?? LIP_FORMS.medium;
   const half = (4.3 + 1.95 * Math.max(s, 0) + 0.7 * o) * narrow * age.mouth * lips.width;
@@ -395,11 +399,11 @@ export function personFrame(def: PersonDefinition, options: PersonRenderOptions 
   const lowerMid = (cy + bottom) / 2 + lowerDepth / 4;
   frame.lipShine = { cx: f(mx - .5), cy: f(lowerMid + .1), rx: f(half * .36), ry: '.62' };
   frame.lipShadow = { cx: f(mx), cy: f(lowerMid + 2.15), rx: f(half * .52), ry: '1' };
-  const show = shape?.teeth ? Math.max(smoothstep(0.02, 0.1, o), smoothstep(0.14, 0.34, o)) : smoothstep(0.14, 0.34, o);
+  const show = Math.max(smoothstep(0.14, 0.34, o), (talk ? clamp(talk.teeth, 0, 1) * talking : 0) * smoothstep(0.02, 0.1, o));
   const topMid = (cy + top) / 2;
   const bottomMid = (cy + bottom) / 2;
   frame.teeth = { cx: f(mx), cy: f(topMid + 0.3), rx: f(half * 0.89), ry: f(1.15), opacity: f(show * (1 - dots)) };
-  frame.tongue = shape?.tongue
+  frame.tongue = talk && talk.tongue * talking > 0.5
     ? { cx: f(mx), cy: f(topMid + 1.1), rx: f(half * 0.42), ry: f(Math.max(0.5, o * 1.6)), opacity: f(Math.max(show, smoothstep(0.1, 0.2, o))) }
     : { cx: f(mx), cy: f(bottomMid + 0.2), rx: f(half * 0.5), ry: f(Math.max(0.1, o * 1.7)), opacity: f(show) };
 

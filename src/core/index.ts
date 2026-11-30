@@ -9,5 +9,6 @@ export { lookOf } from './motion.ts';
 
 export { asPortrait, portraitGeometry, portraitPreset, PORTRAITS, LEGACY_PORTRAITS, type PortraitPreset } from './person/portrait.ts';
 export * from './person/viseme.ts';
+export { analyzeSpeech, createMouthMotion, mouthFromViseme, type MouthMotion, type MouthPose, type SpeechFrame } from './lipsync.ts';
 export { FACE_CONTROLS, validateExpression, type FaceControl, type FaceExpression } from './person/expression.ts';
 export { personFromId } from './person/generate.ts';

@@ -430,8 +430,9 @@ export default function Chat() {
 
         <Section id="voice" title="Voice & lip-sync">
           <p>
-            A Voice plays speech and measures how loud it is, so the mouth follows the real sound. Pass its <code>level</code> function as
-            the avatar's <code>speech</code>: it's read on every frame, with no re-renders.
+            A Voice plays speech and listens to it, so the mouth follows the real sound. Pass its <code>level</code> function as the
+            avatar's <code>speech</code> and its <code>mouth</code> function as <code>mouth</code>: both are read on every frame, with no
+            re-renders.
           </p>
           <CodeBlock
             file="voice.ts"
@@ -439,7 +440,7 @@ export default function Chat() {
 import { mountPerson } from 'amsal-avatars/dom';
 
 const voice = createVoice();
-const avatar = mountPerson(el, { definition, state: 'speaking', speech: voice.level });
+const avatar = mountPerson(el, { definition, state: 'speaking', speech: voice.level, mouth: voice.mouth });
 
 await voice.say('Hello!');                       // the browser's built-in voice
 await voice.play(await (await fetch('/api/tts', { method: 'POST', body: text })).blob()); // any TTS service
@@ -449,6 +450,26 @@ const detach = voice.attachStream(remoteStream); // a live call, e.g. a realtime
             Text-to-speech audio is measured exactly. The browser's built-in voice can't be measured, so <code>say</code> moves the mouth in a
             talking rhythm instead. Browsers only play sound after the user has interacted with the page, so start speaking from a click or a
             reply to one.
+          </Callout>
+          <h3>Lips that read the sound</h3>
+          <p>
+            <code>voice.mouth</code> reads each moment of the audio and shapes the lips for it: the jaw opens on “aa”, the lips spread on
+            “ee” and round on “oo”, and the teeth meet on “s”, “sh” and “f”. It needs nothing but the audio, so it works with any voice, a
+            live call or a microphone, in any language. The avatar smooths the result the way a mouth moves: it opens fast and closes a
+            little slower, so fast syllables don’t clap shut, and it seals fully on “m”, “b” and “p”.
+          </p>
+          <CodeBlock
+            file="mouth.ts"
+            code={`import { analyzeSpeech } from 'amsal-avatars';
+
+// Your own audio pipeline: read a block of samples and set the mouth yourself.
+analyser.getFloatTimeDomainData(samples);
+const { mouth, level } = analyzeSpeech(samples, audioContext.sampleRate);
+avatar.update({ mouth, speech: level });`}
+          />
+          <Callout>
+            <code>useAvatarAssistant</code> does this for you whenever your <code>speak</code> function returns plain audio. When it returns
+            visemes too, those exact shapes win, read 40 ms ahead of the audio so the lips lead the sound slightly, as real lips do.
           </Callout>
           <h3>Exact lip shapes</h3>
           <p>

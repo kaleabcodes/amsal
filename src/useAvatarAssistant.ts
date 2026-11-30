@@ -3,6 +3,9 @@ import { assistantLook, extractMood, moodSegments, speakable, speakingTime, type
 import type { AvatarMood, AvatarState } from './core/types.ts';
 import { canSay, createVoice, type SayOptions, type Voice, type VoiceOptions } from './voice.ts';
 import { visemeAt, type Viseme, type VisemeCue } from './core/person/viseme.ts';
+import type { MouthPose } from './core/lipsync.ts';
+
+const LEAD = 0.04;
 
 export function useVoice(options?: VoiceOptions): Voice | null {
   const [voice, setVoice] = useState<Voice | null>(null);
@@ -35,7 +38,7 @@ export interface AvatarAssistantOptions {
 }
 
 export interface AvatarAssistant {
-  avatarProps: { state: AvatarState; mood: AvatarMood; speech?: () => number; viseme?: () => Viseme | undefined };
+  avatarProps: { state: AvatarState; mood: AvatarMood; speech?: () => number; viseme?: () => Viseme | undefined; mouth?: () => MouthPose | undefined };
   state: AvatarState;
   mood: AvatarMood;
   text: string;
@@ -169,10 +172,11 @@ export function useAvatarAssistant(options: AvatarAssistantOptions): AvatarAssis
   );
 
   const state = assistantLook({ status, listening, voiceSpeaking: speaking || mouthing, justFinished });
-  const viseme = useMemo(() => (voice ? () => (cues.current ? visemeAt(cues.current, voice.time()) : undefined) : undefined), [voice]);
+  const viseme = useMemo(() => (voice ? () => (cues.current ? visemeAt(cues.current, voice.time() + LEAD) : undefined) : undefined), [voice]);
+  const lipShape = useMemo(() => (voice?.mouth ? () => (cues.current ? undefined : voice.mouth?.()) : undefined), [voice]);
   const speech = speaking && voice ? voice.level : undefined;
   return {
-    avatarProps: speech ? { state, mood, speech, ...(viseme ? { viseme } : {}) } : { state, mood },
+    avatarProps: speech ? { state, mood, speech, ...(viseme ? { viseme } : {}), ...(lipShape ? { mouth: lipShape } : {}) } : { state, mood },
     state,
     mood,
     text: extracted.text,

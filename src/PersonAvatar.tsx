@@ -27,6 +27,7 @@ export function PersonAvatar({ size, className, style, ...options }: PersonAvata
         gaze: typeof options.lookAt === 'object' ? (options.lookAt ?? undefined) : undefined,
         viseme: typeof options.viseme === 'string' ? options.viseme : undefined,
         speech: typeof options.speech === 'number' ? options.speech : undefined,
+        mouth: typeof options.mouth === 'object' ? options.mouth : undefined,
         expression: typeof options.expression === 'object' ? options.expression : undefined,
         time: 0,
         reducedMotion: true,
@@ -46,11 +47,11 @@ export function PersonAvatar({ size, className, style, ...options }: PersonAvata
     };
   }, []);
 
-  const { definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, still: holdStill, label, material, speech, viseme, expression } = options;
+  const { definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, still: holdStill, label, material, speech, viseme, mouth, expression } = options;
   const expressionKey = typeof expression === 'object' ? JSON.stringify(expression) : expression;
   useEffect(() => {
     person.current?.update(latest.current);
-  }, [definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, holdStill, label, material, speech, viseme, expressionKey]);
+  }, [definition, state, mood, yaw, pitch, followPointer, lookAt, holdGaze, reducedMotion, holdStill, label, material, speech, viseme, mouth, expressionKey]);
 
   const decorative = label === '';
   return (
