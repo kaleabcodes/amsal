@@ -75,6 +75,10 @@
       "types": "./lib/types/assistant.d.ts",
       "default": "./lib/assistant.js"
     },
+    "./live": {
+      "types": "./lib/types/live.d.ts",
+      "default": "./lib/live.js"
+    },
     "./person.schema.json": "./schema/person.schema.json",
     "./package.json": "./package.json"
   },

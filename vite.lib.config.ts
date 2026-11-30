@@ -10,7 +10,7 @@ export default defineConfig({
     sourcemap: true,
     minify: true,
     lib: {
-      entry: { index: 'src/core/index.ts', dom: 'src/dom.ts', react: 'src/react.ts', native: 'src/native/index.ts', examples: 'src/examples.ts', element: 'src/element.ts', voice: 'src/voice.ts', assistant: 'src/assistant.ts' },
+      entry: { index: 'src/core/index.ts', dom: 'src/dom.ts', react: 'src/react.ts', native: 'src/native/index.ts', examples: 'src/examples.ts', element: 'src/element.ts', voice: 'src/voice.ts', assistant: 'src/assistant.ts', live: 'src/live.ts' },
       formats: ['es'],
     },
     rolldownOptions: {
