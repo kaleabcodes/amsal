@@ -21,7 +21,7 @@ export interface ChatMessage {
 const json = (status: number, error: string) =>
   new Response(JSON.stringify({ error }), { status, headers: { 'content-type': 'application/json' } });
 
-function readMessages(body: unknown): ChatMessage[] | null {
+export function readMessages(body: unknown): ChatMessage[] | null {
   const list = (body as { messages?: unknown })?.messages;
   if (!Array.isArray(list)) return null;
   const messages = list

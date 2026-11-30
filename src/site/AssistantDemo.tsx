@@ -17,21 +17,24 @@ import { DEFAULT_ASSISTANT, useAssistantPick, voiceFor } from './assistantPick';
 const LOOK_AHEAD = { x: 0, y: 0 };
 
 const SCRIPT: { match: RegExp; reply: string }[] = [
-  { match: /\b(down|outage|crash|crashed|broke|broken|fire|panic)\b/i, reply: '[mood:scared] Oh no, that’s alarming! [mood:calm] Okay, deep breath. Roll back the last deploy first, then we’ll read the logs together.' },
-  { match: /\b(shipped|launched|released|finished|did it|passed|won)\b/i, reply: '[mood:proud] You shipped it! That’s a real achievement. [mood:excited] Go celebrate, you earned it!' },
-  { match: /\b(sad|bad|tired|awful|rough|stress|lonely|lost)\b/i, reply: '[mood:loving] I’m sorry it’s a rough one. You don’t have to fix everything today. [mood:calm] What’s one small thing I can help with?' },
-  { match: /\b(angry|mad|hate|furious|annoyed)\b/i, reply: '[mood:calm] That sounds really frustrating, and it’s okay to feel that way. Tell me what happened.' },
-  { match: /\b(joke|funny|laugh)\b/i, reply: '[mood:curious] Why did the avatar go to school? [mood:happy] To improve its expressions! Ha!' },
-  { match: /\b(guess what|wow|really|no way|did you know)\b/i, reply: '[mood:surprised] Wait, really? I did not see that coming! Tell me more.' },
-  { match: /\b(confus|don’t understand|don't understand|makes no sense|huh)/i, reply: '[mood:confused] Hmm, I’m a little lost too. [mood:curious] Can you tell me which part feels unclear?' },
-  { match: /\b(cute|pretty|beautiful|smart|best|love you|amazing)\b/i, reply: '[mood:shy] Oh, stop it, you’re making me blush. Thank you!' },
-  { match: /\b(thank|thanks|appreciate)\b/i, reply: '[mood:loving] You’re so welcome. I’m always happy to help.' },
-  { match: /\b(how|work|works|ai|model|llm|mood)\b/i, reply: '[mood:curious] Your chat tells me where the conversation is, and the model starts each reply with a mood tag. [mood:excited] I show that feeling while I talk!' },
-  { match: /\b(install|npm|setup|use|react|next)\b/i, reply: '[mood:excited] Run npm install amsal-avatars, then add the useAvatarAssistant hook to your chat. Any AI provider works.' },
-  { match: /\b(hi|hello|hey|selam|salam)\b/i, reply: '[mood:excited] Selam! I’m an Amsal avatar. Tell me some news, ask for a joke, or tell me how your day is going.' },
+  { match: /ወድቋል|ተበላሽ|down|outage|crash|broke/i, reply: '[mood:scared] ወይኔ፣ ይሄ ያስደነግጣል! [mood:calm] እሺ፣ በረጅሙ ይተንፍሱ። መጀመሪያ የመጨረሻውን ለውጥ ይመልሱ፣ ከዚያ ሎጎቹን አብረን እናያለን።' },
+  { match: /ለቀቅኩ|ጨረስኩ|አሸነፍኩ|shipped|launched|finished|passed/i, reply: '[mood:proud] አስለቀቁት! ይሄ ትልቅ ስኬት ነው። [mood:excited] እንኳን ደስ ያለዎት፣ ይገባዎታል!' },
+  { match: /ከባድ ቀን|አዝኛለሁ|ደክሞኛል|ተጨንቄ|sad|tired|rough|stress/i, reply: '[mood:loving] ከባድ ቀን ስለሆነ አዝናለሁ። ዛሬ ሁሉንም መፍታት የለብዎትም። [mood:calm] በአንድ ትንሽ ነገር ልርዳዎት?' },
+  { match: /ተናደድኩ|angry|mad|furious|annoyed/i, reply: '[mood:calm] ይሄ በጣም ያበሳጫል፣ እንደዚህ መሰማቱ ችግር የለውም። ምን እንደተፈጠረ ይንገሩኝ።' },
+  { match: /ቀልድ|ያስቁኝ|joke|funny|laugh/i, reply: '[mood:curious] አቫታሩ ለምን ትምህርት ቤት ሄደ? [mood:happy] ፊቱን ለማሳመር! ሃሃ!' },
+  { match: /ምን አዲስ|ታውቃለህ|ታውቂያለሽ|guess what|really|no way/i, reply: '[mood:surprised] እውነት? አልጠበቅኩትም ነበር! የበለጠ ይንገሩኝ።' },
+  { match: /አመሰግናለሁ|thank|thanks/i, reply: '[mood:loving] ምንም አይደለም። ሁልጊዜ ለመርዳት ደስተኛ ነኝ።' },
+  { match: /እንዴት|ይሰራል|how|work|ai|model|mood/i, reply: '[mood:curious] ቻትዎ ውይይቱ የት እንዳለ ይነግረኛል፣ ሞዴሉም እያንዳንዱን መልስ በስሜት ምልክት ይጀምራል። [mood:excited] ስናገር ያንን ስሜት አሳያለሁ!' },
+  { match: /ሰላም|ጤና ይስጥልኝ|hi|hello|hey|selam/i, reply: '[mood:excited] ሰላም! እኔ የአምሳል አቫታር ነኝ። ዜና ይንገሩኝ፣ ቀልድ ይጠይቁኝ፣ ወይም ቀንዎ እንዴት እንደሆነ ይንገሩኝ።' },
 ];
-const FALLBACK = '[mood:curious] Interesting! In a real app a model would answer here. Try one of the suggestions below.';
-const SUGGESTIONS = ['Hello!', 'Tell me a joke', 'I shipped my app!', 'I’m having a rough day', 'Production is down!', 'Guess what?'];
+const FALLBACK = '[mood:curious] አስደሳች ነው! በእውነተኛ መተግበሪያ ውስጥ ሞዴል እዚህ ይመልሳል። ከታች ካሉት አንዱን ይሞክሩ።';
+const SUGGESTIONS = ['ሰላም!', 'ቀልድ ይንገሩኝ', 'መተግበሪያዬን ለቀቅኩ!', 'ዛሬ ከባድ ቀን ነበር', 'ሰርቨሩ ወድቋል!', 'ምን አዲስ ነገር አለ?'];
+
+const GEEZ: Record<string, string> = {
+  hirut: 'ሂሩት', selam: 'ሰላም', almaz: 'አልማዝ', tesfaye: 'ተስፋዬ', dawit: 'ዳዊት', abebe: 'አበበ', tigist: 'ትዕግስት', makeda: 'ማክዳ',
+  kidist: 'ቅድስት', senait: 'ሰናይት', biniam: 'ቢንያም', bontu: 'ቦንቱ', tadesse: 'ታደሰ', fikru: 'ፍቅሩ', liya: 'ሊያ', abdi: 'አብዲ',
+  haile: 'ኃይሌ', meron: 'ሜሮን', bekele: 'በቀለ', nahom: 'ናሆም', yonas: 'ዮናስ', rahel: 'ራሔል', amanuel: 'አማኑኤል',
+};
 
 type Line = { id: number; role: 'user' | 'assistant'; text: string };
 type Source = 'checking' | 'live' | 'script';
@@ -40,8 +43,37 @@ const CHAT_URL = 'api/chat';
 const SPEAK_URL = 'api/speak';
 const LIVE_URL = '/api/live-token';
 
-async function speakOnServer(text: string, signal: AbortSignal, mood: AvatarMood | undefined, voice: string): Promise<Blob> {
-  const res = await fetch(SPEAK_URL, {
+async function* framedAudio(body: ReadableStream<Uint8Array>): AsyncGenerator<Uint8Array> {
+  const reader = body.getReader();
+  let buffer = new Uint8Array(0);
+  const fill = async (size: number) => {
+    while (buffer.length < size) {
+      const { done, value } = await reader.read();
+      if (done) return false;
+      const next = new Uint8Array(buffer.length + value.length);
+      next.set(buffer);
+      next.set(value, buffer.length);
+      buffer = next;
+    }
+    return true;
+  };
+  try {
+    for (;;) {
+      if (!(await fill(4))) return;
+      const size = new DataView(buffer.buffer, buffer.byteOffset, 4).getUint32(0);
+      buffer = buffer.slice(4);
+      if (size === 0) return;
+      if (!(await fill(size))) return;
+      yield buffer.slice(0, size);
+      buffer = buffer.slice(size);
+    }
+  } finally {
+    reader.cancel().catch(() => {});
+  }
+}
+
+async function speakOnServer(text: string, signal: AbortSignal, mood: AvatarMood | undefined, voice: string, stream = false): Promise<Blob | { audio: AsyncIterable<Uint8Array> }> {
+  const res = await fetch(stream ? `${SPEAK_URL}?stream=1` : SPEAK_URL, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ text, mood, voice }),
@@ -51,16 +83,19 @@ async function speakOnServer(text: string, signal: AbortSignal, mood: AvatarMood
     const data = (await res.json().catch(() => null)) as { error?: string; retryAfter?: number } | null;
     throw Object.assign(new Error(data?.error ?? `Speech answered ${res.status}.`), { retryAfter: data?.retryAfter });
   }
+  if (res.body && res.headers.get('content-type')?.includes('x-addis-frames')) return { audio: framedAudio(res.body) };
   return res.blob();
 }
 
-const greeting = (name: string) => `[mood:excited] Hi, I’m ${name}. Tell me something and watch my face!`;
+const greeting = (name: string) => `[mood:excited] ሰላም! እኔ ${name} ነኝ። አንድ ነገር ይንገሩኝ፣ ስሜቴን በፊቴ ይመልከቱ!`;
 
 export function AssistantDemo() {
   const pickId = useAssistantPick();
   const person = useMemo(() => asPortrait(getPerson(pickId) ?? getPerson(DEFAULT_ASSISTANT)!), [pickId]);
   const name = person.name;
-  const speakAs = useMemo(() => (text: string, signal: AbortSignal, mood?: AvatarMood) => speakOnServer(text, signal, mood, voiceFor(person.id)), [person.id]);
+  const localName = GEEZ[person.id] ?? person.name;
+  const [provider, setProvider] = useState<'addis' | 'gemini'>('addis');
+  const speakAs = useMemo(() => (text: string, signal: AbortSignal, mood?: AvatarMood) => speakOnServer(text, signal, mood, voiceFor(person.id), provider === 'addis'), [person.id, provider]);
   const voice = useVoice();
   const [voiceOn, setVoiceOn] = useState(true);
   const [status, setStatus] = useState<ChatStatus>('ready');
@@ -81,7 +116,7 @@ export function AssistantDemo() {
   }, []);
   const canSpeak = serverVoice || browserVoice;
   const [input, setInput] = useState('');
-  const [log, setLog] = useState<Line[]>(() => [{ id: 0, role: 'assistant', text: greeting(name) }]);
+  const [log, setLog] = useState<Line[]>(() => [{ id: 0, role: 'assistant', text: greeting(localName) }]);
   const timers = useRef<number[]>([]);
   const request = useRef<AbortController | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -114,7 +149,10 @@ export function AssistantDemo() {
     const controller = new AbortController();
     fetch(CHAT_URL, { signal: controller.signal })
       .then((r) => (r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : null))
-      .then((data: { ready?: boolean } | null) => setSource(data?.ready ? 'live' : 'script'))
+      .then((data: { ready?: boolean; provider?: string } | null) => {
+        setSource(data?.ready ? 'live' : 'script');
+        if (data?.provider === 'gemini') setProvider('gemini');
+      })
       .catch(() => !controller.signal.aborted && setSource('script'));
     return () => controller.abort();
   }, []);
@@ -193,8 +231,8 @@ export function AssistantDemo() {
     endLive();
     setStatus('ready');
     setNotice('');
-    setLog([{ id: Date.now(), role: 'assistant', text: greeting(name) }]);
-  }, [pickId, name]);
+    setLog([{ id: Date.now(), role: 'assistant', text: greeting(localName) }]);
+  }, [pickId, localName]);
 
   const setReply = (id: number, text: string) => setLog((l) => l.map((line) => (line.id === id ? { ...line, text } : line)));
 
@@ -280,7 +318,7 @@ export function AssistantDemo() {
         </h2>
         <p className="section-sub" data-stagger>
           Connect any model and the avatar listens while you type, thinks while it waits, picks its own mood,
-          and talks with lips that follow the voice. {name} here runs on Gemini; yours can use any model.
+          and talks with lips that follow the voice. {provider === 'addis' ? <>{name} here speaks Amharic with Addis AI; yours can use any model.</> : <>{name} here runs on Gemini; yours can use any model.</>}
         </p>
       </div>
 
@@ -291,11 +329,11 @@ export function AssistantDemo() {
           </div>
           <div className="talk-meta" aria-live="polite">
             <span className={`talk-dot is-${shownState}`} />
-            {live === 'connecting' ? 'Connecting…' : live === 'hearing' ? 'Listening to you' : live === 'listening' ? 'Talk to me' : shownState === 'speaking' ? 'Speaking' : shownState === 'thinking' ? 'Thinking…' : shownState === 'listening' ? 'Listening' : shownState === 'blocked' ? 'Something went wrong' : 'Ready'}
+            {live === 'connecting' ? 'በመገናኘት ላይ…' : live === 'hearing' ? 'እርስዎን በማዳመጥ ላይ' : live === 'listening' ? 'ያናግሩኝ' : shownState === 'speaking' ? 'በመናገር ላይ' : shownState === 'thinking' ? 'በማሰብ ላይ…' : shownState === 'listening' ? 'በማዳመጥ ላይ' : shownState === 'blocked' ? 'ችግር ተፈጥሯል' : 'ዝግጁ'}
             <span className="talk-mood">{live === 'off' ? assistant.mood : 'voice'}</span>
           </div>
           <p className={`talk-source is-${source}`}>
-            {source === 'script' ? `${name} · scripted demo` : name}
+            {source === 'script' ? `${localName} · የሙከራ ማሳያ` : localName}
           </p>
         </div>
 
@@ -322,7 +360,7 @@ export function AssistantDemo() {
               send(input);
             }}
           >
-            <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={`Say something to ${name}…`} aria-label={`Message to ${name}`} maxLength={200} />
+            <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={`ለ${localName} መልእክት ይጻፉ…`} aria-label={`Message to ${name}`} maxLength={200} />
             {source === 'live' && (
               <button
                 type="button"
@@ -350,7 +388,7 @@ export function AssistantDemo() {
                   assistant.stop();
                 }}
               />
-              {voicePause && !serverVoice ? voicePause : !canSpeak ? 'This browser can’t speak' : serverVoice ? 'Read replies aloud (Gemini voice)' : 'Read replies aloud'}
+              {voicePause && !serverVoice ? voicePause : !canSpeak ? 'This browser can’t speak' : serverVoice ? `መልሶችን በድምፅ ያንብቡ (${provider === 'addis' ? 'Addis AI' : 'Gemini'})` : 'መልሶችን በድምፅ ያንብቡ'}
             </label>
             <a className="text-link" href={href('docs', 'assistant')}>
               Build your own <Glyph name="arrow" size={15} />
