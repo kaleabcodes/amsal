@@ -1,3 +1,4 @@
+import { quotaWait, tooMany } from './limit.ts';
 import { AVATAR_MOODS, type AvatarMood } from '../src/core/types.ts';
 
 const MODELS = ['gemini-3.8-flash-tts', 'gemini-2.5-flash-preview-tts'];
@@ -71,6 +72,7 @@ export async function handleSpeak(request: Request, apiKey: string | undefined):
     });
 
   let status = 502;
+  let quota = 0;
   for (const model of MODELS) {
     let res: Response;
     try {
@@ -85,6 +87,7 @@ export async function handleSpeak(request: Request, apiKey: string | undefined):
     }
     if (!res.ok) {
       status = res.status;
+      if (res.status === 429) quota = Math.max(quota, await quotaWait(res));
       if (res.status === 503 || res.status === 429 || res.status === 404) continue;
       break;
     }
@@ -101,6 +104,7 @@ export async function handleSpeak(request: Request, apiKey: string | undefined):
       headers: { 'content-type': 'audio/wav', 'cache-control': 'no-store' },
     });
   }
-  const busy = status === 503 || status === 429;
+  if (quota) return tooMany('The voice', quota);
+  const busy = status === 503;
   return json(busy ? 503 : 502, busy ? 'The voice is busy, try again in a moment.' : `The speech model answered ${status}.`);
 }

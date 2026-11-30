@@ -8,6 +8,7 @@ import { getPerson } from '../examples';
 import { PersonAvatar } from '../PersonAvatar';
 import { canSay } from '../voice';
 import { useAvatarAssistant, useVoice } from '../useAvatarAssistant';
+import { connectGeminiLive, type LiveState, type LiveTalk } from '../live';
 import { CodeBlock, Glyph } from './parts';
 import { href } from './router';
 
@@ -37,6 +38,7 @@ type Source = 'checking' | 'live' | 'script';
 
 const CHAT_URL = 'api/chat';
 const SPEAK_URL = 'api/speak';
+const LIVE_URL = '/api/live-token';
 
 async function speakOnServer(text: string, signal: AbortSignal, mood: AvatarMood | undefined, voice: string): Promise<Blob> {
   const res = await fetch(SPEAK_URL, {
@@ -45,7 +47,10 @@ async function speakOnServer(text: string, signal: AbortSignal, mood: AvatarMood
     body: JSON.stringify({ text, mood, voice }),
     signal,
   });
-  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `Speech answered ${res.status}.`);
+  if (!res.ok) {
+    const data = (await res.json().catch(() => null)) as { error?: string; retryAfter?: number } | null;
+    throw Object.assign(new Error(data?.error ?? `Speech answered ${res.status}.`), { retryAfter: data?.retryAfter });
+  }
   return res.blob();
 }
 
@@ -62,9 +67,18 @@ export function AssistantDemo() {
   const [source, setSource] = useState<Source>('checking');
   const [notice, setNotice] = useState('');
   const [serverVoiceFailed, setServerVoiceFailed] = useState(false);
+  const retryVoice = useRef<number | undefined>(undefined);
+  const [voicePause, setVoicePause] = useState('');
+  useEffect(() => () => window.clearTimeout(retryVoice.current), []);
   const serverVoice = source === 'live' && !serverVoiceFailed;
   const [browserVoice, setBrowserVoice] = useState(false);
-  useEffect(() => setBrowserVoice(canSay()), []);
+  useEffect(() => {
+    if (!canSay()) return;
+    const check = () => setBrowserVoice(window.speechSynthesis.getVoices().length > 0);
+    check();
+    window.speechSynthesis.addEventListener?.('voiceschanged', check);
+    return () => window.speechSynthesis.removeEventListener?.('voiceschanged', check);
+  }, []);
   const canSpeak = serverVoice || browserVoice;
   const [input, setInput] = useState('');
   const [log, setLog] = useState<Line[]>(() => [{ id: 0, role: 'assistant', text: greeting(name) }]);
@@ -79,10 +93,20 @@ export function AssistantDemo() {
     listening: input.trim().length > 0,
     voice,
     speak: !voiceOn || !canSpeak ? false : serverVoice ? speakAs : 'browser',
+    speakWhileStreaming: true,
     defaultMood: 'neutral',
-    onSpeakError: () => {
+    onSpeakError: (error) => {
+      const wait = (error as { retryAfter?: number })?.retryAfter;
       setServerVoiceFailed(true);
-      setNotice('The voice service didn’t answer, so replies now use your browser’s voice.');
+      window.clearTimeout(retryVoice.current);
+      retryVoice.current = window.setTimeout(() => {
+        setServerVoiceFailed(false);
+        setVoicePause('');
+        setNotice('');
+      }, Math.min(1800, Math.max(10, wait ?? 20)) * 1000);
+      const why = wait && error instanceof Error ? error.message.replace(/^The voice/, `${name}’s voice`) : 'The voice service is busy.';
+      setVoicePause(why);
+      setNotice(browserVoice ? `${why} Replies use your browser’s voice until then.` : `${why} You can keep chatting in text.`);
     },
   });
 
@@ -106,6 +130,59 @@ export function AssistantDemo() {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
   }, [log]);
 
+  const [live, setLive] = useState<LiveState | 'off'>('off');
+  const liveTalk = useRef<LiveTalk | null>(null);
+  const liveTimer = useRef<number | undefined>(undefined);
+  const lastSpeaker = useRef<'user' | 'assistant' | null>(null);
+
+  const endLive = () => {
+    window.clearTimeout(liveTimer.current);
+    liveTalk.current?.close();
+    liveTalk.current = null;
+    lastSpeaker.current = null;
+    setLive('off');
+  };
+
+  const startLive = async () => {
+    if (!voice) return;
+    assistant.stop();
+    setNotice('');
+    setLive('connecting');
+    try {
+      const res = await fetch(LIVE_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ person: person.id }) });
+      const data = (await res.json().catch(() => null)) as { token?: string; error?: string } | null;
+      if (!res.ok || !data?.token) throw new Error(data?.error ?? `The voice service answered ${res.status}.`);
+      const token = data.token;
+      liveTalk.current = await connectGeminiLive({
+        token: async () => token,
+        voice,
+        onState: (next) => setLive(next === 'closed' ? 'off' : next),
+        onTranscript: (role, text) => {
+          setLog((l) => {
+            const lastLine = l[l.length - 1];
+            if (lastSpeaker.current === role && lastLine?.role === role) return [...l.slice(0, -1), { ...lastLine, text: lastLine.text + text }];
+            lastSpeaker.current = role;
+            return [...l, { id: Date.now() + Math.random(), role, text: text.trimStart() }];
+          });
+        },
+        onError: () => {
+          setNotice('The voice chat dropped. Tap the microphone to start again.');
+          endLive();
+        },
+      });
+      liveTimer.current = window.setTimeout(() => {
+        setNotice('Voice chats end after three minutes. Tap the microphone to talk again.');
+        endLive();
+      }, 180_000);
+    } catch (error) {
+      const blocked = error instanceof DOMException && error.name === 'NotAllowedError';
+      setNotice(blocked ? 'Allow the microphone to talk out loud.' : `${error instanceof Error ? error.message : 'The voice chat could not start.'} You can still type.`);
+      endLive();
+    }
+  };
+
+  useEffect(() => () => endLive(), []);
+
   const firstPick = useRef(pickId);
   useEffect(() => {
     if (firstPick.current === pickId) return;
@@ -113,6 +190,7 @@ export function AssistantDemo() {
     timers.current.forEach((t) => window.clearTimeout(t));
     timers.current = [];
     request.current?.abort();
+    endLive();
     setStatus('ready');
     setNotice('');
     setLog([{ id: Date.now(), role: 'assistant', text: greeting(name) }]);
@@ -187,6 +265,12 @@ export function AssistantDemo() {
 
   const clean = (line: Line) => (line === last ? assistant.text : line.text.replace(/\[\s*mood\s*:[^\]]*\]\s*/gi, ''));
 
+  const talking = live !== 'off' && voice;
+  const shownState = !talking ? assistant.state : live === 'speaking' ? 'speaking' : live === 'hearing' ? 'listening' : live === 'connecting' ? 'thinking' : 'idle';
+  const avatarProps = talking
+    ? { state: shownState, mood: 'happy' as const, ...(live === 'speaking' ? { speech: voice.level, mouth: voice.mouth } : {}) }
+    : assistant.avatarProps;
+
   return (
     <section className="section" id="assistant" aria-labelledby="assistant-title">
       <div className="section-head" data-reveal>
@@ -203,12 +287,12 @@ export function AssistantDemo() {
       <div className="talk" id="talk" data-reveal>
         <div className="talk-stage" data-stagger>
           <div className="talk-disc">
-            <PersonAvatar key={person.id} definition={person} {...assistant.avatarProps} lookAt={LOOK_AHEAD} label={`${name}, ${assistant.state}`} />
+            <PersonAvatar key={person.id} definition={person} {...avatarProps} lookAt={LOOK_AHEAD} label={`${name}, ${shownState}`} />
           </div>
           <div className="talk-meta" aria-live="polite">
-            <span className={`talk-dot is-${assistant.state}`} />
-            {assistant.state === 'speaking' ? 'Speaking' : assistant.state === 'thinking' ? 'Thinking…' : assistant.state === 'listening' ? 'Listening' : assistant.state === 'blocked' ? 'Something went wrong' : 'Ready'}
-            <span className="talk-mood">{assistant.mood}</span>
+            <span className={`talk-dot is-${shownState}`} />
+            {live === 'connecting' ? 'Connecting…' : live === 'hearing' ? 'Listening to you' : live === 'listening' ? 'Talk to me' : shownState === 'speaking' ? 'Speaking' : shownState === 'thinking' ? 'Thinking…' : shownState === 'listening' ? 'Listening' : shownState === 'blocked' ? 'Something went wrong' : 'Ready'}
+            <span className="talk-mood">{live === 'off' ? assistant.mood : 'voice'}</span>
           </div>
           <p className={`talk-source is-${source}`}>
             {source === 'script' ? `${name} · scripted demo` : name}
@@ -239,6 +323,18 @@ export function AssistantDemo() {
             }}
           >
             <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={`Say something to ${name}…`} aria-label={`Message to ${name}`} maxLength={200} />
+            {source === 'live' && (
+              <button
+                type="button"
+                className={`talk-mic${live !== 'off' ? ' is-on' : ''}`}
+                onClick={() => (live === 'off' ? void startLive() : endLive())}
+                aria-pressed={live !== 'off'}
+                aria-label={live === 'off' ? `Talk to ${name} with your voice` : 'End the voice chat'}
+                title={live === 'off' ? 'Talk with your voice' : 'End the voice chat'}
+              >
+                <Glyph name={live === 'off' ? 'mic' : 'micOff'} size={18} />
+              </button>
+            )}
             <button type="submit" className="btn btn-lime" disabled={!input.trim() || status !== 'ready'} aria-label="Send">
               <Glyph name="arrow" size={17} />
             </button>
@@ -254,7 +350,7 @@ export function AssistantDemo() {
                   assistant.stop();
                 }}
               />
-              {!canSpeak ? 'This browser can’t speak' : serverVoice ? 'Read replies aloud (Gemini voice)' : 'Read replies aloud'}
+              {voicePause && !serverVoice ? voicePause : !canSpeak ? 'This browser can’t speak' : serverVoice ? 'Read replies aloud (Gemini voice)' : 'Read replies aloud'}
             </label>
             <a className="text-link" href={href('docs', 'assistant')}>
               Build your own <Glyph name="arrow" size={15} />

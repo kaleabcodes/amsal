@@ -2585,6 +2585,48 @@ table {
   }
 }
 
+.talk-mic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+
+  &:hover {
+    border-color: var(--lime);
+    color: var(--lime);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lime);
+    outline-offset: 2px;
+  }
+
+  &.is-on {
+    background: #e5484d;
+    border-color: #e5484d;
+    color: #fff;
+    animation: mic-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes mic-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.45); }
+  50% { box-shadow: 0 0 0 7px rgba(229, 72, 77, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .talk-mic.is-on {
+    animation: none;
+  }
+}
+
 .talk-form {
   display: flex;
   gap: 8px;

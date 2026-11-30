@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkLimit, limited } from '../server/limit.ts';
+import { checkLimit, limited, quotaWait, tooMany, waitPhrase } from '../server/limit.ts';
 
 describe('API rate limit', () => {
   it('allows a burst up to the minute limit, then asks to wait, per visitor', () => {
@@ -27,5 +27,24 @@ describe('API rate limit', () => {
     expect(res.headers.get('retry-after')).toMatch(/^\d+$/);
     expect((await res.json()).error).toMatch(/Try again/);
     expect(limited('describe', new Request('http://x/api/describe', { headers: { 'x-forwarded-for': '9.9.9.9' } }))).toBeNull();
+  });
+});
+
+describe('provider quota', () => {
+  it('reads the retry delay Google sends with a quota error', async () => {
+    const google = new Response(JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', details: [{ '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '37.2s' }] } }), { status: 429 });
+    expect(await quotaWait(google)).toBe(38);
+    expect(await quotaWait(new Response('{}', { status: 429 }))).toBe(60);
+  });
+
+  it('tells people how long to wait, in plain words', async () => {
+    expect(waitPhrase(38)).toBe('about 40 seconds');
+    expect(waitPhrase(600)).toBe('about 10 minutes');
+    const res = tooMany('The voice', 38);
+    expect(res.status).toBe(429);
+    expect(res.headers.get('retry-after')).toBe('38');
+    const body = await res.json();
+    expect(body.error).toBe('The voice has reached its limit for now. Try again in about 40 seconds.');
+    expect(body.retryAfter).toBe(38);
   });
 });

@@ -1,3 +1,4 @@
+import { quotaWait, tooMany } from './limit.ts';
 import { MOOD_INSTRUCTIONS } from '../src/assistant.ts';
 import { getPerson } from '../src/core/person/examples.ts';
 
@@ -5,7 +6,7 @@ const MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
 const MAX_MESSAGES = 12;
 const MAX_CHARS = 1000;
 
-const instructions = (name: string) =>
+export const instructions = (name: string) =>
   `You are ${name}, the friendly avatar on the Amsal website. Amsal is an open-source (MIT) library of ` +
   `animated SVG avatars for the web, React, Next.js and React Native; avatars can show states ` +
   `(idle, listening, thinking, speaking, done, blocked) and moods, and can be connected to any AI ` +
@@ -98,13 +99,14 @@ export async function handleChat(request: Request, apiKey: string | undefined): 
   let upstream: Response;
   try {
     const asked = (body as { person?: unknown })?.person;
-    const name = (typeof asked === 'string' && getPerson(asked)?.name) || 'Selam';
+    const name = (typeof asked === 'string' && getPerson(asked)?.name) || 'Hirut';
     upstream = await askGemini(messages, apiKey, name, request.signal);
   } catch {
     return json(502, 'Could not reach the model.');
   }
+  if (upstream.status === 429) return tooMany('The chat', await quotaWait(upstream));
   if (!upstream.ok || !upstream.body) {
-    const busy = upstream.status === 503 || upstream.status === 429;
+    const busy = upstream.status === 503;
     return json(busy ? 503 : 502, busy ? 'The model is busy, try again in a moment.' : `The model answered ${upstream.status}.`);
   }
   return new Response(textStream(upstream.body), {

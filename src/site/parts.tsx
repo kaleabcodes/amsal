@@ -25,6 +25,8 @@ import {
   Tick02Icon,
   Video01Icon,
   ViewIcon,
+  Mic01Icon,
+  MicOff01Icon,
 } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { copyText } from '../studio/files';
@@ -56,7 +58,7 @@ export function Brand({ to = 'home' as Route }: { to?: Route }) {
   );
 }
 
-export type GlyphName = 'arrow' | 'play' | 'copy' | 'check' | 'github' | 'npm' | 'sun' | 'moon' | 'menu' | 'close' | 'spark' | 'layers' | 'code' | 'film' | 'eye' | 'bolt' | 'wand' | 'globe' | 'phone' | 'search' | 'chevron' | 'hash' | 'up';
+export type GlyphName = 'arrow' | 'play' | 'copy' | 'check' | 'github' | 'npm' | 'sun' | 'moon' | 'menu' | 'close' | 'spark' | 'layers' | 'code' | 'film' | 'eye' | 'bolt' | 'wand' | 'globe' | 'phone' | 'search' | 'chevron' | 'hash' | 'up' | 'mic' | 'micOff';
 
 const GLYPHS: Record<GlyphName, IconSvgElement> = {
   arrow: ArrowUpRight01Icon,
@@ -82,6 +84,8 @@ const GLYPHS: Record<GlyphName, IconSvgElement> = {
   chevron: ArrowDown01Icon,
   hash: HashtagIcon,
   up: ArrowUp02Icon,
+  mic: Mic01Icon,
+  micOff: MicOff01Icon,
 };
 
 export function Glyph({ name, size = 18 }: { name: GlyphName; size?: number }) {
