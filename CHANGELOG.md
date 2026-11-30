@@ -2,7 +2,7 @@
 
 All notable changes to `amsal-avatars`. Versions follow [semver](https://semver.org): while the version is `0.x`, a minor release may change behavior, and the person format keeps `version: 1` until a breaking change, which would come with a migration.
 
-## Unreleased
+## 0.3.1 — 2026-11-30
 - `voice.playChunks(chunks)` plays speech that arrives in pieces (for example a streamed text-to-speech response), decoding and queueing each piece with lip-sync as it lands. `useAvatarAssistant` accepts `{ audio: AsyncIterable<Uint8Array> }` from `speak`.
 
 ## 0.3.0 — 2026-11-30
