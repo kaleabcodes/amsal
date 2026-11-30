@@ -23,6 +23,7 @@ const SECTIONS: { id: string; label: string; group: string; keys: string }[] = [
   { id: 'dom', label: 'Vanilla JS', group: 'Frameworks', keys: 'mountperson dom javascript typescript' },
   { id: 'assistant', label: 'AI assistant', group: 'AI', keys: 'chat llm model useavatarassistant mood instructions gemini claude openai' },
   { id: 'voice', label: 'Voice & lip-sync', group: 'AI', keys: 'speech tts audio createvoice talk mouth' },
+  { id: 'recipes', label: 'Lip-sync recipes', group: 'AI', keys: 'elevenlabs azure headtts kokoro gemini live openai realtime microphone voice chat streaming' },
   { id: 'options', label: 'Options', group: 'Reference', keys: 'props api followpointer lookat material speech' },
   { id: 'states', label: 'States & moods', group: 'Reference', keys: 'thinking speaking done happy sad emotion expression' },
   { id: 'contract', label: 'Person format', group: 'Reference', keys: 'json definition schema hair outfit accessories validate' },
@@ -509,6 +510,137 @@ avatar.update({ viseme: () => visemeAt(cues, voice.time()) });`}
           <Callout>
             The older names still work: <code>closed</code>, <code>wide</code>, <code>round</code> and <code>open</code>.{' '}
             <code>voice.time()</code> is the playback position in seconds, so seeking and pausing stay in step.
+          </Callout>
+        </Section>
+
+        <Section id="recipes" title="Lip-sync recipes">
+          <p>
+            Every recipe below gives the avatar a mouth that follows the speech. Pick the one that matches your voice provider. While a
+            person talks, they also nod on stressed words, raise their brows when the voice rises, and blink at pauses, all from the
+            sound.
+          </p>
+          <h3>Any voice that returns audio</h3>
+          <p>
+            Gemini, OpenAI, Google Cloud, your own server: return the audio and the lips read the sound. Nothing else to set up, in any
+            language.
+          </p>
+          <CodeBlock
+            file="app/page.tsx"
+            code={`useAvatarAssistant({
+  status, reply, voice,
+  speakWhileStreaming: true, // start talking after the first sentence
+  speak: async (text, signal) => (await fetch('/api/tts', { method: 'POST', body: text, signal })).blob(),
+});`}
+          />
+          <h3>ElevenLabs, with exact timing</h3>
+          <CodeBlock
+            file="app/api/tts/route.ts"
+            code={`const res = await fetch(\`https://api.elevenlabs.io/v1/text-to-speech/\${VOICE_ID}/with-timestamps\`, {
+  method: 'POST',
+  headers: { 'xi-api-key': process.env.ELEVENLABS_API_KEY!, 'content-type': 'application/json' },
+  body: JSON.stringify({ text, model_id: 'eleven_flash_v2_5' }),
+});
+const { audio_base64, alignment } = await res.json();
+return Response.json({ audio: audio_base64, alignment });
+
+// in the page: speak returns { audio: base64ToBlob(audio), visemes: visemesFromCharacters(alignment) }`}
+          />
+          <h3>Azure Speech, with visemes</h3>
+          <CodeBlock
+            file="azure.ts"
+            code={`const events = [];
+synthesizer.visemeReceived = (_, e) => events.push({ audioOffset: e.audioOffset, visemeId: e.visemeId });
+// after synthesis: return { audio, visemes: visemesFromAzure(events) }`}
+          />
+          <h3>HeadTTS, free in the browser</h3>
+          <p>
+            <a className="text-link" href="https://github.com/met4citizen/HeadTTS" target="_blank" rel="noreferrer">HeadTTS</a> runs the
+            Kokoro voice model in the browser, with no API key, and returns exact mouth shapes. English only.
+          </p>
+          <CodeBlock
+            file="headtts.ts"
+            code={`import { HeadTTS } from '@met4citizen/headtts';
+import { visemesFromHeadTTS } from 'amsal-avatars';
+
+const tts = new HeadTTS({ endpoints: ['webgpu', 'wasm'], audioCtx: new AudioContext() });
+await tts.connect();
+
+useAvatarAssistant({
+  status, reply, voice,
+  speak: async (text) => {
+    const [message] = await tts.synthesize({ input: text });
+    return { audio: message.data.audio, visemes: visemesFromHeadTTS(message.data) };
+  },
+});`}
+          />
+          <h3>Talk out loud with Gemini Live</h3>
+          <p>
+            A real voice conversation: the visitor talks into the microphone, the person answers out loud, and stops when interrupted.
+            Your server makes a one-time token so the API key never reaches the browser.
+          </p>
+          <CodeBlock
+            file="app/api/live-token/route.ts"
+            code={`export async function POST() {
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY! },
+    body: JSON.stringify({
+      uses: 1,
+      expireTime: new Date(Date.now() + 10 * 60_000).toISOString(),
+      newSessionExpireTime: new Date(Date.now() + 60_000).toISOString(),
+      bidiGenerateContentSetup: {
+        model: 'models/gemini-3.8-live',
+        generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } } },
+        systemInstruction: { parts: [{ text: 'You are Selam, a friendly assistant.' }] },
+        inputAudioTranscription: {},
+        outputAudioTranscription: {},
+      },
+    }),
+  });
+  const { name } = await res.json();
+  return Response.json({ token: name });
+}`}
+          />
+          <CodeBlock
+            file="voice-chat.tsx"
+            code={`import { connectGeminiLive } from 'amsal-avatars/live';
+
+const talk = await connectGeminiLive({
+  token: async () => (await (await fetch('/api/live-token', { method: 'POST' })).json()).token,
+  voice,                                   // from useVoice(): the lips follow the answer
+  onState: (state) => setLive(state),      // connecting, listening, hearing, speaking, closed
+  onTranscript: (role, text) => append(role, text),
+});
+
+<PersonAvatar definition={selam} state={live === 'speaking' ? 'speaking' : live === 'hearing' ? 'listening' : 'idle'}
+  speech={voice.level} mouth={voice.mouth} />
+
+talk.close();`}
+          />
+          <h3>Talk out loud with OpenAI Realtime</h3>
+          <p>
+            Same idea over WebRTC: your server mints a client secret, and the browser connects with it. The answer plays through the
+            voice, so the lips follow it.
+          </p>
+          <CodeBlock
+            file="app/api/realtime-token/route.ts"
+            code={`export async function POST() {
+  const res = await fetch('https://api.openai.com/v1/realtime/client_secrets', {
+    method: 'POST',
+    headers: { Authorization: \`Bearer \${process.env.OPENAI_API_KEY}\`, 'content-type': 'application/json' },
+    body: JSON.stringify({ session: { type: 'realtime', model: 'gpt-realtime-2.1', audio: { output: { voice: 'marin' } } } }),
+  });
+  const { value } = await res.json();
+  return Response.json({ token: value });
+}
+
+// in the browser
+const talk = await connectOpenAIRealtime({ token: getToken, voice, onState: setLive, onTranscript });`}
+          />
+          <Callout>
+            Try both in the <a className="text-link" href="/#assistant">AI demo</a>: type to chat, or press the microphone to talk out
+            loud. In the <a className="text-link" href="/studio">studio</a>, the Voice tab makes any person say a line and downloads it
+            as a video with sound.
           </Callout>
         </Section>
 

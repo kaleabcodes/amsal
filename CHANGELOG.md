@@ -2,7 +2,14 @@
 
 All notable changes to `amsal-avatars`. Versions follow [semver](https://semver.org): while the version is `0.x`, a minor release may change behavior, and the person format keeps `version: 1` until a breaking change, which would come with a migration.
 
-## Unreleased
+## 0.3.0 — 2026-11-30
+- `connectOpenAIRealtime` in `amsal-avatars/live`: the same spoken conversation over OpenAI Realtime (WebRTC), next to `connectGeminiLive`.
+- The `happy` mood keeps the eyes open, with a smiling squint, raised cheeks and a fuller smile, instead of closed arcs. The closed-eye laugh stays for the `done` celebration.
+- Talking gestures: while a person speaks they nod on stressed words, raise their brows when the voice rises, blink at pauses and move their head a little, all from the sound. `analyzeSpeech` now reports the voice pitch; `createTalkGestures` and a `gesture` render option are exported.
+- `amsal-avatars/live`: `connectGeminiLive` holds a spoken conversation with Gemini Live using a one-time token from your server. The microphone streams in, the answer plays through the voice with lip-sync, and the person stops when interrupted.
+- `voice.play` accepts a decoded AudioBuffer, and `voice.stream(samples, sampleRate)` plays raw audio chunks back to back with lip-sync.
+- `useAvatarAssistant({ speakWhileStreaming: true })` starts speaking after the first sentence instead of waiting for the whole reply.
+- `visemesFromHeadTTS` reads HeadTTS (free in-browser Kokoro voice) visemes; `visemesFromText` gives vowels more time than consonants.
 - Lips that read the sound: `voice.mouth()` analyses the playing audio (formants and hiss) and shapes the mouth for each sound, so plain TTS audio, live calls and any language get open, spread, rounded and teeth-together shapes instead of loudness alone. `useAvatarAssistant` uses it automatically when no visemes are given. Also exported as `analyzeSpeech`.
 - Natural mouth motion: talking mouths ease between shapes (open fast, close slower, seal on m, b and p) instead of snapping; visemes are read 40 ms ahead of the audio and the jaw follows loudness. New `mouth` option on every renderer, plus `mouthFromViseme` and `createMouthMotion`.
 - The `sleeping` state shows a floating "Zzz", so a sleeping person reads as asleep even in a still image.

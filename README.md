@@ -249,7 +249,9 @@ export default function Chat() {
 }
 ```
 
-Replies are read aloud with the browser's voice by default. Pass `speak: (text, signal, mood) => fetch('/api/tts', …)` to use any text-to-speech service; the lips follow the real audio. See it live in the [AI demo](https://amsal.kaleabcodes.dev/#assistant).
+Replies are read aloud with the browser's voice by default. Pass `speak: (text, signal, mood) => fetch('/api/tts', …)` to use any text-to-speech service, and `speakWhileStreaming: true` to start talking after the first sentence. See it live in the [AI demo](https://amsal.kaleabcodes.dev/#assistant).
+
+**Lips that read the sound.** With any audio, the mouth shapes itself from the sound: the jaw opens on "aa", the lips spread on "ee", round on "oo" and the teeth meet on "s" and "f". It needs no text or timing data, so it works with every voice and language. While speaking, the person also nods on stressed words, raises their brows when the voice rises and blinks at pauses.
 
 **Exact lip shapes.** For the right mouth shape on every sound, return visemes with the audio. Amsal draws the 15 standard shapes (`sil PP FF TH DD kk CH SS nn RR aa E ih oh ou`) and has adapters for common speech services:
 
@@ -261,6 +263,21 @@ speak: async (text, signal) => {
   return { audio, visemes: visemesFromCharacters(alignment) };
 }
 ```
+
+**Talk out loud.** `amsal-avatars/live` holds a real voice conversation: the visitor speaks into the microphone, the person answers with lip-sync and stops when interrupted. Your server makes a one-time token, so the API key never reaches the browser.
+
+```ts
+import { connectGeminiLive, connectOpenAIRealtime } from 'amsal-avatars/live';
+
+const talk = await connectGeminiLive({
+  token: async () => (await (await fetch('/api/live-token', { method: 'POST' })).json()).token,
+  voice,                                  // from useVoice()
+  onState: setLive,                       // listening, hearing, speaking…
+  onTranscript: (role, text) => append(role, text),
+});
+```
+
+Recipes for Gemini, OpenAI, ElevenLabs, Azure and the free in-browser HeadTTS voice are in the [docs](https://amsal.kaleabcodes.dev/docs#recipes).
 
 ## Options
 
@@ -275,6 +292,7 @@ Shared by `<PersonAvatar />` and `mountPerson`. The React component also takes `
 | `followPointer` | `boolean` | Look at the mouse, pen or finger anywhere on the page. |
 | `lookAt` | `{ x, y } \| null` | A fixed look direction, -1 to 1 per axis. Wins over the pointer. |
 | `speech` | `number \| () => number` | Voice level 0 to 1 that moves the mouth. Pass a Voice's `level` for lip-sync. |
+| `mouth` | `MouthPose \| () => MouthPose` | The mouth's shape while talking. Pass a Voice's `mouth` and the lips read the sound. |
 | `reducedMotion` | `boolean \| 'system'` | Force reduced motion on or off. Default follows the system setting. |
 | `still` | `boolean` | One fixed pose, no animation. |
 | `label` | `string` | Accessible name. Defaults to the person's name; `""` marks it decorative. |
@@ -312,6 +330,7 @@ Person files get autocomplete and checking from the bundled JSON Schema:
 | `amsal-avatars/element` | The `<amsal-person>` web component. |
 | `amsal-avatars/voice` | `createVoice()`: play or speak audio and measure it for lip-sync. |
 | `amsal-avatars/assistant` | `MOOD_INSTRUCTIONS`, `extractMood`, `assistantLook`: AI conversations to avatar states. |
+| `amsal-avatars/live` | `connectGeminiLive`, `connectOpenAIRealtime`: spoken conversations with lip-sync. |
 | `amsal-avatars/examples` | The 48 ready-made people (`people`, `getPerson`). Separate, so apps that bring their own don't ship them. |
 
 ## Your own people
