@@ -20,10 +20,12 @@ describe('mountPerson', () => {
     expect(el.getAttribute('aria-label')).toBe(people[0].name);
     expect(el.querySelector('[data-p="arc0"]')?.getAttribute('opacity')).toBe('0');
 
+    const restingMouth = el.querySelector('[data-p="mouth"]')?.getAttribute('d');
     person.update({ mood: 'happy' });
     await frame();
     expect(el.querySelector('svg')).toBe(svg);
-    expect(el.querySelector('[data-p="arc0"]')?.getAttribute('opacity')).toBe('1');
+    expect(el.querySelector('[data-p="arc0"]')?.getAttribute('opacity')).toBe('0');
+    expect(el.querySelector('[data-p="mouth"]')?.getAttribute('d')).not.toBe(restingMouth);
 
     person.update({ material: 'porcelain' });
     await frame();

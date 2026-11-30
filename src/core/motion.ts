@@ -453,7 +453,8 @@ function laid(base: Pose, given: Partial<Pose> | undefined): Pose {
 }
 
 const EXPRESSIONS = {
-  neutral: {}, happy: {},
+  neutral: {},
+  happy: { smileOffset: 1.2, mouthOpen: 0.6, squintL: 0.32, squintR: 0.32, leftBrowLift: -0.6, rightBrowLift: -0.6, blushBoost: 0.25 },
   sad: { smileOffset: -1.45, browAngle: -19, leftBrowLift: -0.6, rightBrowLift: -0.6, gazeY: 0.35 },
   angry: { smileOffset: -1.1, browAngle: 24, leftBrowLift: 1.4, rightBrowLift: 1.4, squintL: 0.5, squintR: 0.5 },
   worried: { smileOffset: -1, browAngle: -22, leftBrowLift: -2.2, rightBrowLift: -1.3, mouthOpen: 0.2 },
@@ -481,7 +482,7 @@ function statePose(input: PoseInput): Pose {
     yaw: BASE_YAW, pitch: BASE_PITCH, roll: 0, lift: 0, sx: 1, sy: 1,
     smileOffset: 0, browAngle: 0, leftBrowLift: 0, rightBrowLift: 0, blushBoost: 0,
     gazeX: 0, gazeY: 0, mouthOpen: 0, blink: 0, squintL: 0, squintR: 0,
-    eyes: { arc: mood === 'happy' ? 1 : 0, slit: 0 }, ribbons: 0, cage: 0, sweep: 0, marks: [],
+    eyes: { arc: 0, slit: 0 }, ribbons: 0, cage: 0, sweep: 0, marks: [],
   };
   const ctx: Omit<StateContext, 'rest'> = {
     seed, time, t, stateAge: input.stateAge, mood, reducedMotion,

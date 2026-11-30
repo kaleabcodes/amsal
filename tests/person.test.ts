@@ -79,7 +79,8 @@ describe('renderPersonSvg', () => {
     const neutral = personFrame(base, { reducedMotion: true });
     const happy = personFrame(base, { reducedMotion: true, mood: 'happy' });
     expect(Number(neutral.arc0.opacity)).toBe(0);
-    expect(Number(happy.arc0.opacity)).toBe(1);
+    expect(Number(happy.arc0.opacity)).toBe(0);
+    expect(happy.browL.transform).not.toBe(neutral.browL.transform);
     expect(happy.mouth.d).not.toBe(neutral.mouth.d);
     expect(Number(happy.teeth.opacity)).toBeGreaterThan(0);
 
