@@ -19,7 +19,7 @@ export function useVoice(options?: VoiceOptions): Voice | null {
 }
 
 export interface SpokenAudio {
-  audio: Blob | string | AudioBuffer;
+  audio: Blob | string | AudioBuffer | AsyncIterable<Uint8Array>;
   visemes?: VisemeCue[];
 }
 
@@ -27,6 +27,9 @@ export type SpeakWith = 'browser' | ((text: string, signal: AbortSignal, mood?: 
 
 const asSpoken = (clip: Blob | string | AudioBuffer | SpokenAudio): SpokenAudio =>
   clip && typeof clip === 'object' && 'audio' in clip ? clip : { audio: clip as Blob | string | AudioBuffer };
+
+const isChunked = (audio: SpokenAudio['audio']): audio is AsyncIterable<Uint8Array> =>
+  typeof audio === 'object' && audio !== null && Symbol.asyncIterator in audio;
 
 export interface AvatarAssistantOptions {
   status: ChatStatus;
@@ -128,7 +131,7 @@ export function useAvatarAssistant(options: AvatarAssistantOptions): AvatarAssis
           const spoken = asSpoken(clip);
           cues.current = spoken.visemes?.length ? spoken.visemes : null;
           try {
-            await voice.play(spoken.audio);
+            await (isChunked(spoken.audio) ? (voice.playChunks ? voice.playChunks(spoken.audio) : Promise.resolve()) : voice.play(spoken.audio));
           } finally {
             cues.current = null;
           }
@@ -161,7 +164,7 @@ export function useAvatarAssistant(options: AvatarAssistantOptions): AvatarAssis
           if (queue.controller.signal.aborted) return;
           cues.current = spoken.visemes?.length ? spoken.visemes : null;
           try {
-            await voice.play(spoken.audio);
+            await (isChunked(spoken.audio) ? (voice.playChunks ? voice.playChunks(spoken.audio) : Promise.resolve()) : voice.play(spoken.audio));
           } finally {
             cues.current = null;
           }

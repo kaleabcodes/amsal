@@ -2,6 +2,9 @@
 
 All notable changes to `amsal-avatars`. Versions follow [semver](https://semver.org): while the version is `0.x`, a minor release may change behavior, and the person format keeps `version: 1` until a breaking change, which would come with a migration.
 
+## Unreleased
+- `voice.playChunks(chunks)` plays speech that arrives in pieces (for example a streamed text-to-speech response), decoding and queueing each piece with lip-sync as it lands. `useAvatarAssistant` accepts `{ audio: AsyncIterable<Uint8Array> }` from `speak`.
+
 ## 0.3.0 — 2026-11-30
 - `connectOpenAIRealtime` in `amsal-avatars/live`: the same spoken conversation over OpenAI Realtime (WebRTC), next to `connectGeminiLive`.
 - The `happy` mood keeps the eyes open, with a smiling squint, raised cheeks and a fuller smile, instead of closed arcs. The closed-eye laugh stays for the `done` celebration.

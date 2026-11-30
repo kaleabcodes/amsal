@@ -19,6 +19,7 @@ export interface Voice {
   readonly time: () => number;
   play(source: string | Blob | HTMLMediaElement | AudioBuffer): Promise<void>;
   stream?(samples: Float32Array | Int16Array, sampleRate: number): void;
+  playChunks?(chunks: AsyncIterable<ArrayBuffer | Uint8Array>): Promise<void>;
   say(text: string, options?: SayOptions): Promise<void>;
   attachStream(stream: MediaStream): () => void;
   onChange(listener: (speaking: boolean) => void): () => void;
@@ -48,6 +49,8 @@ export function createVoice(options: VoiceOptions = {}): Voice {
   let queueStart = 0;
   let queueTimer: ReturnType<typeof setTimeout> | undefined;
   let finishBuffer: (() => void) | null = null;
+  let incoming = 0;
+  let chunkRun = 0;
   let smoothed = 0;
   let sampledAt = -1;
   const listeners = new Set<(speaking: boolean) => void>();
@@ -104,7 +107,7 @@ export function createVoice(options: VoiceOptions = {}): Voice {
     return smoothed;
   };
 
-  const queued = () => !!ctx && buffers.size > 0 && ctx.currentTime < queueEnd + 0.05;
+  const queued = () => !!ctx && (incoming > 0 || (buffers.size > 0 && ctx.currentTime < queueEnd + 0.05));
   const speaking = () => !!synth || !!streamNode || queued() || (!!element && !element.paused && !element.ended);
 
   const releaseElement = () => {
@@ -138,6 +141,8 @@ export function createVoice(options: VoiceOptions = {}): Voice {
     }
     buffers = new Set();
     queueEnd = 0;
+    incoming = 0;
+    chunkRun++;
     clearTimeout(queueTimer);
     const done = finishBuffer;
     finishBuffer = null;
@@ -156,7 +161,7 @@ export function createVoice(options: VoiceOptions = {}): Voice {
     if (!ctx) return;
     const wait = Math.max(0, (queueEnd - ctx.currentTime) * 1000) + 60;
     queueTimer = setTimeout(() => {
-      if (ctx && ctx.currentTime >= queueEnd) {
+      if (ctx && ctx.currentTime >= queueEnd && incoming === 0) {
         buffers = new Set();
         const done = finishBuffer;
         finishBuffer = null;
@@ -272,6 +277,42 @@ export function createVoice(options: VoiceOptions = {}): Voice {
         notify();
         window.speechSynthesis.cancel();
         window.speechSynthesis.speak(u);
+      });
+    },
+
+    playChunks(chunks) {
+      stop();
+      streamNode?.disconnect();
+      streamNode = null;
+      const { ctx: c } = audio();
+      const run = ++chunkRun;
+      incoming++;
+      notify();
+      return new Promise<void>((resolve) => {
+        finishBuffer = resolve;
+        void (async () => {
+          try {
+            for await (const chunk of chunks) {
+              if (run !== chunkRun) return;
+              const bytes = chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk);
+              if (!bytes.length) continue;
+              let decoded: AudioBuffer;
+              try {
+                decoded = await c.decodeAudioData(bytes.slice().buffer);
+              } catch {
+                continue;
+              }
+              if (run !== chunkRun) return;
+              schedule(decoded);
+            }
+          } catch {
+          } finally {
+            if (run === chunkRun) {
+              incoming = Math.max(0, incoming - 1);
+              watchQueue();
+            }
+          }
+        })();
       });
     },
 
