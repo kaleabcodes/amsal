@@ -5,6 +5,8 @@ import { renderPersonSvg, type AvatarMood, type AvatarState, type PersonDefiniti
 import { people, getPerson } from '../examples';
 import { PersonAvatar } from '../PersonAvatar';
 import { AssistantDemo } from './AssistantDemo';
+import { pickAssistant } from './assistantPick';
+import { scrollToCenter } from './smooth';
 import { personImage } from './art';
 import { usePageMotion } from './motion';
 import { CodeBlock, Glyph, InstallCommand, Tabs } from './parts';
@@ -233,16 +235,28 @@ function CastFace({ person, material, look }: { person: PersonDefinition; materi
 function HeroColumns() {
   const order = useSwappedLooks(HERO_LOOKS.length, 1500);
   return (
-    <div className="hero-art" aria-hidden="true">
+    <div className="hero-art" role="group" aria-label="Pick someone to talk to in the AI demo">
       {HERO_COLUMNS.map((column, c) => {
         const cast = column.map(({ id, bg }) => ({ person: getPerson(id)!, bg })).filter((x) => x.person);
         return (
           <div key={c} className={`hero-col hero-col-${c}`}>
             <div className="hero-track">
               {[...cast, ...cast].map(({ person, bg }, i) => (
-                <div key={i} className="hero-card" style={{ '--bg': bg } as CSSProperties}>
+                <button
+                  key={i}
+                  type="button"
+                  className="hero-card"
+                  style={{ '--bg': bg } as CSSProperties}
+                  aria-hidden={i >= cast.length ? true : undefined}
+                  tabIndex={i >= cast.length ? -1 : undefined}
+                  aria-label={`Talk to ${person.name} in the AI demo`}
+                  onClick={() => {
+                    pickAssistant(person.id);
+                    scrollToCenter('talk');
+                  }}
+                >
                   <HeroCard person={person} look={HERO_LOOKS[order[(c * 5 + (i % cast.length)) % HERO_LOOKS.length]]} live={i === 1 || i === cast.length + 1} eager={i <= 3} />
-                </div>
+                </button>
               ))}
             </div>
           </div>

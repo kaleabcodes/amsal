@@ -1,11 +1,12 @@
 import { MOOD_INSTRUCTIONS } from '../src/assistant.ts';
+import { getPerson } from '../src/core/person/examples.ts';
 
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
 const MAX_MESSAGES = 12;
 const MAX_CHARS = 1000;
 
-const INSTRUCTIONS =
-  `You are Selam, the friendly avatar on the Amsal website. Amsal is an open-source (MIT) library of ` +
+const instructions = (name: string) =>
+  `You are ${name}, the friendly avatar on the Amsal website. Amsal is an open-source (MIT) library of ` +
   `animated SVG avatars for the web, React, Next.js and React Native; avatars can show states ` +
   `(idle, listening, thinking, speaking, done, blocked) and moods, and can be connected to any AI ` +
   `model with the useAvatarAssistant hook. It installs with "npm install amsal-avatars" and imports from paths like amsal-avatars/react. Website: amsal.kaleabcodes.dev. Be warm and concise: one to three short sentences, ` +
@@ -31,13 +32,13 @@ function readMessages(body: unknown): ChatMessage[] | null {
   return messages.length && messages[messages.length - 1].role === 'user' ? messages : null;
 }
 
-async function askGemini(messages: ChatMessage[], apiKey: string, signal?: AbortSignal): Promise<Response> {
+async function askGemini(messages: ChatMessage[], apiKey: string, name: string, signal?: AbortSignal): Promise<Response> {
   const contents = messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] }));
   let last: Response | undefined;
   for (const model of MODELS) {
     const thinkingConfig = model.startsWith('gemini-2') ? { thinkingBudget: 0 } : { thinkingLevel: 'minimal' };
     const body = JSON.stringify({
-      systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
+      systemInstruction: { parts: [{ text: instructions(name) }] },
       contents,
       generationConfig: { maxOutputTokens: 1024, temperature: 0.8, thinkingConfig },
     });
@@ -96,7 +97,9 @@ export async function handleChat(request: Request, apiKey: string | undefined): 
 
   let upstream: Response;
   try {
-    upstream = await askGemini(messages, apiKey, request.signal);
+    const asked = (body as { person?: unknown })?.person;
+    const name = (typeof asked === 'string' && getPerson(asked)?.name) || 'Selam';
+    upstream = await askGemini(messages, apiKey, name, request.signal);
   } catch {
     return json(502, 'Could not reach the model.');
   }

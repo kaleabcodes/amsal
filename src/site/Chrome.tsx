@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Brand, Glyph, NPM, REPO } from './parts';
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
+import { useSmoothScroll } from './smooth';
 import { href, type Route } from './router';
 
 const LINKS: { label: string; route: Route; section?: string }[] = [
@@ -100,6 +101,8 @@ export function Footer() {
 }
 
 export function SiteFrame({ children }: { children: ReactNode }) {
+  const smooth = usePathname() === '/';
+  useSmoothScroll(smooth);
   return (
     <div className="site">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); document.getElementById('main')?.scrollIntoView(); }}>

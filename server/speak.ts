@@ -1,7 +1,7 @@
 import { AVATAR_MOODS, type AvatarMood } from '../src/core/types.ts';
 
 const MODELS = ['gemini-3.8-flash-tts', 'gemini-2.5-flash-preview-tts'];
-const VOICE = 'Kore';
+const VOICES = ['Kore', 'Puck', 'Charon', 'Sulafat'] as const;
 const MAX_CHARS = 600;
 
 const TONE: Record<AvatarMood, string> = {
@@ -50,7 +50,7 @@ const fromBase64 = (data: string): Uint8Array<ArrayBuffer> => Uint8Array.from(at
 export async function handleSpeak(request: Request, apiKey: string | undefined): Promise<Response> {
   if (request.method !== 'POST') return json(405, 'Use POST.');
   if (!apiKey) return json(503, 'Speech is not set up: GOOGLE_GENERATIVE_AI_API_KEY is missing.');
-  let body: { text?: unknown; mood?: unknown };
+  let body: { text?: unknown; mood?: unknown; voice?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -59,13 +59,14 @@ export async function handleSpeak(request: Request, apiKey: string | undefined):
   const text = typeof body.text === 'string' ? body.text.trim().slice(0, MAX_CHARS) : '';
   if (!text) return json(400, 'Send { text, mood? }.');
   const mood = (AVATAR_MOODS as readonly string[]).includes(body.mood as string) ? (body.mood as AvatarMood) : 'neutral';
+  const voice = (VOICES as readonly string[]).includes(body.voice as string) ? (body.voice as string) : 'Kore';
 
   const payload = (model: string) =>
     JSON.stringify({
       contents: [{ parts: [{ text: model.startsWith('gemini-2') ? text : `[${TONE[mood]}] ${text}` }] }],
       generationConfig: {
         responseModalities: ['AUDIO'],
-        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } },
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
       },
     });
 

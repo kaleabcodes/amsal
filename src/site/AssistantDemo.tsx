@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AvatarMood } from '../core/types';
 import type { ChatStatus } from '../assistant';
 import { asPortrait } from '../core';
@@ -11,7 +11,8 @@ import { useAvatarAssistant, useVoice } from '../useAvatarAssistant';
 import { CodeBlock, Glyph } from './parts';
 import { href } from './router';
 
-const selam = asPortrait(getPerson('selam')!);
+import { DEFAULT_ASSISTANT, useAssistantPick, voiceFor } from './assistantPick';
+
 const LOOK_AHEAD = { x: 0, y: 0 };
 
 const SCRIPT: { match: RegExp; reply: string }[] = [
@@ -37,18 +38,24 @@ type Source = 'checking' | 'live' | 'script';
 const CHAT_URL = 'api/chat';
 const SPEAK_URL = 'api/speak';
 
-async function speakOnServer(text: string, signal: AbortSignal, mood?: AvatarMood): Promise<Blob> {
+async function speakOnServer(text: string, signal: AbortSignal, mood: AvatarMood | undefined, voice: string): Promise<Blob> {
   const res = await fetch(SPEAK_URL, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ text, mood }),
+    body: JSON.stringify({ text, mood, voice }),
     signal,
   });
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `Speech answered ${res.status}.`);
   return res.blob();
 }
 
+const greeting = (name: string) => `[mood:excited] Hi, I’m ${name}. Tell me something and watch my face!`;
+
 export function AssistantDemo() {
+  const pickId = useAssistantPick();
+  const person = useMemo(() => asPortrait(getPerson(pickId) ?? getPerson(DEFAULT_ASSISTANT)!), [pickId]);
+  const name = person.name;
+  const speakAs = useMemo(() => (text: string, signal: AbortSignal, mood?: AvatarMood) => speakOnServer(text, signal, mood, voiceFor(person.id)), [person.id]);
   const voice = useVoice();
   const [voiceOn, setVoiceOn] = useState(true);
   const [status, setStatus] = useState<ChatStatus>('ready');
@@ -60,7 +67,7 @@ export function AssistantDemo() {
   useEffect(() => setBrowserVoice(canSay()), []);
   const canSpeak = serverVoice || browserVoice;
   const [input, setInput] = useState('');
-  const [log, setLog] = useState<Line[]>([{ id: 0, role: 'assistant', text: '[mood:excited] Hi, I’m Selam. Tell me something and watch my face!' }]);
+  const [log, setLog] = useState<Line[]>(() => [{ id: 0, role: 'assistant', text: greeting(name) }]);
   const timers = useRef<number[]>([]);
   const request = useRef<AbortController | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -71,7 +78,7 @@ export function AssistantDemo() {
     reply: last.role === 'assistant' ? last.text : '',
     listening: input.trim().length > 0,
     voice,
-    speak: !voiceOn || !canSpeak ? false : serverVoice ? speakOnServer : 'browser',
+    speak: !voiceOn || !canSpeak ? false : serverVoice ? speakAs : 'browser',
     defaultMood: 'neutral',
     onSpeakError: () => {
       setServerVoiceFailed(true);
@@ -99,6 +106,18 @@ export function AssistantDemo() {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
   }, [log]);
 
+  const firstPick = useRef(pickId);
+  useEffect(() => {
+    if (firstPick.current === pickId) return;
+    firstPick.current = pickId;
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
+    request.current?.abort();
+    setStatus('ready');
+    setNotice('');
+    setLog([{ id: Date.now(), role: 'assistant', text: greeting(name) }]);
+  }, [pickId, name]);
+
   const setReply = (id: number, text: string) => setLog((l) => l.map((line) => (line.id === id ? { ...line, text } : line)));
 
   const playScript = (question: string, id: number, delay: number) => {
@@ -121,7 +140,7 @@ export function AssistantDemo() {
     const res = await fetch(CHAT_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ messages: history.map(({ role, text }) => ({ role, text })) }),
+      body: JSON.stringify({ person: person.id, messages: history.map(({ role, text }) => ({ role, text })) }),
       signal: controller.signal,
     });
     if (!res.ok || !res.body) {
@@ -177,14 +196,14 @@ export function AssistantDemo() {
         </h2>
         <p className="section-sub" data-stagger>
           Connect any model and the avatar listens while you type, thinks while it waits, picks its own mood,
-          and talks with lips that follow the voice. Selam here runs on Gemini; yours can use any model.
+          and talks with lips that follow the voice. {name} here runs on Gemini; yours can use any model.
         </p>
       </div>
 
-      <div className="talk" data-reveal>
+      <div className="talk" id="talk" data-reveal>
         <div className="talk-stage" data-stagger>
           <div className="talk-disc">
-            <PersonAvatar definition={selam} {...assistant.avatarProps} lookAt={LOOK_AHEAD} label={`Selam, ${assistant.state}`} />
+            <PersonAvatar key={person.id} definition={person} {...assistant.avatarProps} lookAt={LOOK_AHEAD} label={`${name}, ${assistant.state}`} />
           </div>
           <div className="talk-meta" aria-live="polite">
             <span className={`talk-dot is-${assistant.state}`} />
@@ -192,7 +211,7 @@ export function AssistantDemo() {
             <span className="talk-mood">{assistant.mood}</span>
           </div>
           <p className={`talk-source is-${source}`}>
-            {source === 'live' ? 'Live · Gemini' : source === 'script' ? 'Scripted demo · no model connected' : 'Connecting…'}
+            {source === 'script' ? `${name} · scripted demo` : name}
           </p>
         </div>
 
@@ -219,7 +238,7 @@ export function AssistantDemo() {
               send(input);
             }}
           >
-            <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Say something to Selam…" aria-label="Message to Selam" maxLength={200} />
+            <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={`Say something to ${name}…`} aria-label={`Message to ${name}`} maxLength={200} />
             <button type="submit" className="btn btn-lime" disabled={!input.trim() || status !== 'ready'} aria-label="Send">
               <Glyph name="arrow" size={17} />
             </button>
@@ -251,7 +270,7 @@ export function AssistantDemo() {
 const voice = useVoice();
 const assistant = useAvatarAssistant({ status, reply: lastReply(messages), voice });
 
-<PersonAvatar definition={asPortrait(getPerson('selam')!)} {...assistant.avatarProps} />`}
+<PersonAvatar definition={asPortrait(getPerson('${person.id}')!)} {...assistant.avatarProps} />`}
         />
       </div>
     </section>
