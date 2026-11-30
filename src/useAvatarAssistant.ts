@@ -19,11 +19,14 @@ export function useVoice(options?: VoiceOptions): Voice | null {
 }
 
 export interface SpokenAudio {
-  audio: Blob | string;
+  audio: Blob | string | AudioBuffer;
   visemes?: VisemeCue[];
 }
 
-export type SpeakWith = 'browser' | ((text: string, signal: AbortSignal, mood?: AvatarMood) => Promise<Blob | string | SpokenAudio>);
+export type SpeakWith = 'browser' | ((text: string, signal: AbortSignal, mood?: AvatarMood) => Promise<Blob | string | AudioBuffer | SpokenAudio>);
+
+const asSpoken = (clip: Blob | string | AudioBuffer | SpokenAudio): SpokenAudio =>
+  clip && typeof clip === 'object' && 'audio' in clip ? clip : { audio: clip as Blob | string | AudioBuffer };
 
 export interface AvatarAssistantOptions {
   status: ChatStatus;
@@ -34,6 +37,7 @@ export interface AvatarAssistantOptions {
   sayOptions?: SayOptions;
   defaultMood?: AvatarMood;
   doneFor?: number;
+  speakWhileStreaming?: boolean;
   onSpeakError?: (error: unknown) => void;
 }
 
@@ -121,7 +125,7 @@ export function useAvatarAssistant(options: AvatarAssistantOptions): AvatarAssis
         else {
           const clip = await audio[i];
           if (controller.signal.aborted) continue;
-          const spoken = typeof clip === 'object' && !(clip instanceof Blob) ? clip : { audio: clip };
+          const spoken = asSpoken(clip);
           cues.current = spoken.visemes?.length ? spoken.visemes : null;
           try {
             await voice.play(spoken.audio);
@@ -135,11 +139,66 @@ export function useAvatarAssistant(options: AvatarAssistantOptions): AvatarAssis
     }
   };
 
+  const streamed = useRef<{ controller: AbortController; offset: number; tail: Promise<void>; mood?: AvatarMood } | null>(null);
+
+  const enqueue = (raw: string) => {
+    const queue = streamed.current;
+    if (!queue || !voice || !speak) return;
+    const parts = moodSegments(raw)
+      .map((p) => ({ ...p, text: speakable(p.text) }))
+      .filter((p) => p.text);
+    for (const part of parts) {
+      const tone = part.mood ?? queue.mood ?? mood;
+      if (part.mood) queue.mood = part.mood;
+      const pending = speak === 'browser' ? null : speak(part.text, queue.controller.signal, tone);
+      pending?.catch(() => {});
+      queue.tail = queue.tail
+        .then(async () => {
+          if (queue.controller.signal.aborted) return;
+          if (part.mood) setMood(part.mood);
+          if (!pending) return sayInBrowser(part.text, queue.controller);
+          const spoken = asSpoken(await pending);
+          if (queue.controller.signal.aborted) return;
+          cues.current = spoken.visemes?.length ? spoken.visemes : null;
+          try {
+            await voice.play(spoken.audio);
+          } finally {
+            cues.current = null;
+          }
+        })
+        .catch((error) => {
+          if (!queue.controller.signal.aborted) latest.current.onSpeakError?.(error);
+        });
+    }
+  };
+
+  useEffect(() => {
+    if (!latest.current.speakWhileStreaming || status !== 'streaming' || !voice || !speak || interrupted.current) return;
+    if (!streamed.current) {
+      abort.current?.abort();
+      const controller = new AbortController();
+      abort.current = controller;
+      streamed.current = { controller, offset: 0, tail: Promise.resolve() };
+    }
+    const queue = streamed.current;
+    if (queue.offset > 0) return;
+    const rest = reply.slice(queue.offset);
+    let cut = -1;
+    const ends = /[.!?…]+(?=\s)/g;
+    for (let m = ends.exec(rest); m; m = ends.exec(rest)) cut = m.index + m[0].length;
+    if (cut > 0 && speakable(extractMood(rest.slice(0, cut)).text).length >= 12) {
+      enqueue(rest.slice(0, cut));
+      queue.offset += cut;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reply, status, voice]);
+
   useEffect(() => {
     const was = previous.current;
     previous.current = status;
     if (status === was) return;
     if (status === 'submitted') {
+      streamed.current = null;
       interrupted.current = false;
       abort.current?.abort();
       voice?.stop();
@@ -153,6 +212,18 @@ export function useAvatarAssistant(options: AvatarAssistantOptions): AvatarAssis
     const text = extractMood(raw).text;
     if (spoken.current === text) return;
     spoken.current = text;
+    const queue = streamed.current;
+    if (queue && latest.current.speakWhileStreaming) {
+      streamed.current = null;
+      if (queue.controller.signal.aborted) return;
+      streamed.current = queue;
+      enqueue(raw.slice(queue.offset));
+      streamed.current = null;
+      void queue.tail.then(() => {
+        if (abort.current === queue.controller && !queue.controller.signal.aborted && previous.current === 'ready' && doneFor > 0) setJustFinished(true);
+      });
+      return;
+    }
     if (voice && speak && speakable(text)) {
       const playback = sayNow(raw);
       const controller = abort.current;

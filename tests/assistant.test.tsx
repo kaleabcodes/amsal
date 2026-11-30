@@ -130,6 +130,30 @@ function fakeVoice() {
 }
 
 describe('useAvatarAssistant', () => {
+  it('starts speaking after the first sentence when speakWhileStreaming is on', async () => {
+    const { voice, played, finish } = fakeVoice();
+    const spoken: string[] = [];
+    function Probe(props: Omit<AvatarAssistantOptions, 'voice' | 'speak'>) {
+      useAvatarAssistant({ ...props, voice, speakWhileStreaming: true, speak: async (text) => (spoken.push(text), `${spoken.length}.mp3`) });
+      return null;
+    }
+    const root = createRoot(document.createElement('div'));
+    const render = (props: Omit<AvatarAssistantOptions, 'voice' | 'speak'>) => act(async () => root.render(<Probe {...props} />));
+    await render({ status: 'submitted' });
+    await render({ status: 'streaming', reply: '[mood:happy] Hello there, friend! And' });
+    await act(async () => {});
+    expect(spoken).toEqual(['Hello there, friend!']);
+    expect(played).toEqual(['1.mp3']);
+    await render({ status: 'streaming', reply: '[mood:happy] Hello there, friend! And here is the rest of it.' });
+    await render({ status: 'ready', reply: '[mood:happy] Hello there, friend! And here is the rest of it.' });
+    await act(async () => finish());
+    await act(async () => {});
+    expect(spoken).toEqual(['Hello there, friend!', 'And here is the rest of it.']);
+    expect(played).toEqual(['1.mp3', '2.mp3']);
+    await act(async () => finish());
+    await act(async () => root.unmount());
+  });
+
   it('shapes the mouth from visemes returned with the audio, in step with playback', async () => {
     const { voice, played, finish, seek } = fakeVoice();
     let out!: AvatarAssistant;
